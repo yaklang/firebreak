@@ -1,7 +1,10 @@
 // Package contracts defines the in-process, transport-independent Edge boundary.
 package contracts
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type Policy struct {
 	Revision  int64  `json:"revision"`
@@ -23,7 +26,7 @@ type Capability struct {
 	Enabled bool   `json:"enabled"`
 }
 
-// Event is an allow-list. Packet contents, IPs, vector data and URLs stay out of it.
+// Event is an allow-list. Packet contents, IPs, request headers and URLs stay out of it.
 type Event struct {
 	ID      string           `json:"id"`
 	Time    time.Time        `json:"time"`
@@ -44,9 +47,16 @@ type Evidence struct {
 	Coverage string `json:"coverage"`
 }
 type SecVecVerdict struct {
-	Tier        string  `json:"tier"`
-	CWE         string  `json:"cwe,omitempty"`
-	Credibility float32 `json:"credibility"`
+	// HTTP is the local, attributed observation. It contains scores, field
+	// indexes and a quantized field vector, never the original HTTP fields.
+	ClassCN     string          `json:"classCn,omitempty"`
+	Confidence  float32         `json:"confidence,omitempty"`
+	AttackID    string          `json:"attackId,omitempty"`
+	Tactic      string          `json:"attackTacticCn,omitempty"`
+	HTTP        json.RawMessage `json:"httpObservation,omitempty"`
+	Tier        string          `json:"tier"`
+	CWE         string          `json:"cwe,omitempty"`
+	Credibility float32         `json:"credibility"`
 }
 type HoneypotSession struct {
 	ID string `json:"id"`

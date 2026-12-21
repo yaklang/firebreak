@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
@@ -42,6 +43,12 @@ func (g *Gateway) Stats() Stats {
 func (g *Gateway) Current() contracts.Policy { return g.config }
 
 func New(c contracts.Policy, sink contracts.EventSink) (*Gateway, error) {
+	return NewWithEngine(c, sink, nil)
+}
+
+// NewWithEngine allows an embedding application to share an engine between
+// listeners. With a supplied engine the caller owns the sink and hit counters.
+func NewWithEngine(c contracts.Policy, sink contracts.EventSink, inspector *engine.Engine) (*Gateway, error) {
 	c, err := Normalize(c)
 	if err != nil {
 		return nil, err
@@ -77,29 +84,21 @@ func New(c contracts.Policy, sink contracts.EventSink) (*Gateway, error) {
 			return nil, errors.New("上游路径已占用，未启用诱导")
 		}
 	}
-	g.engine, err = engine.NewLocal()
-	if err != nil {
-		return nil, err
-	}
-	g.engine.SetMatchSink(func(m policy.Match) {
-		g.hits.Add(1)
-		if sink == nil {
-			return
+	if inspector == nil {
+		g.engine, err = engine.NewLocal()
+		if err != nil {
+			return nil, err
 		}
-		e := contracts.Event{ID: uuid.NewString(), Time: time.Now().UTC(), Kind: "detection",
-			Result: contracts.DetectionResult{Action: m.Decision, Suggested: m.WouldDecision,
-				Evidence: contracts.Evidence{Rule: m.RuleID, Revision: m.Revision, Severity: m.Severity, Coverage: "matched"}}}
-		if !c.Enforce {
-			if e.Result.Suggested == "" && m.Decision != "observe" {
-				e.Result.Suggested = m.Decision
+		g.engine.SetMatchSink(func(m policy.Match) {
+			g.hits.Add(1)
+			if sink == nil {
+				return
 			}
-			e.Result.Action = "observe"
-		}
-		if m.SecVec != nil {
-			e.Result.Semantic = &contracts.SecVecVerdict{Tier: m.SecVec.TriageTier, CWE: m.SecVec.CWE, Credibility: m.SecVec.Credibility}
-		}
-		sink.TryRecord(e)
-	})
+			sink.TryRecord(MatchEvent(m, !c.Enforce))
+		})
+	} else {
+		g.engine = inspector
+	}
 	g.proxy = &httputil.ReverseProxy{Transport: tr, Rewrite: func(p *httputil.ProxyRequest) {
 		p.SetURL(origin)
 		p.Out.Host = c.Site
@@ -156,4 +155,26 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	g.proxy.ServeHTTP(w, r)
+}
+
+// MatchEvent projects a local match onto the event allow-list. HTTP evidence,
+// IPs, payloads and headers never enter the journal.
+func MatchEvent(m policy.Match, observe bool) contracts.Event {
+	e := contracts.Event{ID: uuid.NewString(), Time: time.Now().UTC(), Kind: "detection",
+		Result: contracts.DetectionResult{Action: m.Decision, Suggested: m.WouldDecision,
+			Evidence: contracts.Evidence{Rule: m.RuleID, Revision: m.Revision, Severity: m.Severity, Coverage: "matched"}}}
+	if observe {
+		if e.Result.Suggested == "" && m.Decision != "observe" {
+			e.Result.Suggested = m.Decision
+		}
+		e.Result.Action = "observe"
+	}
+	if m.SecVec != nil {
+		e.Result.Semantic = &contracts.SecVecVerdict{Tier: m.SecVec.TriageTier, CWE: m.SecVec.CWE, Credibility: m.SecVec.Credibility, ClassCN: m.SecVec.ClassCN, Confidence: m.SecVec.Confidence, AttackID: m.SecVec.AttackID, Tactic: m.SecVec.AttackTacticCN}
+		if m.SecVec.HTTP != nil {
+			e.Result.Semantic.HTTP, _ = json.Marshal(m.SecVec.HTTP)
+		}
+	}
+
+	return e
 }

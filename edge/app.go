@@ -11,28 +11,45 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/yaklang/firebreak/contracts"
+	"github.com/yaklang/firebreak/engine"
 	"github.com/yaklang/firebreak/gateway"
+	"github.com/yaklang/firebreak/policy"
 )
 
 type App struct {
-	store  *store
-	mu     sync.Mutex
-	active atomic.Pointer[gateway.Gateway]
-	closed bool
-	since  time.Time
-	patrol patrol
+	store     *store
+	inspector *engine.Engine
+	matched   atomic.Uint64
+	detached  atomic.Int64
+	mu        sync.Mutex
+	active    atomic.Pointer[gateway.Gateway]
+	closed    bool
+	since     time.Time
+	patrol    patrol
 }
 
 func Open(directory string) (*App, error) {
+	return open(directory, nil)
+}
+func open(directory string, inspector *engine.Engine) (*App, error) {
 	s, err := openStore(directory)
 	if err != nil {
 		return nil, err
 	}
-	a := &App{store: s, since: time.Now().UTC()}
+	a := &App{store: s, since: time.Now().UTC(), inspector: inspector}
+	if inspector != nil {
+		inspector.SetMatchSink(func(m policy.Match) {
+			a.matched.Add(1)
+			s.TryRecord(gateway.MatchEvent(m, m.Mode == "observe"))
+		})
+	}
 	c, err := s.load()
-	if err == nil && c.Revision > 0 {
+	if c.Site == "" {
+		a.detached.Store(c.Revision)
+	}
+	if err == nil && c.Site != "" {
 		var g *gateway.Gateway
-		g, err = gateway.New(c, s)
+		g, err = gateway.NewWithEngine(c, s, inspector)
 		if err == nil {
 			a.active.Store(g)
 		}
@@ -47,7 +64,7 @@ func (a *App) Current() contracts.Policy {
 	if g := a.active.Load(); g != nil {
 		return g.Current()
 	}
-	return contracts.Policy{}
+	return contracts.Policy{Revision: a.detached.Load()}
 }
 func (a *App) Apply(c contracts.Policy) error {
 	a.mu.Lock()
@@ -59,7 +76,7 @@ func (a *App) Apply(c contracts.Policy) error {
 		return ErrConflict
 	}
 	c.Revision++
-	g, err := gateway.New(c, a.store)
+	g, err := gateway.NewWithEngine(c, a.store, a.inspector)
 	if err != nil {
 		return err
 	}
@@ -112,6 +129,10 @@ func (a *App) Status() Status {
 		s.Policy = g.Current()
 		s.Stats = g.Stats()
 	}
+	if s.Policy.Site == "" {
+		s.Policy.Revision = a.detached.Load()
+	}
+	s.Stats.Hits += a.matched.Load()
 	s.Capabilities = []contracts.Capability{{Name: "waf", Enabled: s.Policy.Mode == contracts.WAF}, {Name: "honeypot", Enabled: s.Policy.Mode == contracts.Honeypot || s.Policy.DecoyPath != ""}, {Name: "secvec", Enabled: s.Policy.Mode == contracts.WAF}, {Name: "patrol", Enabled: s.Patrol.Enabled}}
 	return s
 }

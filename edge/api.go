@@ -77,6 +77,19 @@ func (a *App) Admin(token string, ui http.Handler) http.Handler {
 		}
 		reply(w, 201, f)
 	})
+	return localOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ui != nil && !strings.HasPrefix(r.URL.Path, "/api/") && r.Method == http.MethodGet {
+			ui.ServeHTTP(w, r)
+			return
+		}
+		if len(token) < 32 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
+			http.Error(w, "需要本机管理令牌", 401)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	}))
+}
+func localOnly(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -90,14 +103,6 @@ func (a *App) Admin(token string, ui http.Handler) http.Handler {
 			http.Error(w, "来源不匹配", 403)
 			return
 		}
-		if ui != nil && !strings.HasPrefix(r.URL.Path, "/api/") && r.Method == http.MethodGet {
-			ui.ServeHTTP(w, r)
-			return
-		}
-		if len(token) < 32 || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
-			http.Error(w, "需要本机管理令牌", 401)
-			return
-		}
-		mux.ServeHTTP(w, r)
+		h.ServeHTTP(w, r)
 	})
 }

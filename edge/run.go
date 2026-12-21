@@ -21,6 +21,7 @@ import (
 
 	"github.com/yaklang/firebreak/contracts"
 	"github.com/yaklang/firebreak/discovery"
+	"github.com/yaklang/firebreak/engine"
 	"github.com/yaklang/firebreak/gateway"
 )
 
@@ -151,7 +152,15 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 		return err
 	}
 	defer ln.Close()
-	a, err := Open(*dir)
+	console, extended := ui.(Console)
+	var inspector *engine.Engine
+	if extended {
+		inspector, err = engine.NewLocal()
+		if err != nil {
+			return err
+		}
+	}
+	a, err := open(*dir, inspector)
 	if err != nil {
 		return err
 	}
@@ -162,7 +171,8 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 			return err
 		}
 		old := a.Current()
-		if old.Revision == 0 {
+		if old.Site == "" {
+			init.Revision = old.Revision
 			if err = a.Apply(init); err != nil {
 				return err
 			}
@@ -180,12 +190,23 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	if endpoint := os.Getenv("FIREBREAK_MODEL_URL"); endpoint != "" {
+	if endpoint := os.Getenv("FIREBREAK_MODEL_URL"); endpoint != "" && !extended {
 		if err := a.StartPatrol(ctx, endpoint, os.Getenv("FIREBREAK_MODEL"), os.Getenv("FIREBREAK_MODEL_KEY"), 10*time.Minute); err != nil {
 			return err
 		}
 	}
-	management := &http.Server{Handler: a.Admin(token, ui), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10}
+	managementHandler := a.Admin(token, ui)
+	if extended {
+		handler, closeConsole, err := console.Mount(ctx, LocalContext{App: a, Engine: inspector, Directory: *dir, Business: ln.Addr().String(), Management: adminLn.Addr().String(), Token: token, API: a.Admin(token, nil)})
+		if err != nil {
+			return err
+		}
+		if closeConsole != nil {
+			defer closeConsole()
+		}
+		managementHandler = localOnly(handler)
+	}
+	management := &http.Server{Handler: managementHandler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 125 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10}
 	business := &http.Server{Handler: a, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
 	fmt.Fprintf(out, "业务 %s · 本机管理 http://%s · 令牌文件 %s\n", ln.Addr(), adminLn.Addr(), filepath.Join(*dir, "admin.token"))
 	done := make(chan error, 2)

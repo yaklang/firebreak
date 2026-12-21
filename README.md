@@ -37,7 +37,7 @@ curl -H 'Host: demo.test' http://127.0.0.1:8080/
 - `GET /api/status` 读取策略代次、计数、队列与值守状态。`PUT /api/policy` 提交完整配置，版本冲突返回 409。独立蜜罐请移除上游、诱导路径和处置开关。
 - `GET /api/events` 查最近 60 条本机摘要。本地事件最多 10,000 条，按七天轮转。异步写入失败或过载时可在状态中查看丢弃数。本机 SQLite 文件需按敏感数据保护。备份前停机并完整复制数据目录。
 - `POST /api/reviews` 仅保存本地标注并返回脱敏预览。误报提供命中 ID，漏报只需说明采集和检测的覆盖情况。默认不上传样本，不授予训练权限。
-- 只在主动设置 `FIREBREAK_MODEL_URL`、`FIREBREAK_MODEL` 和可选 `FIREBREAK_MODEL_KEY` 后，每十分钟向指定的对话接口发送数值计数。模型地址必须是完整 HTTPS 地址或回环 HTTP 地址。输出仅作为只读建议。
+- 独立 CLI 只在主动设置 `FIREBREAK_MODEL_URL`、`FIREBREAK_MODEL` 和可选 `FIREBREAK_MODEL_KEY` 后，每十分钟向指定的对话接口发送数值计数。模型地址必须是完整 HTTPS 地址或回环 HTTP 地址。输出仅作为只读建议。
 - `--discover <目录>` 离线解析指定配置快照。发现报告保留在本机，可能包含站点名称和路径。
 
 首次写入本机配置的请求体示例。更新时使用状态接口返回的最新 revision。
@@ -48,7 +48,7 @@ curl -H 'Host: demo.test' http://127.0.0.1:8080/
 
 ## 嵌入与验证
 
-`gateway.New` 接受单站配置和事件接收器，返回可挂载的 HTTP handler。示例见 [examples/embedded](examples/embedded/main.go)。`engine` 和 `policy` 提供底层检测及策略 API，`contracts` 描述站点与脱敏事件。导入这些包不会自动启动监听。
+`gateway.New` 接受单站配置和事件接收器，返回可挂载的 HTTP handler。示例见 [examples/embedded](examples/embedded/main.go)。`engine` 和 `policy` 提供底层检测及策略 API，`contracts` 描述站点与脱敏事件。导入这些包不会自动启动监听。嵌入应用也可实现 `edge.Console`，由 `Mount` 在回环和来源校验之后接管本机管理请求，并自行实现身份与权限校验。接入同一引擎时使用 `gateway.NewWithEngine`，由调用方统一管理策略与命中计数。归因字段的 SQ8 指纹只进入本机事件，反馈摘要不含向量或原始内容。
 
 ~~~sh
 GOWORK=off go mod verify
