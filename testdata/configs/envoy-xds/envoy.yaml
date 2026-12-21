@@ -1,0 +1,5 @@
+dynamic_resources:
+  lds_config:
+    ads: {}
+  cds_config:
+    ads: {}

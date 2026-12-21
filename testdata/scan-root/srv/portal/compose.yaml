@@ -1,0 +1,6 @@
+services:
+  web:
+    image: nginx:alpine
+    ports: ["8088:80"]
+    environment:
+      TOKEN: PRIVATE_COMPOSE_TOKEN

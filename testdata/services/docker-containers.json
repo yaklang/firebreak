@@ -1,0 +1,35 @@
+[
+  {
+    "Id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "Names": ["/portal-gateway"],
+    "Image": "nginx:stable-alpine",
+    "State": "running",
+    "Command": "nginx -g daemon off; --token PRIVATE_CONTAINER_TOKEN",
+    "Labels": {"private.token": "PRIVATE_CONTAINER_TOKEN"},
+    "Ports": [
+      {"IP": "127.0.0.1", "PrivatePort": 80, "PublicPort": 8088, "Type": "tcp"},
+      {"IP": "::1", "PrivatePort": 443, "PublicPort": 8443, "Type": "udp"}
+    ]
+  },
+  {
+    "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "Names": ["/database"],
+    "Image": "postgres:17",
+    "State": "running",
+    "Ports": [{"PrivatePort": 5432, "Type": "tcp"}]
+  },
+  {
+    "Id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "Names": ["/old-apache"],
+    "Image": "registry.example.test/library/httpd:2.4",
+    "State": "exited",
+    "Ports": []
+  },
+  {
+    "Id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "Names": ["/custom-app"],
+    "Image": "registry.example.test/team/portal@sha256:abcdef",
+    "State": "running",
+    "Ports": [{"IP": "0.0.0.0", "PrivatePort": 3000, "PublicPort": 3000, "Type": "tcp"}]
+  }
+]

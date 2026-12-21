@@ -1,0 +1,39 @@
+schema: firebreak-tpl/v1
+id: fb-sqli-union-select
+meta:
+  name: "SQL 注入 UNION SELECT 高危载荷"
+  description: "识别 URL、Query 及请求体中的 UNION SELECT 联合查询注入，阻断 SQL 元数据窃取。"
+  severity: critical
+  category: sqli
+  cwe: CWE-89
+  owasp: A03:2021
+  priority: 100
+  tags: [owasp, sqli, union, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["union", "information_schema", "load_file(", "into outfile"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers-condition: or
+  matchers:
+    - name: union_select_expr
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "\\bunion\\b[\\s/+\\-*\\x00-]+(?:all\\s+|distinct\\s+)?\\bselect\\b"
+        - "\\binformation_schema\\.(?:tables|columns|schemata)\\b"
+        - "\\binto\\s+(?:out|dump)file\\s+['\"]"
+    - name: union_select_path
+      type: regex
+      part: path
+      case_insensitive: true
+      regex:
+        - "\\bunion\\b[\\s/+\\-*]+(?:all\\s+)?\\bselect\\b"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: SQLi UNION payload detected"

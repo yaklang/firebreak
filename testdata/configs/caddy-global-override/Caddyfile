@@ -1,0 +1,6 @@
+{
+ https_port 9443
+}
+app.example.test {
+ reverse_proxy localhost:3000
+}

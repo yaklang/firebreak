@@ -1,0 +1,4 @@
+http://shop.example.test {
+ root * /srv/shop
+ file_server
+}

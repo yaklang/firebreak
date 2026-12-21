@@ -1,0 +1,7 @@
+[Unit]
+Description=custom gateway
+[Service]
+ExecStart=/usr/bin/caddy run --config /opt/custom/frontend/Caddyfile
+Environment=TOKEN=PRIVATE_UNIT_TOKEN
+[Install]
+WantedBy=multi-user.target

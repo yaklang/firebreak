@@ -1,0 +1,36 @@
+schema: firebreak-tpl/v1
+id: fb-upload-dangerous-script
+meta:
+  name: "危险脚本 / WebShell Multipart 文件上传拦截"
+  description: "基于流式 Multipart 解析，识别上传高危动态脚本后缀文件名、路径穿越文件名或文件头部包含 WebShell 代码特征。"
+  severity: critical
+  category: upload
+  cwe: CWE-434
+  owasp: A04:2021
+  priority: 100
+  tags: [owasp, upload, multipart, webshell, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["filename=", "multipart/form-data", "<?php", "<%@", ".jsp", ".php", ".aspx"]
+    case_insensitive: true
+  matchers-condition: or
+  matchers:
+    - name: dangerous_upload_filename
+      type: regex
+      part: multipart_filename
+      case_insensitive: true
+      regex:
+        - "\\.(?:php\\d*|phtml|phar|jsp|jspx|asp|aspx|ashx|cfm|cgi|sh)(?:[\\x00;/?#\"']|$)"
+        - "\\.\\.[\\\\/]"
+    - name: multipart_script_header_payload
+      type: regex
+      part: multipart_file_head
+      case_insensitive: true
+      regex:
+        - "<\\?(?:php|=)|<%@\\s*page\\b|eval\\s*\\(\\s*\\$_(?:post|get|request)|Runtime\\.getRuntime\\(\\)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Dangerous script upload rejected"

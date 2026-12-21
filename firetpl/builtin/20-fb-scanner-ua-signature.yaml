@@ -1,0 +1,28 @@
+schema: firebreak-tpl/v1
+id: fb-scanner-ua-signature
+meta:
+  name: "已知自动化攻击扫描器 User-Agent 指纹"
+  description: "识别 sqlmap、nikto、nuclei、dirsearch、acunetix 等常见漏洞扫描器默认指纹。"
+  severity: medium
+  category: scanner
+  cwe: CWE-200
+  owasp: A05:2021
+  priority: 80
+  tags: [scanner, recon, user-agent, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["sqlmap", "nikto", "nuclei", "dirsearch", "acunetix", "gobuster", "masscan", "nessus"]
+    case_insensitive: true
+  matchers:
+    - name: scanner_ua
+      type: regex
+      part: user_agent
+      case_insensitive: true
+      regex:
+        - "(?:sqlmap|nikto|nuclei|dirsearch|acunetix|wvs|nessus|openvas|gobuster|ffuf|masscan|nmap scripting)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Automated vulnerability scanner signature"

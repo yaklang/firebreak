@@ -1,0 +1,28 @@
+schema: firebreak-tpl/v1
+id: fb-proto-crlf-injection
+meta:
+  name: "HTTP 响应头拆分与 CRLF 注入"
+  description: "检测请求路径及参数中的 CRLF 换行序列，防止伪造 Set-Cookie、Location 或 HTTP 响应体拆分。"
+  severity: high
+  category: protocol_abuse
+  cwe: CWE-113
+  owasp: A03:2021
+  priority: 92
+  tags: [owasp, crlf, header-injection, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["%0d%0a", "%0a", "%0d", "%e5%98%8a", "%e5%98%8d"]
+    case_insensitive: true
+  matchers:
+    - name: crlf_header_inject
+      type: regex
+      part: raw_uri
+      case_insensitive: true
+      regex:
+        - "(?:%0[da]|%e5%98%(?:8[ad]))+\\s*(?:set-cookie|location|content-type|content-length|transfer-encoding|x-xss|\\r|\\n|<)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: CRLF header injection attempt"

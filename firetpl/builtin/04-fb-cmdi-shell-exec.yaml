@@ -1,0 +1,39 @@
+schema: firebreak-tpl/v1
+id: fb-cmdi-shell-exec
+meta:
+  name: "OS 命令注入与管道执行"
+  description: "检测 Query、Body 及请求头中的 Shell 命令分隔符与典型侦察/反弹指令。"
+  severity: critical
+  category: rce
+  cwe: CWE-78
+  owasp: A03:2021
+  priority: 95
+  tags: [owasp, cmdi, rce, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["/bin/sh", "/bin/bash", "$(", ";id", "|id", ";cat ", "cmd.exe", "powershell"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers-condition: or
+  matchers:
+    - name: shell_metachar_exec
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "(?:;|\\|\\||&&|\\|)\\s*(?:cat|id|whoami|uname|curl|wget|nc|bash|sh|python\\d*|perl|powershell)\\b"
+        - "\\$\\(\\s*(?:cat|id|whoami|uname|curl|wget|sh|bash)\\b"
+        - "/bin/(?:ba)?sh\\b|cmd\\.exe\\s+/c\\b"
+    - name: shell_header_exec
+      type: regex
+      part: header
+      case_insensitive: true
+      regex:
+        - "(?:\\$\\(.*?/bin/(?:ba)?sh|\\(\\)\\s*\\{\\s*:;\\s*\\})"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: OS command injection attempt"

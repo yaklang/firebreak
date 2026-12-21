@@ -1,0 +1,33 @@
+schema: firebreak-tpl/v1
+id: fb-resp-stacktrace-leak
+meta:
+  name: "后端异常堆栈与调试页防泄漏脱敏"
+  description: "捕获源站吐出的 Java/Python/Go/PHP 异常栈与 SQL debug 信息，自动替换敏感栈信息并剥离 X-Powered-By/Server 指纹头。"
+  severity: medium
+  category: exposure
+  cwe: CWE-209
+  owasp: A05:2021
+  priority: 85
+  tags: [stacktrace, response-only, sanitize, builtin]
+  author: firebreak-builtin
+  disable_request: true
+  disable_response: false
+response:
+  fast_pattern:
+    literals: ["Traceback (most recent", "at java.", "goroutine ", "Fatal error:", "NullPointerException", "Unhandled exception"]
+    case_insensitive: false
+  max_body_bytes: 65536
+  status: [200, 500, 502]
+  matchers:
+    - name: framework_stacktrace
+      type: regex
+      part: body
+      regex:
+        - "(?:Traceback \\(most recent call last\\):|\\bat\\s+(?:java|javax|org\\.springframework|sun)\\.[\\w.$]+\\([^)]+\\)|goroutine\\s+\\d+\\s+\\[running\\]:|(?:Fatal error|Parse error):[^\\n]+on line \\d+)"
+mitigation:
+  mode: enforce
+  action: sanitize
+  sanitize:
+    replace_matches: true
+    mask: "[STACKTRACE_REDACTED_BY_FIREBREAK]"
+    strip_headers: ["X-Powered-By", "Server"]

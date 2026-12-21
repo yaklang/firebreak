@@ -1,0 +1,36 @@
+name: Standalone Edge
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CGO_ENABLED: '1'
+      GOWORK: 'off'
+      GOFLAGS: -p=2
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.25.10'
+      - name: Check dependency boundary
+        run: |
+          go mod download
+          go mod verify
+          go list -mod=readonly -tags minirehs_regions -deps -test ./... > "$RUNNER_TEMP/packages"
+          if grep -Ei '(/firebreak/(protocol|firebreak-core|firebreak-node|firebreak-edge|internal/(pki|transport|tunnel))|/firebreak-core/)' "$RUNNER_TEMP/packages"; then exit 1; fi
+      - name: Verify both build configurations
+        run: |
+          go test -mod=readonly -timeout=5m -parallel=2 ./...
+          go test -mod=readonly -race -tags minirehs_regions -timeout=5m -parallel=2 ./...
+          go build -mod=readonly -trimpath -tags minirehs_regions -o "$RUNNER_TEMP/firebreak" ./cmd/firebreak
+          "$RUNNER_TEMP/firebreak" --version
+          git diff --exit-code -- go.mod go.sum

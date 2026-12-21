@@ -1,0 +1,538 @@
+[
+  {
+    "name": "nginx",
+    "executable": "",
+    "args": [],
+    "engine": "nginx"
+  },
+  {
+    "name": "openresty",
+    "executable": "",
+    "args": [],
+    "engine": "nginx"
+  },
+  {
+    "name": "tengine",
+    "executable": "",
+    "args": [],
+    "engine": "nginx"
+  },
+  {
+    "name": "httpd.exe",
+    "executable": "",
+    "args": [],
+    "engine": "apache"
+  },
+  {
+    "name": "apache2",
+    "executable": "",
+    "args": [],
+    "engine": "apache"
+  },
+  {
+    "name": "caddy",
+    "executable": "",
+    "args": [],
+    "engine": "caddy"
+  },
+  {
+    "name": "haproxy",
+    "executable": "",
+    "args": [],
+    "engine": "haproxy"
+  },
+  {
+    "name": "traefik.exe",
+    "executable": "",
+    "args": [],
+    "engine": "traefik"
+  },
+  {
+    "name": "envoy",
+    "executable": "",
+    "args": [],
+    "engine": "envoy"
+  },
+  {
+    "name": "w3wp.exe",
+    "executable": "",
+    "args": [],
+    "engine": "iis"
+  },
+  {
+    "name": "iisexpress.exe",
+    "executable": "",
+    "args": [],
+    "engine": "iis"
+  },
+  {
+    "name": "lighttpd",
+    "executable": "",
+    "args": [],
+    "engine": "lighttpd"
+  },
+  {
+    "name": "lshttpd",
+    "executable": "",
+    "args": [],
+    "engine": "litespeed"
+  },
+  {
+    "name": "unitd",
+    "executable": "",
+    "args": [],
+    "engine": "unit"
+  },
+  {
+    "name": "varnishd",
+    "executable": "",
+    "args": [],
+    "engine": "varnish"
+  },
+  {
+    "name": "squid",
+    "executable": "",
+    "args": [],
+    "engine": "squid"
+  },
+  {
+    "name": "kong",
+    "executable": "",
+    "args": [],
+    "engine": "kong"
+  },
+  {
+    "name": "apisix",
+    "executable": "",
+    "args": [],
+    "engine": "apisix"
+  },
+  {
+    "name": "hitch",
+    "executable": "",
+    "args": [],
+    "engine": "hitch"
+  },
+  {
+    "name": "h2o",
+    "executable": "",
+    "args": [],
+    "engine": "h2o"
+  },
+  {
+    "name": "cherokee",
+    "executable": "",
+    "args": [],
+    "engine": "cherokee"
+  },
+  {
+    "name": "angie",
+    "executable": "",
+    "args": [],
+    "engine": "angie"
+  },
+  {
+    "name": "node",
+    "executable": "",
+    "args": [],
+    "engine": "node"
+  },
+  {
+    "name": "nodejs",
+    "executable": "",
+    "args": [],
+    "engine": "node"
+  },
+  {
+    "name": "bun",
+    "executable": "",
+    "args": [],
+    "engine": "bun"
+  },
+  {
+    "name": "deno",
+    "executable": "",
+    "args": [],
+    "engine": "deno"
+  },
+  {
+    "name": "gunicorn",
+    "executable": "",
+    "args": [],
+    "engine": "gunicorn"
+  },
+  {
+    "name": "uvicorn",
+    "executable": "",
+    "args": [],
+    "engine": "uvicorn"
+  },
+  {
+    "name": "hypercorn",
+    "executable": "",
+    "args": [],
+    "engine": "hypercorn"
+  },
+  {
+    "name": "uwsgi",
+    "executable": "",
+    "args": [],
+    "engine": "uwsgi"
+  },
+  {
+    "name": "daphne",
+    "executable": "",
+    "args": [],
+    "engine": "daphne"
+  },
+  {
+    "name": "python3.12",
+    "executable": "",
+    "args": [],
+    "engine": "python"
+  },
+  {
+    "name": "python",
+    "executable": "",
+    "args": [],
+    "engine": "python"
+  },
+  {
+    "name": "php-fpm8.3",
+    "executable": "",
+    "args": [],
+    "engine": "php-fpm"
+  },
+  {
+    "name": "php",
+    "executable": "",
+    "args": [],
+    "engine": "php"
+  },
+  {
+    "name": "puma",
+    "executable": "",
+    "args": [],
+    "engine": "puma"
+  },
+  {
+    "name": "unicorn",
+    "executable": "",
+    "args": [],
+    "engine": "unicorn"
+  },
+  {
+    "name": "passenger",
+    "executable": "",
+    "args": [],
+    "engine": "passenger"
+  },
+  {
+    "name": "ruby",
+    "executable": "",
+    "args": [],
+    "engine": "ruby"
+  },
+  {
+    "name": "dotnet",
+    "executable": "",
+    "args": [],
+    "engine": "dotnet"
+  },
+  {
+    "name": "mysqld",
+    "executable": "",
+    "args": [],
+    "engine": "mysql"
+  },
+  {
+    "name": "mariadbd",
+    "executable": "",
+    "args": [],
+    "engine": "mariadb"
+  },
+  {
+    "name": "postgres",
+    "executable": "",
+    "args": [],
+    "engine": "postgresql"
+  },
+  {
+    "name": "redis-server",
+    "executable": "",
+    "args": [],
+    "engine": "redis"
+  },
+  {
+    "name": "mongod",
+    "executable": "",
+    "args": [],
+    "engine": "mongodb"
+  },
+  {
+    "name": "mongos",
+    "executable": "",
+    "args": [],
+    "engine": "mongodb"
+  },
+  {
+    "name": "memcached",
+    "executable": "",
+    "args": [],
+    "engine": "memcached"
+  },
+  {
+    "name": "elasticsearch",
+    "executable": "",
+    "args": [],
+    "engine": "elasticsearch"
+  },
+  {
+    "name": "opensearch",
+    "executable": "",
+    "args": [],
+    "engine": "opensearch"
+  },
+  {
+    "name": "cockroach",
+    "executable": "",
+    "args": [],
+    "engine": "cockroachdb"
+  },
+  {
+    "name": "clickhouse-server",
+    "executable": "",
+    "args": [],
+    "engine": "clickhouse"
+  },
+  {
+    "name": "rabbitmq-server",
+    "executable": "",
+    "args": [],
+    "engine": "rabbitmq"
+  },
+  {
+    "name": "minio",
+    "executable": "",
+    "args": [],
+    "engine": "minio"
+  },
+  {
+    "name": "dockerd",
+    "executable": "",
+    "args": [],
+    "engine": "docker"
+  },
+  {
+    "name": "podman",
+    "executable": "",
+    "args": [],
+    "engine": "podman"
+  },
+  {
+    "name": "containerd",
+    "executable": "",
+    "args": [],
+    "engine": "containerd"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.apache.catalina.startup.Bootstrap"
+    ],
+    "engine": "tomcat"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "-Dcatalina.base=/opt/tomcat"
+    ],
+    "engine": "tomcat"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.eclipse.jetty.start.Main"
+    ],
+    "engine": "jetty"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.jboss.as.standalone"
+    ],
+    "engine": "wildfly"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "com.sun.enterprise.glassfish.bootstrap.ASMain"
+    ],
+    "engine": "glassfish"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "weblogic.Server"
+    ],
+    "engine": "weblogic"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "com.ibm.ws.runtime.WsServer"
+    ],
+    "engine": "websphere"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.springframework.boot.loader.launch.JarLauncher"
+    ],
+    "engine": "spring-boot"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.elasticsearch.bootstrap.Elasticsearch"
+    ],
+    "engine": "elasticsearch"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "org.opensearch.bootstrap.OpenSearch"
+    ],
+    "engine": "opensearch"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "kafka.Kafka"
+    ],
+    "engine": "kafka"
+  },
+  {
+    "name": "java",
+    "executable": "",
+    "args": [
+      "java",
+      "-jar",
+      "unknown.jar"
+    ],
+    "engine": "java"
+  },
+  {
+    "name": "python3",
+    "executable": "",
+    "args": [
+      "python3",
+      "-m",
+      "gunicorn",
+      "app:app"
+    ],
+    "engine": "gunicorn"
+  },
+  {
+    "name": "python3",
+    "executable": "",
+    "args": [
+      "python3",
+      "-m",
+      "uvicorn",
+      "app:app"
+    ],
+    "engine": "uvicorn"
+  },
+  {
+    "name": "python3",
+    "executable": "",
+    "args": [
+      "python3",
+      "-m",
+      "hypercorn",
+      "app:app"
+    ],
+    "engine": "hypercorn"
+  },
+  {
+    "name": "python3",
+    "executable": "",
+    "args": [
+      "python3",
+      "-m",
+      "daphne",
+      "app:app"
+    ],
+    "engine": "daphne"
+  },
+  {
+    "name": "service-wrapper",
+    "executable": "C:\\Program Files\\Caddy\\caddy.exe",
+    "args": [
+      "caddy",
+      "run",
+      "--config",
+      "C:\\Sites\\Caddyfile"
+    ],
+    "engine": "caddy"
+  },
+  {
+    "name": "custom-web.exe",
+    "executable": "",
+    "args": [
+      "custom-web.exe",
+      "--password",
+      "PRIVATE_RUNTIME_TOKEN"
+    ],
+    "engine": ""
+  },
+  {
+    "name": "fake-nginx-worker",
+    "executable": "",
+    "args": [],
+    "engine": ""
+  },
+  {
+    "name": "python3.bad",
+    "executable": "",
+    "args": [],
+    "engine": ""
+  },
+  {
+    "name": "nginx-backup",
+    "executable": "",
+    "args": [],
+    "engine": ""
+  },
+  {
+    "name": "not-a-server",
+    "executable": "",
+    "args": [
+      "--description=org.apache.catalina.startup.Bootstrap"
+    ],
+    "engine": ""
+  }
+]

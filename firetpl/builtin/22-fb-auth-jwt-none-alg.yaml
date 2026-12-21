@@ -1,0 +1,27 @@
+schema: firebreak-tpl/v1
+id: fb-auth-jwt-none-alg
+meta:
+  name: "JWT alg=none 算法降级绕过"
+  description: "拦截 Authorization 或 Cookie 中携带 alg=none 无签名 JWT 令牌的认证绕过攻击。"
+  severity: critical
+  category: auth_bypass
+  cwe: CWE-347
+  owasp: A07:2021
+  priority: 98
+  tags: [owasp, jwt, auth-bypass, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["eyJhbGciOiJub25l", "eyJ0eXAiOiJKV1QiLCJhbGciOiJub25l"]
+    case_insensitive: false
+  matchers:
+    - name: jwt_none_header
+      type: regex
+      part: raw
+      regex:
+        - "\\beyJ[A-Za-z0-9_-]*?GciOiJub25l[A-Za-z0-9_-]*\\.[A-Za-z0-9_-]+\\."
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 401
+  response_body: "Unauthorized: Unsigned JWT alg=none rejected"

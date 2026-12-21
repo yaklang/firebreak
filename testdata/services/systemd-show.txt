@@ -1,0 +1,22 @@
+Id=caddy.service
+MainPID=2240
+ActiveState=active
+SubState=running
+UnitFileState=enabled
+FragmentPath=/etc/systemd/system/caddy.service
+ExecStart={ path=/usr/bin/caddy ; argv[]=/usr/bin/caddy run --config /etc/caddy/Caddyfile --secret PRIVATE_SERVICE_TOKEN ; ignore_errors=no ; }
+
+Id=nginx.service
+MainPID=0
+ActiveState=inactive
+SubState=dead
+UnitFileState=disabled
+FragmentPath=/lib/systemd/system/nginx.service
+ExecStart={ path=/usr/sbin/nginx ; argv[]=/usr/sbin/nginx -g daemon on; ; }
+
+Id=portal.service
+MainPID=3150
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/portal.service
+ExecStart={ path=/opt/portal/server ; argv[]=/opt/portal/server --token PRIVATE_SERVICE_TOKEN ; }

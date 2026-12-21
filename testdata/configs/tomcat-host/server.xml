@@ -1,0 +1,1 @@
+<Server><Service><Connector port="8080" protocol="HTTP/1.1"/><Engine><Host name="app.example.test"><Alias>www.example.test</Alias><Context path="/api" docBase="/srv/api.war"/></Host></Engine></Service></Server>

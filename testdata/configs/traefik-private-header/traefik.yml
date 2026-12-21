@@ -1,0 +1,5 @@
+http:
+  routers:
+    app:
+      rule: "Host(`api.example.test`) && Header(`Authorization`, `PRIVATE_HEADER_TOKEN`)"
+      service: app@docker

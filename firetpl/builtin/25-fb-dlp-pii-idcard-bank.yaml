@@ -1,0 +1,30 @@
+schema: firebreak-tpl/v1
+id: fb-dlp-pii-idcard-bank
+meta:
+  name: "源站响应敏感个人身份/银行卡号批量泄漏告警"
+  description: "单向响应通道：当源站 JSON/HTML 响应返回中国居民身份证号等高敏感个人 PII 字段时记录告警证据，协助排查越权脱敏缺失。"
+  severity: high
+  category: data_leakage
+  cwe: CWE-359
+  owasp: A01:2021
+  priority: 85
+  tags: [dlp, pii, response-only, privacy, builtin]
+  author: firebreak-builtin
+  disable_request: true
+  disable_response: false
+response_fast_pattern:
+  literals: ["id_card", "idCard", "idNumber", "identity_no", "citizen_id"]
+  case_insensitive: true
+response:
+  max_body_bytes: 65536
+  status: [200]
+  matchers:
+    - name: china_idcard_with_field
+      type: regex
+      part: body
+      case_insensitive: true
+      regex:
+        - "(?:id_?card|id_?number|identity_no|citizen_id)[\"']?\\s*[:=]\\s*[\"']?[1-9]\\d{5}(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])\\d{3}[0-9Xx]"
+mitigation:
+  mode: enforce
+  action: alert

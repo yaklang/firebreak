@@ -1,0 +1,6 @@
+&(app-proxy) {
+ reverse_proxy localhost:3000
+}
+http://app.example.test {
+ invoke app-proxy
+}

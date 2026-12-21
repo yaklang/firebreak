@@ -1,0 +1,2 @@
+http://app.example.test {
+ root * /srv/site

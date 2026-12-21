@@ -1,0 +1,1 @@
+{"entryPoints":{"websecure":{"address":":8443"}},"http":{"routers":{"app":{"rule":"Host(`secure.example.test`)","entryPoints":["websecure"],"service":"app","tls":{}}},"services":{"app":{"loadBalancer":{"servers":[{"url":"http://u:DO_NOT_LEAK@localhost:3000/?secret=DO_NOT_LEAK"}]}}}}}

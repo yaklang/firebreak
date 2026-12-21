@@ -1,0 +1,1 @@
+{"apps":{"http":{"servers":{"edge":{"listen":[":8080"],"routes":[{"match":[{"host":["a.example.test"]}],"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"127.0.0.1:3000"}]}]},{"match":[{"host":["b.example.test"]}],"handle":[{"handler":"vars","root":"/srv/b"},{"handler":"file_server"}]}]}}}}}
