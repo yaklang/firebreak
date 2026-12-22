@@ -66,7 +66,17 @@ func (e *Engine) ExerciseHTTP(ctx context.Context, sample p.Sample, origin *Exer
 			item.breaker = &ruleBreaker{}
 			cloned[i] = item
 		}
+		// Do not share live EdgeGuard windows, counters, or the packet sink.
+		var runtime *secvecRuntime
+		if e.standalone && snap.secvec != nil {
+			test.standalone = true
+			runtime, err = buildSecVecRuntime(snap.policy.SecVec)
+			if err != nil {
+				return ExerciseResult{}, err
+			}
+		}
 		test.snapshot.Store(&policySnapshot{
+			secvec:      runtime,
 			policy:      snap.policy,
 			hash:        snap.hash,
 			compiled:    cloned,

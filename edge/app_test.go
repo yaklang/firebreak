@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -151,5 +152,53 @@ func TestPatrolSendsOnlyCounters(t *testing.T) {
 	}
 	if a.Status().Patrol.Tokens != 17 || a.Current().Revision != 1 {
 		t.Fatal(a.Status())
+	}
+}
+
+func TestStandaloneWAFDefaults(t *testing.T) {
+	for _, tc := range []struct {
+		flag string
+		want bool
+	}{{"", true}, {"--enforce=false", false}} {
+		dir := t.TempDir()
+		args := []string{"--data", dir, "--listen", "127.0.0.1:0", "--admin", "127.0.0.1:0", "--site", "demo.test", "--origin", "http://127.0.0.1:8899"}
+		if tc.flag != "" {
+			args = append(args, tc.flag)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if err := Run(ctx, args, nil, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		a, err := Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.Current().Enforce != tc.want {
+			t.Fatal("wrong CLI default", tc.flag)
+		}
+		a.Close()
+	}
+	a, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	token := strings.Repeat("x", 64)
+	admin := a.Admin(token, nil)
+	for i, setup := range []struct {
+		option string
+		want   bool
+	}{{"", true}, {`,"enforce":false`, false}, {"", false}} {
+		body := `{"site":"demo.test","mode":"waf","origin":"http://127.0.0.1:8899","revision":` + strconv.Itoa(i) + setup.option + "}"
+		req := httptest.NewRequest("PUT", "/api/policy", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Host, req.RemoteAddr = "127.0.0.1:9080", "127.0.0.1:10000"
+		w := httptest.NewRecorder()
+		admin.ServeHTTP(w, req)
+		if w.Code != 200 || a.Current().Enforce != setup.want {
+			t.Fatalf("policy %d status %d, enforce %t", i, w.Code, a.Current().Enforce)
+		}
 	}
 }

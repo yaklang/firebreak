@@ -51,9 +51,19 @@ func (a *App) Admin(token string, ui http.Handler) http.Handler {
 		reply(w, 200, e)
 	})
 	mux.HandleFunc("PUT /api/policy", func(w http.ResponseWriter, r *http.Request) {
-		var c contracts.Policy
-		if !decode(w, r, &c) {
+		var input struct {
+			contracts.Policy
+			Enforce *bool `json:"enforce"`
+		}
+		if !decode(w, r, &input) {
 			return
+		}
+		c := input.Policy
+		if input.Enforce != nil {
+			c.Enforce = *input.Enforce
+		} else if c.Mode == contracts.WAF {
+			current := a.Current()
+			c.Enforce = current.Mode != contracts.WAF || current.Enforce
 		}
 		if err := a.Apply(c); err != nil {
 			code := 400

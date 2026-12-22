@@ -97,7 +97,7 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 	flags.StringVar(&init.Mode, "mode", contracts.WAF, "waf 或 honeypot")
 	flags.StringVar(&init.Origin, "origin", "", "单站 WAF 上游")
 	flags.StringVar(&init.DecoyPath, "decoy-path", "", "可选的独立诱导路径")
-	flags.BoolVar(&init.Enforce, "enforce", false, "显式启用规则处置，默认只观察")
+	enforce := flags.Bool("enforce", true, "新接入 WAF 默认拦截高可信攻击，--enforce=false 只观察")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -164,11 +164,22 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 			return err
 		}
 	}
-	a, err := open(*dir, inspector)
+	a, err := OpenWithEngine(*dir, inspector)
 	if err != nil {
 		return err
 	}
 	defer a.Close()
+	// Defaults only apply during WAF initialization. Explicitly incompatible
+	// options still go through the normal validation for standalone decoys.
+	if init.Site != "" && init.Mode == contracts.WAF {
+		init.Enforce = *enforce
+	} else {
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name == "enforce" {
+				init.Enforce = *enforce
+			}
+		})
+	}
 	if init.Site != "" {
 		init, err = gateway.Normalize(init)
 		if err != nil {

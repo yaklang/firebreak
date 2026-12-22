@@ -341,9 +341,8 @@ func (e *Engine) flushTop10ToIdleOutbox(ip, incidentID string, rt *secvecRuntime
 }
 
 // checkSecVecQuarantineStage0 is intentionally a no-op for traffic blocking:
-// SecVec must never unilaterally quarantine or block Edge traffic. All IP bans and
-// request blocking are governed exclusively by Core-distributed FireTpl rules and
-// active Edge Shield bans.
+// SecVec never bans an IP. Standalone WAF decisions are per request only.
+// Managed nodes always require a Core policy for any enforcement.
 func (e *Engine) checkSecVecQuarantineStage0(w http.ResponseWriter, r *http.Request, ip, host string, observe bool, rt *secvecRuntime, now time.Time) bool {
 	return false
 }
@@ -437,8 +436,8 @@ func buildStaticMasqueradeReqWire(r *http.Request, rc *RequestContext) []byte {
 }
 
 // evaluateSecVecRequestStage2 runs the 4-zone yaklang/lowhttp dissector + Top-16 min-heap +
-// 256B hotspot slicer + SecVec CascadeFunnel (64d -> 128d) strictly in non-blocking
-// semantic observation mode, governed by T4/T3/T2 percentage credibility thresholds.
+// 256B hotspot slicer + SecVec CascadeFunnel (64d -> 128d). On managed
+// engines this stage is always observation-only.
 func (e *Engine) evaluateSecVecRequestStage2(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -859,11 +858,19 @@ func (e *Engine) evaluateSecVecRequestStage2(
 		IncidentID:       incidentID,
 	}
 
-	// SecVec is strictly non-blocking on Edge: emit semantic observation telemetry only.
-	// Traffic blocking and IP bans are enforced exclusively by Core FireTpl rules and Edge Shield.
-	decision := "observe"
-	wouldDecision := ""
-	modeStr := "observe"
+	// Only the standalone WAF may act on a calibrated attack. Neither a
+	// reporting exception, a review nor an HTTP shadow verdict can block.
+	decision, wouldDecision, modeStr := "observe", "", "observe"
+	localHit := e.standalone && (mode == p.SecVecModeBalanced || mode == p.SecVecModeStrict) &&
+		verdict.IsAttack && !verdict.AllowlistVetoed && (tier == secvec.TierHigh || tier == secvec.TierCritical) &&
+		cred >= rt.cfg.EffectiveMinCredibility()
+	if localHit {
+		if !observe && rc != nil && rc.ProtectionMode == "enforce" {
+			decision, modeStr, blocked = "block", "enforce", true
+		} else {
+			wouldDecision = "block"
+		}
+	}
 
 	// Allocate one unified match UUID so Lane-1 real-time digest and Lane-2 idle evidence
 	// map to the exact same protection_matches row on Core without double-counting alerts.
@@ -955,7 +962,18 @@ func (e *Engine) evaluateSecVecRequestStage2(
 		if !evCfg.Disabled && !underPressure && len(rawWire) != 0 {
 			e.localPacket(matchID, rawWire, capture)
 		}
-		e.emitSecVecDigest(digestMatch, false, true, rt)
+		e.emitSecVecDigest(digestMatch, localHit, !blocked, rt)
+		if localHit {
+			if marker, ok := w.(interface{ FirebreakDecision(string, string) }); ok {
+				marker.FirebreakDecision(ruleID, matchID)
+			}
+		}
+		if blocked {
+			rc.ReportedBlocked.Store(true)
+			if marker, ok := w.(interface{ FirebreakReportedBlock() }); ok {
+				marker.FirebreakReportedBlock()
+			}
+		}
 		if rc != nil {
 			rc.SecVecHit.Store(true)
 		}
@@ -978,7 +996,7 @@ func (e *Engine) evaluateSecVecRequestStage2(
 		}
 	}
 
-	return false, cred >= minCred || confirmedMultiPrim || dec.HighDensityBomb, false
+	return blocked, shouldEmitDigest, false
 }
 
 // evaluateSecVecResponseStage3 performs non-blocking bidirectional HTTP request+response
