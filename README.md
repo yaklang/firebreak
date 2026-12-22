@@ -22,7 +22,7 @@ curl -H 'Host: demo.test' http://127.0.0.1:8080/
 ./bin/firebreak --read events
 ~~~
 
-默认只观察。规则需要显式开启处置，SecVec 只提供研判。观察只读取已转发流的有限副本，资源不足会记录跳过或截断，不能根据零命中推断全部请求安全。请求量与事件数分别统计。上游证书由标准 HTTPS 客户端验证，公网入口 TLS 由现有反向代理处理。
+新接入的 WAF 默认拦截 SecVec 高可信攻击（T3/T4，校准可信度至少 80%），不加载任何内置 FireTpl 规则。HTTP 旁路建议和待复核结果不会触发拦截。使用 `--enforce=false` 可显式选择仅观察。观察只读取已转发流的有限副本，资源不足会记录跳过或截断，不能根据零命中推断全部请求安全。请求量与事件数分别统计。上游证书由标准 HTTPS 客户端验证，公网入口 TLS 由现有反向代理处理。
 
 停止前一个实例后，可用独立目录试运行蜜罐。蜜罐不接业务上游，只返回静态维护信息，按临时匿名会话记录访问。WAF 内的诱导路径需要单独指定 `--decoy-path /.well-known/firebreak-decoy/manual`，只允许该命名空间里的精确路径，上游预检须返回 404。
 
@@ -44,7 +44,7 @@ curl -H 'Host: demo.test' http://127.0.0.1:8080/
 首次写入本机配置的请求体示例。更新时使用状态接口返回的最新 revision。
 
 ~~~json
-{"revision":0,"site":"demo.test","mode":"waf","origin":"http://127.0.0.1:3000","enforce":false}
+{"revision":0,"site":"demo.test","mode":"waf","origin":"http://127.0.0.1:3000","enforce":true}
 ~~~
 
 ## 嵌入与验证

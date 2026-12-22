@@ -208,6 +208,7 @@ type counterShard struct {
 }
 
 type Engine struct {
+	standalone        bool // immutable after construction
 	exceptionActivity exceptionActivity
 	denyActivity      denyActivity
 	applyMu           sync.Mutex
@@ -2031,11 +2032,15 @@ func (e *Engine) serve(w http.ResponseWriter, r *http.Request, observe bool) (ha
 
 	// Stage 2: secvec EdgeGuard + CascadeFunnel (64d -> 128d) semantic payload & sliding-window IP inspection.
 	if snap.secvec != nil && !isShadowDiff {
-		e.evaluateSecVecRequestStage2(
+		blocked, _, _ := e.evaluateSecVecRequestStage2(
 			w, r, rc, sample, rawWire, inspectionBody, multipartView,
 			bodyTotalBytes, bodyTruncated, excluded, underPressure, observe,
 			redactMode, snap.policy.Evidence, snap.secvec, now,
 		)
+		if blocked {
+			e.writeGenericBlockResponse(w, r, http.StatusForbidden)
+			return true
+		}
 	}
 	return false
 }

@@ -16,7 +16,7 @@ func TestLocalEngineJournalAndDetach(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	a, err := open(dir, e)
+	a, err := OpenWithEngine(dir, e)
 	if err != nil {
 		t.Fatal(err)
 	}

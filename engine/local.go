@@ -24,18 +24,40 @@ func (e *Engine) localPacket(id string, wire []byte, capture policy.SecVecCaptur
 	}
 }
 
-// NewLocal creates an isolated engine without reading cached policies from
-// the working directory. SecVec stays advisory even in rule enforcement mode.
+// LocalPolicy installs only operator-enabled rules. Local WAFs use the calibrated
+// attack threshold. HTTP shadow suggestions are never enforcement instructions.
+func LocalPolicy(generation int64, rules []policy.Version) policy.Policy {
+	sv := policy.DefaultSecVecPolicy()
+	sv.Mode = policy.SecVecModeBalanced
+	sv.EnableTargetedInduction = false
+	return policy.Policy{Generation: generation, Rules: rules, SecVec: sv}
+}
+
+// NewLocal creates a standalone engine. Neither an edge ID nor a distributed
+// policy can opt a Core-managed node into standalone enforcement.
 func NewLocal() (*Engine, error) {
 	e, err := newEngine("", "local", Options{})
 	if err != nil {
 		return nil, err
 	}
-	semantic := policy.DefaultSecVecPolicy()
-	semantic.EnableTargetedInduction = false
-	_, err = e.Apply(policy.Policy{Generation: 1, Rules: policy.Baseline(), SecVec: semantic})
+	e.standalone = true
+	_, err = e.Apply(LocalPolicy(1, nil))
 	if err != nil {
 		return nil, err
 	}
 	return e, nil
+}
+
+// LocalSecVecEnforcement reports whether this inspector can protect an inline
+// site without templates. The caller must still respect site observation mode.
+func (e *Engine) LocalSecVecEnforcement() bool {
+	if e == nil || !e.standalone {
+		return false
+	}
+	snap := e.snapshot.Load()
+	return snap != nil && snap.secvec != nil && e.localSecVecMode(snap.secvec.cfg.EffectiveMode())
+}
+
+func (e *Engine) localSecVecMode(mode string) bool {
+	return e.standalone && (mode == policy.SecVecModeBalanced || mode == policy.SecVecModeStrict)
 }

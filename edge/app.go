@@ -29,9 +29,13 @@ type App struct {
 }
 
 func Open(directory string) (*App, error) {
-	return open(directory, nil)
+	return OpenWithEngine(directory, nil)
 }
-func open(directory string, inspector *engine.Engine) (*App, error) {
+
+// OpenWithEngine connects a standalone console to the same inspector that
+// serves its site, including the packet tap and custom policy changes.
+// The app owns the match sink. A nil inspector uses one engine per gateway.
+func OpenWithEngine(directory string, inspector *engine.Engine) (*App, error) {
 	s, err := openStore(directory)
 	if err != nil {
 		return nil, err
