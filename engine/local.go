@@ -47,3 +47,17 @@ func NewLocal() (*Engine, error) {
 	}
 	return e, nil
 }
+
+// LocalSecVecEnforcement reports whether this inspector can protect an inline
+// site without templates. The caller must still respect site observation mode.
+func (e *Engine) LocalSecVecEnforcement() bool {
+	if e == nil || !e.standalone {
+		return false
+	}
+	snap := e.snapshot.Load()
+	return snap != nil && snap.secvec != nil && e.localSecVecMode(snap.secvec.cfg.EffectiveMode())
+}
+
+func (e *Engine) localSecVecMode(mode string) bool {
+	return e.standalone && (mode == policy.SecVecModeBalanced || mode == policy.SecVecModeStrict)
+}

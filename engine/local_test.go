@@ -26,6 +26,9 @@ func TestLocalSemanticActionIsScopedToStandaloneWAF(t *testing.T) {
 	if _, err = managed.Apply(LocalPolicy(1, nil)); err != nil {
 		t.Fatal(err)
 	}
+	if !local.LocalSecVecEnforcement() || managed.LocalSecVecEnforcement() {
+		t.Fatal("gateway must only count standalone SecVec as an enforcing policy")
+	}
 	for _, tc := range []struct {
 		name      string
 		engine    *Engine

@@ -861,7 +861,7 @@ func (e *Engine) evaluateSecVecRequestStage2(
 	// Only the standalone WAF may act on a calibrated attack. Neither a
 	// reporting exception, a review nor an HTTP shadow verdict can block.
 	decision, wouldDecision, modeStr := "observe", "", "observe"
-	localHit := e.standalone && (mode == p.SecVecModeBalanced || mode == p.SecVecModeStrict) &&
+	localHit := e.localSecVecMode(mode) &&
 		verdict.IsAttack && !verdict.AllowlistVetoed && (tier == secvec.TierHigh || tier == secvec.TierCritical) &&
 		cred >= rt.cfg.EffectiveMinCredibility()
 	if localHit {
