@@ -1,5 +1,5 @@
-// Package honeypot serves a static, isolated local decoy. It never forwards,
-// issues a challenge, accepts credentials or executes a submitted document.
+// Package honeypot serves static isolated decoys. It never forwards requests,
+// accepts credentials, executes received documents or initiates connections.
 package honeypot
 
 import (
@@ -15,31 +15,52 @@ import (
 	"github.com/yaklang/firebreak/contracts"
 )
 
+type handler struct {
+	key  [32]byte
+	sink contracts.EventSink
+}
+
 func New(sink contracts.EventSink) (http.Handler, error) {
-	var key [32]byte
-	if _, err := rand.Read(key[:]); err != nil {
+	h := &handler{sink: sink}
+	if _, err := rand.Read(h.key[:]); err != nil {
 		return nil, err
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-		now := time.Now().UTC()
-		mac := hmac.New(sha256.New, key[:])
-		mac.Write([]byte(now.Format("2006-01-02") + "|" + ip))
-		if sink != nil {
-			sink.TryRecord(contracts.Event{ID: uuid.NewString(), Time: now, Kind: "honeypot",
-				Result:  contracts.DetectionResult{Action: "isolated", Evidence: contracts.Evidence{Coverage: "decoy"}},
-				Session: &contracts.HoneypotSession{ID: hex.EncodeToString(mac.Sum(nil)[:12])}})
+	return h, nil
+}
+
+func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	e := h.Isolate(w, r.Method, ip, "docs")
+	if h.sink != nil {
+		h.sink.TryRecord(e)
+	}
+}
+
+// Isolate returns the anonymous journal entry to the embedding console.
+// Accept only static built-ins. Never interpolate request metadata in a reply.
+func (h *handler) Isolate(w http.ResponseWriter, method, ip, kind string) contracts.Event {
+	now := time.Now().UTC()
+	mac := hmac.New(sha256.New, h.key[:])
+	mac.Write([]byte(now.Format("2006-01-02") + "|" + ip))
+	event := contracts.Event{ID: uuid.NewString(), Time: now, Kind: "honeypot",
+		Result:  contracts.DetectionResult{Action: "isolated", Evidence: contracts.Evidence{Coverage: "decoy"}},
+		Session: &contracts.HoneypotSession{ID: hex.EncodeToString(mac.Sum(nil)[:12])}}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+	if method != http.MethodGet && method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	} else if method == http.MethodGet {
+		response := `{"service":"documentation","status":"maintenance"}`
+		switch kind {
+		case "api":
+			response = `{"openapi":"3.0.3","info":{"title":"Service API","version":"1.0"},"paths":{}}`
+		case "health":
+			response = `{"status":"UP","components":{"storage":{"status":"UP"},"queue":{"status":"UP"}}}`
 		}
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.WriteHeader(http.StatusMethodNotAllowed)
-			return
-		}
-		if r.Method != http.MethodHead {
-			_, _ = w.Write([]byte(`{"service":"documentation","status":"maintenance"}`))
-		}
-	}), nil
+		_, _ = w.Write([]byte(response))
+	}
+	return event
 }

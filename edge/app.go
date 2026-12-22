@@ -40,7 +40,13 @@ func open(directory string, inspector *engine.Engine) (*App, error) {
 	if inspector != nil {
 		inspector.SetMatchSink(func(m policy.Match) {
 			a.matched.Add(1)
-			s.TryRecord(gateway.MatchEvent(m, m.Mode == "observe"))
+			event := gateway.MatchEvent(m, m.Mode == "observe")
+			// Correlate a semantic digest with the optional local packet sink.
+			if m.SecVec != nil && m.ID != "" {
+				event.ID = m.ID
+			}
+			s.TryRecord(event)
+			s.ObserveMatch(m, event)
 		})
 	}
 	c, err := s.load()

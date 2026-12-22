@@ -3,6 +3,7 @@ package edge
 import (
 	"github.com/yaklang/firebreak/contracts"
 	"github.com/yaklang/firebreak/engine"
+	"github.com/yaklang/firebreak/policy"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -28,6 +29,38 @@ func TestLocalEngineJournalAndDetach(t *testing.T) {
 	}
 	r := httptest.NewRequest("GET", "/?q=../../etc/passwd", nil)
 	r.Host = cfg.Site
+	visits := make(chan [2]string, 1)
+	hits := make(chan policy.Sample, 1)
+	packetIDs := make(chan string, 1)
+	verdictIDs := make(chan string, 1)
+	e.SetLocalSecVecPacketSink(func(id string, wire []byte, _ policy.SecVecCapture) {
+		if len(wire) > 0 {
+			select {
+			case packetIDs <- id:
+			default:
+			}
+		}
+	})
+	defer e.SetLocalSecVecPacketSink(nil)
+	a.SetLocalObserver(func(site, ip string) {
+		select {
+		case visits <- [2]string{site, ip}:
+		default:
+		}
+	}, func(s policy.Sample, _, _ string, e contracts.Event) {
+		if e.Kind == "detection" && e.ID != "" {
+			if e.Result.Semantic != nil {
+				select {
+				case verdictIDs <- e.ID:
+				default:
+				}
+			}
+			select {
+			case hits <- s:
+			default:
+			}
+		}
+	})
 	rec := httptest.NewRecorder()
 	a.ServeHTTP(rec, r)
 	if rec.Code != 204 {
@@ -39,6 +72,38 @@ func TestLocalEngineJournalAndDetach(t *testing.T) {
 	if a.Status().Stats.Hits == 0 {
 		t.Fatal("missing local matches")
 	}
+	select {
+	case v := <-visits:
+		if v != [2]string{cfg.Site, "192.0.2.1"} {
+			t.Fatal("unexpected local peer")
+		}
+	default:
+		t.Fatal("missing gateway observation")
+	}
+	select {
+	case sample := <-hits:
+		if sample.Host != cfg.Site || sample.IP != "192.0.2.1" || sample.Path != "/" || sample.Method != "GET" || sample.RawRequest != "" || sample.Body != "" || sample.Query != "" {
+			t.Fatal("incorrect local metadata or request contents leaked")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("missing local detection")
+	}
+	if policy.SecVecHTTPEnabled {
+		select {
+		case id := <-verdictIDs:
+			select {
+			case packetID := <-packetIDs:
+				if packetID != id {
+					t.Fatal("wrong semantic packet association")
+				}
+			default:
+				t.Fatal("missing local packet")
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("missing semantic event")
+		}
+	}
+	a.SetLocalObserver(nil, nil)
 	if a.Detach(0) != ErrConflict {
 		t.Fatal("stale revision accepted")
 	}

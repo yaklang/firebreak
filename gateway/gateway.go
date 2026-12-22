@@ -19,7 +19,21 @@ import (
 	"github.com/yaklang/firebreak/policy"
 )
 
+// LocalObserver is an opt-in, in-process tap. Implementations must not block.
+// Neither addresses nor request paths belong in the shareable event contract.
+type LocalObserver interface {
+	ObserveRequest(site, ip string)
+	ObserveMatch(policy.Match, contracts.Event)
+}
+
+type localRouting interface {
+	LocalAccess(site, ip string) (deny, allow bool)
+	LocalDecoy(contracts.Policy, string, http.ResponseWriter, *http.Request) bool
+}
+
 type Gateway struct {
+	routing                                           localRouting
+	observer                                          LocalObserver
 	config                                            contracts.Policy
 	engine                                            *engine.Engine
 	decoy                                             http.Handler
@@ -54,6 +68,8 @@ func NewWithEngine(c contracts.Policy, sink contracts.EventSink, inspector *engi
 		return nil, err
 	}
 	g := &Gateway{config: c, slots: make(chan struct{}, 8)}
+	g.observer, _ = sink.(LocalObserver)
+	g.routing, _ = sink.(localRouting)
 	g.decoy, err = honeypot.New(sink)
 	if err != nil || c.Mode == contracts.Honeypot {
 		return g, err
@@ -94,20 +110,37 @@ func NewWithEngine(c contracts.Policy, sink contracts.EventSink, inspector *engi
 			if sink == nil {
 				return
 			}
-			sink.TryRecord(MatchEvent(m, !c.Enforce))
+			event := MatchEvent(m, !c.Enforce)
+			sink.TryRecord(event)
+			if g.observer != nil {
+				g.observer.ObserveMatch(m, event)
+			}
 		})
 	} else {
 		g.engine = inspector
 	}
+	responses, _ := sink.(interface {
+		LocalResponse(site, path, ip string, response *http.Response) bool
+	})
 	g.proxy = &httputil.ReverseProxy{Transport: tr, Rewrite: func(p *httputil.ProxyRequest) {
 		p.SetURL(origin)
 		p.Out.Host = c.Site
 		p.SetXForwarded()
-	}, ModifyResponse: func(r *http.Response) error {
-		if !c.Enforce {
-			return capture(r)
+		if responses != nil && responses.LocalResponse(c.Site, p.In.URL.Path, "", nil) {
+			p.Out.Header.Set("Accept-Encoding", "identity")
 		}
-		return g.engine.InspectResponse(r, false)
+	}, ModifyResponse: func(r *http.Response) error {
+		var err error
+		if !c.Enforce {
+			err = capture(r)
+		} else {
+			err = g.engine.InspectResponse(r, false)
+		}
+		if err == nil && responses != nil && r.Request != nil {
+			ip, _, _ := net.SplitHostPort(r.Request.RemoteAddr)
+			responses.LocalResponse(c.Site, r.Request.URL.Path, ip, r)
+		}
+		return err
 	}}
 	return g, nil
 }
@@ -124,6 +157,25 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.requests.Add(1)
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if g.observer != nil {
+		g.observer.ObserveRequest(g.config.Site, ip)
+	}
+	trusted := false
+	if g.routing != nil {
+		deny, allow := g.routing.LocalAccess(g.config.Site, ip)
+		if deny {
+			g.blocked.Add(1)
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+			return
+		}
+		if g.routing.LocalDecoy(g.config, ip, w, r) {
+			g.hits.Add(1)
+			return
+		}
+		trusted = allow
+	}
 	if g.config.Mode == contracts.Honeypot || g.config.DecoyPath != "" && r.URL.EscapedPath() == g.config.DecoyPath {
 		g.hits.Add(1)
 		g.decoy.ServeHTTP(w, r)
@@ -134,8 +186,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			r.Header.Del(k)
 		}
 	}
-	if g.config.Enforce {
-		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if trusted {
+		rc := &engine.RequestContext{Host: g.config.Site, ClientIP: ip, Whitelisted: true}
+		r = r.WithContext(engine.AttachRequestContext(r.Context(), rc))
+	} else if g.config.Enforce {
 		rc := &engine.RequestContext{Host: g.config.Site, StartedAt: time.Now(), ClientIP: ip, ExpectResponseHook: true, ProtectionMode: "enforce"}
 		defer g.engine.FlushPendingEvidence(rc)
 		r = r.WithContext(engine.AttachRequestContext(r.Context(), rc))

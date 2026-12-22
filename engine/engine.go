@@ -222,6 +222,7 @@ type Engine struct {
 	matchCount            int
 	sink                  func(p.Match)
 	digestSink            func(p.Match)
+	localSecVecPacket     atomic.Pointer[func(string, []byte, p.SecVecCapture)]
 	idleEvidenceSink      func([]p.Match)
 	top10Store            *top10EvidenceStore
 	targetedInductionHook atomic.Pointer[TargetedInductionFunc]

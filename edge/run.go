@@ -87,6 +87,7 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 	flags.SetOutput(out)
 	dir := flags.String("data", ".data/firebreak", "本机数据目录")
 	listen := flags.String("listen", "127.0.0.1:8080", "业务监听地址")
+	proxy := flags.Bool("local-proxy", false, "仅接受回环代理覆盖写入的 X-Real-IP")
 	admin := flags.String("admin", "127.0.0.1:9080", "本机管理地址，仅限回环 IP")
 	version := flags.Bool("version", false, "显示版本")
 	read := flags.String("read", "", "读取本机 status 或 events")
@@ -113,6 +114,9 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 			return err
 		}
 		return json.NewEncoder(out).Encode(report)
+	}
+	if *proxy && !local(*listen) {
+		return errors.New("--local-proxy 需要独立的回环业务监听地址")
 	}
 	if !local(*admin) {
 		return errors.New("管理端仅允许绑定本机回环 IP")
@@ -207,7 +211,11 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 		managementHandler = localOnly(handler)
 	}
 	management := &http.Server{Handler: managementHandler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 125 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10}
-	business := &http.Server{Handler: a, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
+	var handler http.Handler = a
+	if *proxy {
+		handler = localProxy(handler)
+	}
+	business := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
 	fmt.Fprintf(out, "业务 %s · 本机管理 http://%s · 令牌文件 %s\n", ln.Addr(), adminLn.Addr(), filepath.Join(*dir, "admin.token"))
 	done := make(chan error, 2)
 	go func() { done <- management.Serve(adminLn) }()

@@ -19,6 +19,9 @@ import (
 )
 
 type store struct {
+	observer        atomic.Pointer[localObserver]
+	routing         atomic.Pointer[localRouting]
+	responses       atomic.Pointer[localResponses]
 	lock            *flock.Flock
 	db              *sql.DB
 	events          chan contracts.Event

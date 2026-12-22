@@ -952,6 +952,9 @@ func (e *Engine) evaluateSecVecRequestStage2(
 			Reason:        reason,
 			Diagnostics:   p.Diagnostics{Level: "summary"},
 		}
+		if !evCfg.Disabled && !underPressure && len(rawWire) != 0 {
+			e.localPacket(matchID, rawWire, capture)
+		}
 		e.emitSecVecDigest(digestMatch, false, true, rt)
 		if rc != nil {
 			rc.SecVecHit.Store(true)
