@@ -461,7 +461,7 @@ func isProvablyCleanIdentifierRequest(r *http.Request, sample p.Sample, inspecti
 			}
 			allowBrowserPunct := strings.EqualFold(k, "User-Agent") || strings.EqualFold(k, "Accept") || strings.EqualFold(k, "Content-Type")
 			for _, v := range vals {
-				if len(v) > 256 || hasSuspiciousHeaderByte(v, allowBrowserPunct) {
+				if len(v) > 256 || hasSuspiciousHeaderByte(v, allowBrowserPunct) || needsSecVecHeader(k, v) {
 					return false
 				}
 			}

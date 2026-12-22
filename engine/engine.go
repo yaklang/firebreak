@@ -487,6 +487,7 @@ func (e *Engine) Apply(policy p.Policy) (p.Report, error) {
 			return p.Report{}, err
 		}
 		svCopy := *policy.SecVec
+		svCopy.LocalTextFields = append([]p.SecVecTextField(nil), svCopy.LocalTextFields...)
 		if len(svCopy.CustomPayloadModel) > 0 {
 			svCopy.CustomPayloadModel = append([]byte(nil), svCopy.CustomPayloadModel...)
 		}

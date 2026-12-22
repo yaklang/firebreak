@@ -20,8 +20,8 @@ var screenConfig = sync.OnceValues(secvec.DefaultHTTPScreenConfig)
 var httpSlots = make(chan struct{}, 3)
 
 // InspectSecVecHTTP performs local, bounded inference. No HTTP client or policy
-// writer participates. Re-run the detached result adapter only for records we
-// retain. ShadowInto returns a borrowed detection, copied before workspace reuse.
+// writer participates. Retained reports share a single scored scan with
+// shadow telemetry. Only the attributed vector leaves the workspace.
 func InspectSecVecHTTP(raw []byte, state SecVecCapture, retain bool) (out *SecVecHTTP, summary SecVecHTTPStats, err error) {
 	if len(raw) == 0 || len(raw) > SecVecMaxPacket {
 		return nil, summary, errors.New("HTTP 样本需要 1–131072 字节")
@@ -61,7 +61,14 @@ func InspectSecVecHTTP(raw []byte, state SecVecCapture, retain bool) (out *SecVe
 	var w secvec.HTTPRegionWorkspace
 	defer w.Close()
 	w.SetFramingOptions(secvec.HTTPFramingOptions{WireMessage: true})
-	det, shadow, err := d.ShadowInto(raw, cfg, nil, &w, secvec.HTTPShadowOptions{Input: input, Scores: retain})
+	var det secvec.HTTPDetection
+	var shadow secvec.HTTPShadowDecision
+	var result secvec.DetectionResult
+	if retain {
+		det, shadow, result, err = d.ShadowResultInto(raw, cfg, nil, &w, input)
+	} else {
+		det, shadow, err = d.ShadowInto(raw, cfg, nil, &w, secvec.HTTPShadowOptions{Input: input})
+	}
 	if err != nil {
 		return nil, summary, err
 	}
@@ -81,20 +88,6 @@ func InspectSecVecHTTP(raw []byte, state SecVecCapture, retain bool) (out *SecVe
 	if !retain {
 		return nil, summary, nil
 	}
-	// Copy the top-K before DetectResultInto reuses the region workspace.
-	type kept struct {
-		index    int
-		location secvec.ParamLocation
-		vec      secvec.SQ8PVec2x
-	}
-	var fields []kept
-	for _, f := range det.Regions.Fields {
-		fields = append(fields, kept{f.Index, f.Location, secvec.PVec2x(f.Vector).QuantizeSQ8()})
-	}
-	result, err := d.DetectResultInto(raw, cfg, nil, &w, input)
-	if err != nil {
-		return nil, summary, err
-	}
 	rec, err := result.Recommend(secvec.DetectionPolicy{})
 	if err != nil {
 		return nil, summary, err
@@ -104,10 +97,11 @@ func InspectSecVecHTTP(raw []byte, state SecVecCapture, retain bool) (out *SecVe
 		return nil, summary, err
 	}
 	out = &SecVecHTTP{Version: SecVecVersion, Capture: state, Result: result, Recommend: rec, Shadow: rawShadow}
-	if f := result.Evidence.Field; f != nil && f.Rank > 0 && f.Rank <= len(fields) {
-		v := fields[f.Rank-1]
-		if v.index == f.Index && v.location == f.Location {
-			out.FieldSQ8 = v.vec[:]
+	if f := result.Evidence.Field; f != nil && f.Rank > 0 && f.Rank <= len(det.Regions.Fields) {
+		v := &det.Regions.Fields[f.Rank-1]
+		if v.Index == f.Index && v.Location == f.Location {
+			vec := secvec.PVec2x(v.Vector).QuantizeSQ8()
+			out.FieldSQ8 = vec[:]
 		}
 	}
 	return out, summary, nil
