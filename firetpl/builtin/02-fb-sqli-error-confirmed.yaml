@@ -1,0 +1,42 @@
+schema: firebreak-tpl/v1
+id: fb-sqli-error-confirmed
+meta:
+  name: "SQL 注入探测与源站报错回显联合确认"
+  description: "请求出现单引号/SQL 关键字探测，且源站响应回显数据库语法报错时联合拦截，显著降低误报。"
+  severity: critical
+  category: sqli
+  cwe: CWE-89
+  owasp: A03:2021
+  priority: 90
+  tags: [owasp, sqli, dual-channel, confirmed, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["or", "and", "select", "order", "group", "having", "union", "extractvalue", "updatexml"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: sqli_probe_tokens
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "['\"`]\\s*(?:or|and|order\\s+by|group\\s+by|having|union)\\b|(?:extractvalue|updatexml)\\s*\\("
+response:
+  fast_pattern:
+    literals: ["SQL syntax", "mysql_", "ORA-0", "PostgreSQL", "SQLSTATE[", "Unclosed quotation mark", "sqlite3.OperationalError"]
+    case_insensitive: true
+  status: [200, 400, 500, 502]
+  matchers:
+    - name: db_error_banner
+      type: regex
+      part: body
+      case_insensitive: true
+      regex:
+        - "(?:you have an error in your sql syntax|warning:\\s*mysql_|pg_query\\(\\):|ora-\\d{5}:|sqlstate\\[\\w+\\]|unclosed quotation mark after|sqlite3\\.operationalerror)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: SQL error-based injection confirmed"

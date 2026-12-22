@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Caddy",
+    "manager": "windows-scm",
+    "state": "running",
+    "pid": 2240,
+    "executable": "C:\\Caddy\\caddy.exe",
+    "engine": "caddy",
+    "startMode": "2"
+  },
+  {
+    "name": "Apache2.4",
+    "manager": "windows-scm",
+    "state": "stopped",
+    "executable": "C:\\Apache24\\bin\\httpd.exe",
+    "engine": "apache",
+    "startMode": "3"
+  },
+  {
+    "name": "W3SVC",
+    "manager": "windows-scm",
+    "state": "running",
+    "pid": 420,
+    "executable": "C:\\Windows\\System32\\svchost.exe",
+    "engine": "iis",
+    "startMode": "2"
+  }
+]

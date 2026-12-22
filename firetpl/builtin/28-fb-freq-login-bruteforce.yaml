@@ -1,0 +1,51 @@
+schema: firebreak-tpl/v1
+id: fb-freq-login-bruteforce
+meta:
+  name: "登录口令高频暴力破解联合封禁"
+  description: "双通道+频度：请求访问登录接口且源站持续返回 401/认证失败，60 秒累计 10 次即对来源 IP 封禁 15 分钟。"
+  severity: high
+  category: brute_force
+  cwe: CWE-307
+  owasp: A07:2021
+  priority: 85
+  tags: [brute-force, login, frequency, dual-channel, builtin]
+  author: firebreak-builtin
+  disable_request: false
+  disable_response: false
+  dual_degrade_mode: skip
+request:
+  fast_pattern:
+    literals: ["login", "signin", "auth", "token"]
+    case_insensitive: true
+  methods: [POST]
+  matchers:
+    - name: login_endpoint
+      type: regex
+      part: path
+      case_insensitive: true
+      regex:
+        - "/(?:api/v\\d+/)?(?:login|signin|auth|oauth/token)(?:/|$)"
+response:
+  status: [401, 403, 200]
+  matchers-condition: or
+  matchers:
+    - name: failed_status
+      type: status
+      status: [401]
+    - name: failed_body_hint
+      type: word
+      part: body
+      case_insensitive: true
+      words: ["invalid password", "incorrect credentials", "密码错误", "认证失败"]
+frequency:
+  enabled: true
+  stage: response
+  key: ["client_ip", "host", "rule_id"]
+  window: 60s
+  threshold: 10
+mitigation:
+  mode: enforce
+  action: ban_ip
+  ban_duration: 15m
+  status_code: 429
+  response_body: "Too many failed login attempts"

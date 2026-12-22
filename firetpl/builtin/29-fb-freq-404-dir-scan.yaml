@@ -1,0 +1,32 @@
+schema: firebreak-tpl/v1
+id: fb-freq-404-dir-scan
+meta:
+  name: "404 高频目录/资产扫描探测自动封禁"
+  description: "响应侧行为监控：同源 IP 在 30 秒内触发 25 个不同 URI 的 404 响应时判定为目录爆破扫描，自动封禁 10 分钟。"
+  severity: medium
+  category: scanner
+  cwe: CWE-200
+  owasp: A05:2021
+  priority: 75
+  tags: [dir-scan, 404, frequency, response-only, builtin]
+  author: firebreak-builtin
+  disable_request: true
+  disable_response: false
+response:
+  status: [404]
+  matchers:
+    - name: status_404
+      type: status
+      status: [404]
+frequency:
+  enabled: true
+  stage: response
+  key: ["client_ip", "host", "rule_id"]
+  window: 30s
+  unique_paths: 25
+mitigation:
+  mode: enforce
+  action: ban_ip
+  ban_duration: 10m
+  status_code: 429
+  response_body: "Too many non-existent resource probes"

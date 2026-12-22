@@ -1,0 +1,4 @@
+secure.example.test:8443 {
+ tls /certs/site.pem /certs/key.pem
+ reverse_proxy https://user:DO_NOT_LEAK@backend:9443/api?token=DO_NOT_LEAK
+}

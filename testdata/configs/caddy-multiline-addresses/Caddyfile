@@ -1,0 +1,4 @@
+a.example.test,
+b.example.test {
+ reverse_proxy localhost:3000
+}

@@ -1,0 +1,31 @@
+schema: firebreak-tpl/v1
+id: fb-dlp-private-key-leak
+meta:
+  name: "PEM / SSH 私钥响应体泄漏阻断"
+  description: "一旦源站响应意外吐出 RSA/EC/OPENSSH 私钥明文，直接截断响应并返回通用错误。"
+  severity: critical
+  category: data_leakage
+  cwe: CWE-321
+  owasp: A02:2021
+  priority: 100
+  tags: [dlp, private-key, response-only, builtin]
+  author: firebreak-builtin
+  disable_request: true
+  disable_response: false
+response:
+  fast_pattern:
+    literals: ["PRIVATE KEY-----"]
+    case_insensitive: false
+  max_body_bytes: 65536
+  status: [200, 500]
+  matchers:
+    - name: pem_private_key
+      type: regex
+      part: body
+      regex:
+        - "-----BEGIN (?:RSA |DSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 502
+  response_body: "Blocked by FireBreak: Sensitive key material redacted"

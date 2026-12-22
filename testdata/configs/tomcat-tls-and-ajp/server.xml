@@ -1,0 +1,1 @@
+<Server><Service><Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true"/><Connector port="8009" protocol="AJP/1.3"/><Engine><Host name="secure.example.test"/></Engine></Service></Server>

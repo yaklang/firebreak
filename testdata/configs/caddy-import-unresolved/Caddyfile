@@ -1,0 +1,3 @@
+http://app.example.test {
+ import shared
+}

@@ -1,0 +1,37 @@
+schema: firebreak-tpl/v1
+id: fb-rce-java-ognl-spel
+meta:
+  name: "Java OGNL / SpEL / JNDI 表达式注入"
+  description: "防御 Log4Shell JNDI、Spring SpEL 及 Struts2 OGNL 远程代码执行载荷。"
+  severity: critical
+  category: rce
+  cwe: CWE-94
+  owasp: A03:2021
+  priority: 100
+  tags: [owasp, rce, java, log4j, spel, ognl, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["jndi:", "java.lang.Runtime", "ProcessBuilder", "T(java.", "@java.lang.", "getRuntime("]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers-condition: or
+  matchers:
+    - name: jndi_lookup_chain
+      type: regex
+      part: raw
+      case_insensitive: true
+      regex:
+        - "\\$\\{(?:jndi|lower|upper|ctx|env):[^}]{0,128}(?:ldap|rmi|dns|iiop|corba)://"
+    - name: java_expr_exec
+      type: regex
+      part: raw
+      case_insensitive: true
+      regex:
+        - "(?:java\\.lang\\.Runtime|java\\.lang\\.ProcessBuilder|T\\(java\\.lang\\.Runtime\\)|@java\\.lang\\.Runtime@getRuntime)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Java expression injection blocked"

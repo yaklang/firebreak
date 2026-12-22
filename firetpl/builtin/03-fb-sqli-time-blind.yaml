@@ -1,0 +1,38 @@
+schema: firebreak-tpl/v1
+id: fb-sqli-time-blind
+meta:
+  name: "SQL 时间盲注联合延迟确认"
+  description: "检测请求中的 sleep/pg_sleep/waitfor delay/benchmark 载荷，并联动源站响应耗时超过 4500ms 实锤阻断。"
+  severity: high
+  category: sqli
+  cwe: CWE-89
+  owasp: A03:2021
+  priority: 95
+  tags: [owasp, sqli, time-blind, dual-channel, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["sleep(", "pg_sleep(", "waitfor delay", "benchmark("]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: time_blind_func
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "(?:sleep|pg_sleep|benchmark)\\s*\\(\\s*\\d+|waitfor\\s+delay\\s+['\"]"
+response:
+  latency_ms:
+    min: 4500
+  matchers:
+    - name: high_origin_latency
+      type: dsl
+      dsl:
+        - "latency_ms >= 4500"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: SQL time-blind injection confirmed"

@@ -1,0 +1,31 @@
+schema: firebreak-tpl/v1
+id: fb-sensitive-backup-probe
+meta:
+  name: "源码泄露与敏感配置文件探针 (.git/.env/backup)"
+  description: "阻断对 .git/config、.env、.svn、wp-config.php、Spring Actuator 及数据库备份文件的直接探测。"
+  severity: high
+  category: exposure
+  cwe: CWE-538
+  owasp: A05:2021
+  priority: 95
+  tags: [owasp, exposure, git, env, actuator, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["/.git", "/.env", "/.svn", "wp-config", "actuator/", ".sql", ".bak"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+    - path_clean
+  matchers:
+    - name: sensitive_dotfile_or_backup
+      type: regex
+      part: path
+      case_insensitive: true
+      regex:
+        - "(?:/\\.git(?:/|$)|/\\.svn(?:/|$)|/\\.env(?:\\.local|\\.prod|\\.bak|$)|/wp-config\\.php(?:~|\\.bak|\\.save)?|/actuator/(?:env|heapdump|mappings|beans|shutdown)|\\.(?:sql|bak|swp)$)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Sensitive resource access denied"

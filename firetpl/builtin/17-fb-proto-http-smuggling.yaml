@@ -1,0 +1,35 @@
+schema: firebreak-tpl/v1
+id: fb-proto-http-smuggling
+meta:
+  name: "HTTP 请求走私 (CL-TE / TE-TE 冲突混淆)"
+  description: "拦截同时存在 Content-Length 与 Transfer-Encoding 或畸形 chunked 混淆头的 HTTP 请求走私攻击。"
+  severity: critical
+  category: protocol_abuse
+  cwe: CWE-444
+  owasp: A05:2021
+  priority: 100
+  tags: [owasp, http-smuggling, protocol, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["transfer-encoding"]
+    case_insensitive: true
+  matchers-condition: or
+  matchers:
+    - name: conflicting_cl_and_te
+      type: regex
+      part: header
+      case_insensitive: true
+      regex:
+        - "(?s)(?:^|\\n)content-length\\s*:.*(?:^|\\n)transfer-encoding\\s*:|(?:^|\\n)transfer-encoding\\s*:.*(?:^|\\n)content-length\\s*:"
+    - name: obfuscated_transfer_encoding
+      type: regex
+      part: header
+      case_insensitive: true
+      regex:
+        - "(?m)^transfer-encoding[ \\t]*:[ \\t]*(?:[^\\r\\n\\s][^\\r\\n]*chunked|chunked[ \\t]*[^\\s\\r\\n])|^transfer-encoding[^:]"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 400
+  response_body: "Bad Request: Conflicting HTTP framing headers"

@@ -1,0 +1,4 @@
+http://scan.example.test:8080 {
+ root * /srv/scan
+ file_server
+}

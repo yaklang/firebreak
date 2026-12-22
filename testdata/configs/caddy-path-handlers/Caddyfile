@@ -1,0 +1,9 @@
+http://app.example.test {
+ handle_path /api/* {
+ reverse_proxy localhost:9001
+ }
+ handle {
+ root * /srv/ui
+ file_server
+ }
+}

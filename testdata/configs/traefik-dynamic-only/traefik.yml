@@ -1,0 +1,6 @@
+http:
+  routers:
+    app:
+      rule: "Host(`a.example.test`)"
+      entryPoints: [web]
+      service: remote@docker

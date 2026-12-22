@@ -1,0 +1,37 @@
+schema: firebreak-tpl/v1
+id: fb-lfi-path-traversal
+meta:
+  name: "路径穿越读取系统敏感文件"
+  description: "通过多重 URL 解码捕获 ../、..\\ 及 /etc/passwd、win.ini 等本地文件包含探测。"
+  severity: high
+  category: lfi
+  cwe: CWE-22
+  owasp: A01:2021
+  priority: 95
+  tags: [owasp, lfi, path-traversal, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["../", "..\\", "%2e", "/etc/passwd", "/etc/shadow", "win.ini", "boot.ini"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers-condition: or
+  matchers:
+    - name: traversal_sequence
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "(?:\\.\\.[\\\\/]){2,}|(?:^|[=/\\\\?])\\.\\.[\\\\/](?:etc|proc|var|usr|windows|boot\\.ini)"
+    - name: traversal_in_path
+      type: regex
+      part: path
+      case_insensitive: true
+      regex:
+        - "(?:\\.\\.[\\\\/]|/etc/(?:passwd|shadow|hosts|issue)|/(?:win|boot)\\.ini)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Path traversal attempt"

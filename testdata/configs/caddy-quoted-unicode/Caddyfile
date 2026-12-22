@@ -1,0 +1,3 @@
+http://中文.example.test {
+ root * "/srv/中文 网站"
+}

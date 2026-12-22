@@ -1,0 +1,44 @@
+schema: firebreak-tpl/v1
+id: fb-xss-reflected-confirmed
+meta:
+  name: "反射型 XSS 响应原文未转义回显联合确认"
+  description: "当请求携带可执行脚本片段且 HTML 响应未做实体编码直接原文回显时精准拦截。"
+  severity: critical
+  category: xss
+  cwe: CWE-79
+  owasp: A03:2021
+  priority: 96
+  tags: [owasp, xss, dual-channel, confirmed, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["<script", "onerror=", "onload=", "javascript:", "<svg"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: xss_reflected_probe
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "<\\s*(?:script|svg)\\b[^>]*>|\\bon(?:error|load)\\s*="
+response:
+  fast_pattern:
+    literals: ["<script", "onerror=", "onload=", "<svg"]
+    case_insensitive: true
+  content_types:
+    include: ["text/html", "application/xhtml+xml"]
+  status: [200]
+  matchers:
+    - name: xss_unescaped_html_echo
+      type: regex
+      part: body
+      case_insensitive: true
+      regex:
+        - "<\\s*(?:script|svg)\\b[^>]*>|\\bon(?:error|load)\\s*=[\"']?(?:alert|confirm|prompt)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Reflected XSS confirmed in HTML response"

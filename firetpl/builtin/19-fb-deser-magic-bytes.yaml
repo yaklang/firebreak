@@ -1,0 +1,38 @@
+schema: firebreak-tpl/v1
+id: fb-deser-magic-bytes
+meta:
+  name: "Java / PHP / Python 反序列化高危魔数载荷"
+  description: "识别 HTTP 请求体和请求头中的 Java ObjectStream 魔数 (aced0005 / rO0AB)、PHP 对象序列化及 Python Pickle 载荷。"
+  severity: critical
+  category: deserialization
+  cwe: CWE-502
+  owasp: A08:2021
+  priority: 96
+  tags: [owasp, deserialization, java, php, python, binary, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["rO0AB", "H4sIAAAAAAAA", "__reduce__", "posix\nsystem", "java.util.", "O:", "C:"]
+    binary: ["aced0005"]
+    case_insensitive: false
+  matchers-condition: or
+  matchers:
+    - name: java_binary_magic
+      type: binary
+      part: body
+      binary: ["aced0005"]
+    - name: java_base64_deser
+      type: regex
+      part: raw
+      regex:
+        - "rO0AB(?:XNy|XVy|Q)[A-Za-z0-9+/=]{12,}"
+    - name: php_python_deser
+      type: regex
+      part: query_and_body
+      regex:
+        - "(?:O|C):\\d+:\"[A-Za-z0-9_\\\\]{3,64}\":\\d+:\\{|\\b(?:cposix\\nsystem|ccos\\nsystem|__reduce__)\\b"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Unsafe deserialization payload"

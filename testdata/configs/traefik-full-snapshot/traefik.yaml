@@ -1,0 +1,14 @@
+entryPoints:
+  web:
+    address: ":8080"
+http:
+  routers:
+    app:
+      rule: "Host(`api.example.test`)"
+      entryPoints: [web]
+      service: app
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9000

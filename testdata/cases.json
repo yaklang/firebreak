@@ -1,0 +1,711 @@
+[
+  {
+    "id": "nginx-static",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "shop.example.test",
+        "www.shop.example.test"
+      ],
+      "ports": [
+        80
+      ],
+      "roots": [
+        "/srv/shop"
+      ],
+      "sourceLines": [
+        3
+      ]
+    }
+  },
+  {
+    "id": "nginx-tls-inherited",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "tlsBindings": 1,
+      "certificates": [
+        "/certs/fullchain.pem"
+      ],
+      "targets": [
+        "http://127.0.0.1:3000"
+      ]
+    }
+  },
+  {
+    "id": "nginx-multiple-sites",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 3,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test",
+        "c.example.test"
+      ],
+      "ports": [
+        80,
+        8080
+      ]
+    }
+  },
+  {
+    "id": "nginx-ipv6",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        443,
+        8443
+      ],
+      "tlsBindings": 2,
+      "addresses": [
+        "::",
+        "127.0.0.1"
+      ]
+    }
+  },
+  {
+    "id": "nginx-include-tree",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "first.example.test",
+        "second.example.test"
+      ],
+      "targets": [
+        "http://127.0.0.1:9000"
+      ],
+      "configFiles": 4
+    }
+  },
+  {
+    "id": "nginx-quoted",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "roots": [
+        "/srv/a # b; {literal}"
+      ],
+      "targets": [
+        "http://127.0.0.1:8080/api"
+      ]
+    }
+  },
+  {
+    "id": "nginx-variables",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "dynamic_upstream"
+      ],
+      "targets": [
+        "http://${backend}:8080"
+      ]
+    }
+  },
+  {
+    "id": "nginx-upstream-pool",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "http://pool/api"
+      ],
+      "endpoints": [
+        "127.0.0.1:3000",
+        "[::1]:3001"
+      ]
+    }
+  },
+  {
+    "id": "nginx-php-unix",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "unix:/run/php/php8.3-fpm.sock"
+      ],
+      "kinds": [
+        "fastcgi_pass"
+      ]
+    }
+  },
+  {
+    "id": "nginx-grpc",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "grpc://127.0.0.1:50051"
+      ],
+      "kinds": [
+        "grpc_pass"
+      ],
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "nginx-redirect",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "https://redirect.example.test$request_uri"
+      ],
+      "kinds": [
+        "redirect"
+      ]
+    }
+  },
+  {
+    "id": "nginx-stream-is-not-website",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete",
+      "codes": [
+        "non_http_config"
+      ]
+    }
+  },
+  {
+    "id": "nginx-syntax-error",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "nginx-include-cycle",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_read"
+      ]
+    }
+  },
+  {
+    "id": "nginx-required-missing",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "include_missing"
+      ]
+    }
+  },
+  {
+    "id": "nginx-empty-glob",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete"
+    }
+  },
+  {
+    "id": "nginx-fragment",
+    "engine": "nginx",
+    "entry": "/etc/nginx/sites-enabled/fragment.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "standalone_fragment"
+      ],
+      "ports": [
+        8080
+      ]
+    }
+  },
+  {
+    "id": "nginx-server-include",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "included.example.test"
+      ],
+      "targets": [
+        "http://127.0.0.1:7000"
+      ]
+    }
+  },
+  {
+    "id": "nginx-regex-braces",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "http://127.0.0.1:8080"
+      ]
+    }
+  },
+  {
+    "id": "nginx-443-is-not-tls",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        443
+      ],
+      "tlsBindings": 0
+    }
+  },
+  {
+    "id": "nginx-dynamic-include",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "unresolved_include"
+      ]
+    }
+  },
+  {
+    "id": "nginx-scripted-route",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "nginx-redacted-upstream",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "http://127.0.0.1:8000/api"
+      ],
+      "absent": [
+        "SECRET_PASSWORD",
+        "SECRET_QUERY",
+        "SECRET_FRAGMENT",
+        "alice"
+      ]
+    }
+  },
+  {
+    "id": "nginx-invalid-port",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "listen_invalid"
+      ],
+      "bindingCount": 0
+    }
+  },
+  {
+    "id": "nginx-implicit-listen",
+    "engine": "nginx",
+    "entry": "/etc/nginx/nginx.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "implicit_listen"
+      ],
+      "ports": [
+        80
+      ]
+    }
+  },
+  {
+    "id": "apache-static",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "docs.example.test",
+        "www.docs.example.test",
+        "*.docs.example.test"
+      ],
+      "roots": [
+        "/srv/docs"
+      ],
+      "sourceLines": [
+        2
+      ]
+    }
+  },
+  {
+    "id": "apache-tls",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "tlsBindings": 1,
+      "targets": [
+        "http://127.0.0.1:9000/"
+      ],
+      "routeCount": 1,
+      "certificates": [
+        "/certs/fullchain.pem"
+      ]
+    }
+  },
+  {
+    "id": "apache-multiple",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "ports": [
+        80,
+        8080
+      ]
+    }
+  },
+  {
+    "id": "apache-server-root-include",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "configFiles": 3,
+      "names": [
+        "one.example.test",
+        "two.example.test"
+      ]
+    }
+  },
+  {
+    "id": "apache-optional-missing",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "main.example.test"
+      ]
+    }
+  },
+  {
+    "id": "apache-required-glob",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "include_missing"
+      ]
+    }
+  },
+  {
+    "id": "apache-define-expand",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "define.example.test"
+      ],
+      "configFiles": 2
+    }
+  },
+  {
+    "id": "apache-ifmodule",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "conditional_config"
+      ],
+      "conditionalSites": 1,
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "apache-ifdefine-active",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "enabled.example.test"
+      ]
+    }
+  },
+  {
+    "id": "apache-ifdefine-inactive",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete"
+    }
+  },
+  {
+    "id": "apache-conditional-no-leak",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "conditional_config",
+        "unresolved_variable"
+      ],
+      "roots": [
+        "${SITE}"
+      ]
+    }
+  },
+  {
+    "id": "apache-balancer",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "balancer://cluster/"
+      ],
+      "endpoints": [
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001"
+      ]
+    }
+  },
+  {
+    "id": "apache-php-handler",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "unix:/run/php/php-fpm.sock|fcgi://localhost/"
+      ],
+      "kinds": [
+        "handler"
+      ]
+    }
+  },
+  {
+    "id": "apache-location-proxy",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "http://127.0.0.1:8080/api",
+        "!"
+      ],
+      "routeCount": 2
+    }
+  },
+  {
+    "id": "apache-continued-lines",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "targets": [
+        "http://127.0.0.1:8010/"
+      ]
+    }
+  },
+  {
+    "id": "apache-windows-path",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "roots": [
+        "C:\\web sites\\public"
+      ]
+    }
+  },
+  {
+    "id": "apache-main-server",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "main.example.test"
+      ],
+      "ports": [
+        8088
+      ]
+    }
+  },
+  {
+    "id": "apache-bad-sections",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "apache-required-missing",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "include_missing"
+      ]
+    }
+  },
+  {
+    "id": "apache-include-cycle",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_read"
+      ]
+    }
+  },
+  {
+    "id": "apache-rewrite",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "rewrite_not_evaluated"
+      ]
+    }
+  },
+  {
+    "id": "apache-quoted-hash",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "roots": [
+        "/srv/with # hash"
+      ]
+    }
+  },
+  {
+    "id": "apache-continued-comment",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "comment.example.test"
+      ]
+    }
+  },
+  {
+    "id": "apache-case-insensitive",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "MiXeD.example.test"
+      ],
+      "targets": [
+        "http://127.0.0.1:8123/"
+      ]
+    }
+  },
+  {
+    "id": "apache-directory-include",
+    "engine": "apache",
+    "entry": "/etc/apache2/apache2.conf",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "configFiles": 3,
+      "names": [
+        "nested.example.test"
+      ]
+    }
+  }
+]

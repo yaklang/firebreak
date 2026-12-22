@@ -1,0 +1,28 @@
+schema: firebreak-tpl/v1
+id: fb-xxe-external-entity
+meta:
+  name: "XML 外部实体注入 (XXE)"
+  description: "检测 XML 正文中的 <!ENTITY、<!DOCTYPE SYSTEM 以及 file:///expect:// 外部实体引用。"
+  severity: high
+  category: xxe
+  cwe: CWE-611
+  owasp: A05:2021
+  priority: 90
+  tags: [owasp, xxe, xml, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["<!ENTITY", "<!DOCTYPE", "SYSTEM", "php://", "expect://"]
+    case_insensitive: true
+  matchers:
+    - name: xml_external_entity
+      type: regex
+      part: body
+      case_insensitive: true
+      regex:
+        - "<!(?:ENTITY|DOCTYPE)\\b[^>]{0,256}\\b(?:SYSTEM|PUBLIC)\\s+[\"'](?:file|http|https|ftp|php|expect|gopher)://"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: XXE external entity blocked"

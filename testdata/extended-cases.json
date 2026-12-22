@@ -1,0 +1,905 @@
+[
+  {
+    "id": "nginx-same-line-sites",
+    "engine": "nginx",
+    "entry": "/nginx.conf",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "ports": [
+        80,
+        8080
+      ]
+    }
+  },
+  {
+    "id": "caddy-static",
+    "engine": "caddy",
+    "entry": "/etc/caddy/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "shop.example.test"
+      ],
+      "ports": [
+        80
+      ],
+      "roots": [
+        "/srv/shop"
+      ],
+      "tlsBindings": 0
+    }
+  },
+  {
+    "id": "caddy-auto-tls",
+    "engine": "caddy",
+    "entry": "/etc/caddy/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "api.example.test"
+      ],
+      "ports": [
+        443
+      ],
+      "tlsBindings": 1,
+      "targets": [
+        "127.0.0.1:9000"
+      ]
+    }
+  },
+  {
+    "id": "caddy-multi-site",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "roots": [
+        "/srv/a",
+        "/srv/b"
+      ]
+    }
+  },
+  {
+    "id": "caddy-no-braces",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        8080
+      ],
+      "roots": [
+        "/srv/public"
+      ]
+    }
+  },
+  {
+    "id": "caddy-path-handlers",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "targets": [
+        "localhost:9001"
+      ],
+      "roots": [
+        "/srv/ui"
+      ]
+    }
+  },
+  {
+    "id": "caddy-quoted-unicode",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "中文.example.test"
+      ],
+      "roots": [
+        "/srv/中文 网站"
+      ]
+    }
+  },
+  {
+    "id": "caddy-explicit-tls",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        8443
+      ],
+      "tlsBindings": 1,
+      "certificates": [
+        "/certs/site.pem"
+      ],
+      "absent": [
+        "DO_NOT_LEAK"
+      ],
+      "targets": [
+        "https://backend:9443/api"
+      ]
+    }
+  },
+  {
+    "id": "caddy-placeholder",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_binding"
+      ]
+    }
+  },
+  {
+    "id": "caddy-import-unresolved",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "caddy_import"
+      ]
+    }
+  },
+  {
+    "id": "caddy-invalid",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "caddy-global-override",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        9443
+      ],
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "caddy-catchall-tls",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        443
+      ],
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "caddy-scheme-only",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "ports": [
+        80,
+        443
+      ],
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "caddy-empty-sites",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ]
+    }
+  },
+  {
+    "id": "caddy-multiline-addresses",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ]
+    }
+  },
+  {
+    "id": "caddy-named-route",
+    "engine": "caddy",
+    "entry": "/Caddyfile",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "caddy_import"
+      ]
+    }
+  },
+  {
+    "id": "traefik-private-header",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "names": [
+        "api.example.test"
+      ],
+      "absent": [
+        "PRIVATE_HEADER_TOKEN"
+      ]
+    }
+  },
+  {
+    "id": "caddy-native-json",
+    "engine": "caddy",
+    "entry": "/caddy.json",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "ports": [
+        8080
+      ],
+      "targets": [
+        "127.0.0.1:3000"
+      ],
+      "roots": [
+        "/srv/b"
+      ]
+    }
+  },
+  {
+    "id": "haproxy-http",
+    "engine": "haproxy",
+    "entry": "/etc/haproxy/haproxy.cfg",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        8080
+      ],
+      "targets": [
+        "app"
+      ],
+      "endpoints": [
+        "127.0.0.1:9000"
+      ]
+    }
+  },
+  {
+    "id": "haproxy-tls-ipv6",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        8443
+      ],
+      "addresses": [
+        "::"
+      ],
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "haproxy-host-acl",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "api.example.test"
+      ],
+      "targets": [
+        "api"
+      ],
+      "endpoints": [
+        "localhost:8000"
+      ]
+    }
+  },
+  {
+    "id": "haproxy-tcp",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        15432
+      ],
+      "targets": [
+        "localhost:5432"
+      ],
+      "tlsBindings": 0
+    }
+  },
+  {
+    "id": "haproxy-multi-frontend",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "bindingCount": 3,
+      "ports": [
+        8080,
+        8081,
+        8082
+      ]
+    }
+  },
+  {
+    "id": "haproxy-server-template",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "upstream_unresolved"
+      ]
+    }
+  },
+  {
+    "id": "haproxy-dynamic-bind",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_binding"
+      ]
+    }
+  },
+  {
+    "id": "haproxy-invalid-quote",
+    "engine": "haproxy",
+    "entry": "/haproxy.cfg",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "traefik-full-snapshot",
+    "engine": "traefik",
+    "entry": "/traefik.yaml",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "api.example.test"
+      ],
+      "ports": [
+        8080
+      ],
+      "endpoints": [
+        "http://127.0.0.1:9000"
+      ]
+    }
+  },
+  {
+    "id": "traefik-tls",
+    "engine": "traefik",
+    "entry": "/traefik.json",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "secure.example.test"
+      ],
+      "tlsBindings": 1,
+      "ports": [
+        8443
+      ],
+      "absent": [
+        "DO_NOT_LEAK"
+      ]
+    }
+  },
+  {
+    "id": "traefik-dynamic-only",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "entrypoint_unresolved",
+        "upstream_unresolved"
+      ],
+      "names": [
+        "a.example.test"
+      ]
+    }
+  },
+  {
+    "id": "traefik-docker-provider",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_provider"
+      ]
+    }
+  },
+  {
+    "id": "traefik-toml-candidate",
+    "engine": "traefik",
+    "entry": "/traefik.toml",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete",
+      "codes": []
+    }
+  },
+  {
+    "id": "traefik-yaml-alias",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_structure"
+      ]
+    }
+  },
+  {
+    "id": "traefik-duplicate-keys",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_structure"
+      ]
+    }
+  },
+  {
+    "id": "traefik-multidocument",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_documents"
+      ]
+    }
+  },
+  {
+    "id": "traefik-invalid",
+    "engine": "traefik",
+    "entry": "/traefik.yml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "envoy-static",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        10000
+      ],
+      "names": [
+        "app.example.test"
+      ],
+      "endpoints": [
+        "127.0.0.1:9000"
+      ]
+    }
+  },
+  {
+    "id": "envoy-multi-vhost",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ]
+    }
+  },
+  {
+    "id": "envoy-tls",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "envoy-xds",
+    "engine": "envoy",
+    "entry": "/envoy.yaml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_provider"
+      ]
+    }
+  },
+  {
+    "id": "envoy-rds",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_provider"
+      ]
+    }
+  },
+  {
+    "id": "envoy-unresolved-cluster",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "upstream_unresolved"
+      ]
+    }
+  },
+  {
+    "id": "envoy-tcp-not-website",
+    "engine": "envoy",
+    "entry": "/envoy.json",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete",
+      "codes": [
+        "non_http_config"
+      ]
+    }
+  },
+  {
+    "id": "iis-sites",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ],
+      "ports": [
+        80
+      ]
+    }
+  },
+  {
+    "id": "iis-https",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "tlsBindings": 1,
+      "ports": [
+        443
+      ]
+    }
+  },
+  {
+    "id": "iis-ipv6",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "ipv6.example.test"
+      ],
+      "addresses": [
+        "::1"
+      ],
+      "ports": [
+        8080
+      ]
+    }
+  },
+  {
+    "id": "iis-non-http",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete"
+    }
+  },
+  {
+    "id": "iis-invalid",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ]
+    }
+  },
+  {
+    "id": "iis-xxe",
+    "engine": "iis",
+    "entry": "/applicationHost.config",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_syntax"
+      ],
+      "absent": [
+        "root:x:"
+      ]
+    }
+  },
+  {
+    "id": "tomcat-host",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "names": [
+        "app.example.test",
+        "www.example.test"
+      ],
+      "ports": [
+        8080
+      ],
+      "targets": [
+        "/srv/api.war"
+      ]
+    }
+  },
+  {
+    "id": "tomcat-multi-host",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 2,
+      "state": "complete",
+      "names": [
+        "a.example.test",
+        "b.example.test"
+      ]
+    }
+  },
+  {
+    "id": "tomcat-tls-and-ajp",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 1,
+      "state": "complete",
+      "ports": [
+        8443
+      ],
+      "bindingCount": 1,
+      "tlsBindings": 1
+    }
+  },
+  {
+    "id": "tomcat-appbase",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 1,
+      "state": "partial",
+      "codes": [
+        "deployment_directory"
+      ]
+    }
+  },
+  {
+    "id": "tomcat-variable",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "dynamic_binding"
+      ]
+    }
+  },
+  {
+    "id": "tomcat-ajp-only",
+    "engine": "tomcat",
+    "entry": "/server.xml",
+    "expect": {
+      "siteCount": 0,
+      "state": "complete"
+    }
+  },
+  {
+    "id": "lighttpd-candidate",
+    "engine": "lighttpd",
+    "entry": "/lighttpd.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "litespeed-candidate",
+    "engine": "litespeed",
+    "entry": "/httpd_config.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "unit-candidate",
+    "engine": "unit",
+    "entry": "/unit.json",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "varnish-candidate",
+    "engine": "varnish",
+    "entry": "/default.vcl",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "squid-candidate",
+    "engine": "squid",
+    "entry": "/squid.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "kong-candidate",
+    "engine": "kong",
+    "entry": "/kong.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "hitch-candidate",
+    "engine": "hitch",
+    "entry": "/hitch.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "h2o-candidate",
+    "engine": "h2o",
+    "entry": "/h2o.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "cherokee-candidate",
+    "engine": "cherokee",
+    "entry": "/cherokee.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  },
+  {
+    "id": "angie-candidate",
+    "engine": "angie",
+    "entry": "/angie.conf",
+    "expect": {
+      "siteCount": 0,
+      "state": "partial",
+      "codes": [
+        "config_candidate"
+      ]
+    }
+  }
+]

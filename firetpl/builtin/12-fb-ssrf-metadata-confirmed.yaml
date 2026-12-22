@@ -1,0 +1,41 @@
+schema: firebreak-tpl/v1
+id: fb-ssrf-metadata-confirmed
+meta:
+  name: "SSRF 窃取云凭证/内网信息联合确认"
+  description: "当请求携带外部 URL/协议参数且源站响应暴露 AWS IAM 临时凭证或实例元数据字段时实锤拦截。"
+  severity: critical
+  category: ssrf
+  cwe: CWE-918
+  owasp: A10:2021
+  priority: 98
+  tags: [owasp, ssrf, dual-channel, confirmed, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["http://", "https://", "gopher://", "url=", "callback=", "webhook=", "target="]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: external_fetch_param
+      type: regex
+      part: query_and_body
+      case_insensitive: true
+      regex:
+        - "(?:url|uri|target|fetch|webhook|callback|endpoint|proxy)=\\s*(?:https?|gopher|file)://"
+response:
+  fast_pattern:
+    literals: ["AccessKeyId", "SecretAccessKey", "ami-id", "instance-id", "iam/security-credentials"]
+    case_insensitive: true
+  status: [200]
+  matchers:
+    - name: metadata_secret_echo
+      type: regex
+      part: body
+      regex:
+        - "\"?(?:AccessKeyId|SecretAccessKey|ami-id|instance-id)\"?\\s*[:=]"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: SSRF credential leak confirmed"

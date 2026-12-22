@@ -1,0 +1,197 @@
+[
+  {
+    "engine": "nginx",
+    "id": "hash-in-token",
+    "text": "events {}\nhttp { server { listen 8082; server_name boundary.nginx.test; root /case/www/hash#literal; } }\n",
+    "root": "/case/www/hash#literal"
+  },
+  {
+    "engine": "nginx",
+    "id": "unknown-escape",
+    "text": "events {}\nhttp { server { listen 8082; server_name boundary.nginx.test; root \"/case/www/back\\q\"; } }\n",
+    "root": "/case/www/back\\q"
+  },
+  {
+    "engine": "nginx",
+    "id": "quoted-delimiters",
+    "text": "events {}\nhttp { server { listen 8082; server_name boundary.nginx.test; root \"/case/www/# ; { }\"; } }\n",
+    "root": "/case/www/# ; { }"
+  },
+  {
+    "engine": "nginx",
+    "id": "quoted-regex",
+    "text": "events {}\nhttp { server { listen 8082; server_name boundary.nginx.test; location ~ \"^/a[0-9]{2}$\" { return 200 ok; } } }\n",
+    "names": [
+      "boundary.nginx.test"
+    ]
+  },
+  {
+    "engine": "nginx",
+    "id": "adjacent-quoted-fragments",
+    "text": "events {}\nhttp { server { listen 8082; server_name boundary.nginx.test; root \"/case/www/\"\"bad\"; } }\n",
+    "invalid": true
+  },
+  {
+    "engine": "nginx",
+    "id": "unclosed-block",
+    "text": "events {}\nhttp { server { listen 8082;\n",
+    "invalid": true
+  },
+  {
+    "engine": "nginx",
+    "id": "missing-semicolon",
+    "text": "events {}\nhttp { server { listen 8082 } }\n",
+    "invalid": true
+  },
+  {
+    "engine": "apache",
+    "id": "quoted-hash",
+    "text": "ServerRoot /usr/local/apache2\nPidFile /tmp/firebreak-httpd.pid\nServerName localhost\nListen 8080\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule dir_module modules/mod_dir.so\nUser daemon\nGroup daemon\nErrorLog /proc/self/fd/2\nDefine SITEBASE /case/www\n<Directory /case/www>\n  Require all granted\n  DirectoryIndex index.html\n</Directory>\n<VirtualHost *:8080>\nServerName boundary.apache.test\nDocumentRoot \"/case/www/portal # literal\"\n</VirtualHost>\n",
+    "root": "/case/www/portal # literal"
+  },
+  {
+    "engine": "apache",
+    "id": "define-and-continuation",
+    "text": "ServerRoot /usr/local/apache2\nPidFile /tmp/firebreak-httpd.pid\nServerName localhost\nListen 8080\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule dir_module modules/mod_dir.so\nUser daemon\nGroup daemon\nErrorLog /proc/self/fd/2\nDefine SITEBASE /case/www\n<Directory /case/www>\n  Require all granted\n  DirectoryIndex index.html\n</Directory>\n<VirtualHost *:8080>\nServerName boundary.apache.test\nServerAlias first.apache.test \\\n second.apache.test\nDocumentRoot \"${SITEBASE}/api\"\n</VirtualHost>\n",
+    "root": "/case/www/api",
+    "names": [
+      "boundary.apache.test",
+      "first.apache.test",
+      "second.apache.test"
+    ]
+  },
+  {
+    "engine": "apache",
+    "id": "nested-directory",
+    "text": "ServerRoot /usr/local/apache2\nPidFile /tmp/firebreak-httpd.pid\nServerName localhost\nListen 8080\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule dir_module modules/mod_dir.so\nUser daemon\nGroup daemon\nErrorLog /proc/self/fd/2\nDefine SITEBASE /case/www\n<Directory /case/www>\n  Require all granted\n  DirectoryIndex index.html\n</Directory>\n<VirtualHost *:8080>\nServerName boundary.apache.test\nDocumentRoot /case/www/api\n<Directory /case/www/api>\n Require all granted\n</Directory>\n</VirtualHost>\n",
+    "root": "/case/www/api"
+  },
+  {
+    "engine": "apache",
+    "id": "mismatched-section",
+    "text": "ServerRoot /usr/local/apache2\nPidFile /tmp/firebreak-httpd.pid\nServerName localhost\nListen 8080\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule dir_module modules/mod_dir.so\nUser daemon\nGroup daemon\nErrorLog /proc/self/fd/2\nDefine SITEBASE /case/www\n<Directory /case/www>\n  Require all granted\n  DirectoryIndex index.html\n</Directory>\n<VirtualHost *:8080>\nServerName boundary.apache.test\n<Directory /case/www/api>\n Require all granted\n</Location>\n</VirtualHost>\n",
+    "invalid": true
+  },
+  {
+    "engine": "apache",
+    "id": "unclosed-section",
+    "text": "ServerRoot /usr/local/apache2\nPidFile /tmp/firebreak-httpd.pid\nServerName localhost\nListen 8080\nLoadModule mpm_event_module modules/mod_mpm_event.so\nLoadModule unixd_module modules/mod_unixd.so\nLoadModule authz_core_module modules/mod_authz_core.so\nLoadModule dir_module modules/mod_dir.so\nUser daemon\nGroup daemon\nErrorLog /proc/self/fd/2\nDefine SITEBASE /case/www\n<Directory /case/www>\n  Require all granted\n  DirectoryIndex index.html\n</Directory>\n<VirtualHost *:8080>\nServerName boundary.apache.test\nDocumentRoot /case/www/api\n\n",
+    "invalid": true
+  },
+  {
+    "engine": "caddy",
+    "id": "hash-in-token",
+    "text": "http://boundary.caddy.test:8082 {\nroot * /case/www/hash#literal\nfile_server\n}\n",
+    "root": "/case/www/hash#literal"
+  },
+  {
+    "engine": "caddy",
+    "id": "unknown-escape",
+    "text": "http://boundary.caddy.test:8082 {\nroot * \"/case/www/back\\q\"\nfile_server\n}\n",
+    "root": "/case/www/back\\q"
+  },
+  {
+    "engine": "caddy",
+    "id": "raw-string",
+    "text": "http://boundary.caddy.test:8082 {\nroot * `/case/www/raw\\path#literal`\nfile_server\n}\n",
+    "root": "/case/www/raw\\path#literal"
+  },
+  {
+    "engine": "caddy",
+    "id": "continued-directive",
+    "text": "http://boundary.caddy.test:8082 {\nroot * \\\n /case/www/api\nfile_server\n}\n",
+    "root": "/case/www/api"
+  },
+  {
+    "engine": "caddy",
+    "id": "heredoc",
+    "text": "http://boundary.caddy.test:8082 {\nrespond <<BODY\n fake.host { # this is response text\n }\n BODY\n}\n",
+    "names": [
+      "boundary.caddy.test"
+    ]
+  },
+  {
+    "engine": "caddy",
+    "id": "unclosed-block",
+    "text": "http://boundary.caddy.test:8082 {\n respond OK\n",
+    "invalid": true
+  },
+  {
+    "engine": "caddy",
+    "id": "unclosed-heredoc",
+    "text": "http://boundary.caddy.test:8082 {\nrespond <<BODY\n not closed\n}\n",
+    "invalid": true
+  },
+  {
+    "engine": "caddy",
+    "id": "native-json",
+    "extension": "json",
+    "text": "{\"apps\":{\"http\":{\"servers\":{\"main\":{\"listen\":[\":8082\"],\"routes\":[{\"match\":[{\"host\":[\"boundary.json.test\"]}],\"handle\":[{\"handler\":\"static_response\",\"body\":\"OK\"}]}]}}}}}",
+    "names": [
+      "boundary.json.test"
+    ]
+  },
+  {
+    "engine": "caddy",
+    "id": "json-rejects-yaml",
+    "extension": "json",
+    "text": "apps:\n  http: {}\n",
+    "invalid": true
+  },
+  {
+    "engine": "caddy",
+    "id": "json-trailing-comma",
+    "extension": "json",
+    "text": "{\"apps\":{},}",
+    "invalid": true
+  },
+  {
+    "engine": "caddy",
+    "id": "json-trailing-document",
+    "extension": "json",
+    "text": "{\"apps\":{}} {}",
+    "invalid": true
+  },
+  {
+    "engine": "haproxy",
+    "id": "newline-is-not-continuation",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i \\\n boundary.haproxy.test\n http-request return status 200 content-type text/plain string OK\n",
+    "invalid": true
+  },
+  {
+    "engine": "haproxy",
+    "id": "quote-concatenation",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i \"boundary.\"haproxy.test\n http-request return status 200 content-type text/plain string OK\n",
+    "names": [
+      "boundary.haproxy.test"
+    ]
+  },
+  {
+    "engine": "haproxy",
+    "id": "hex-escape",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i boundary\\x2ehaproxy.test\n http-request return status 200 content-type text/plain string OK\n",
+    "names": [
+      "boundary.haproxy.test"
+    ]
+  },
+  {
+    "engine": "haproxy",
+    "id": "strong-quoting",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i 'boundary.haproxy.test' # comment\n http-request return status 200 content-type text/plain string OK\n",
+    "names": [
+      "boundary.haproxy.test"
+    ]
+  },
+  {
+    "engine": "haproxy",
+    "id": "unclosed-quote",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i \"unclosed\n http-request return status 200 content-type text/plain string OK\n",
+    "invalid": true
+  },
+  {
+    "engine": "haproxy",
+    "id": "bad-hex-escape",
+    "text": "defaults\n mode http\n timeout client 2s\n timeout connect 2s\n timeout server 2s\nfrontend boundary\n bind :8082\n acl host hdr(host) -i boundary\\xZZtest\n http-request return status 200 content-type text/plain string OK\n",
+    "invalid": true
+  }
+]

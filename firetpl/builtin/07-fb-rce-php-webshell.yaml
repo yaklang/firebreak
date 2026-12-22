@@ -1,0 +1,30 @@
+schema: firebreak-tpl/v1
+id: fb-rce-php-webshell
+meta:
+  name: "PHP 一句话木马与危险函数调用"
+  description: "拦截请求参数、正文及 Cookie 中注入的 PHP 危险代码执行函数。"
+  severity: critical
+  category: rce
+  cwe: CWE-94
+  owasp: A03:2021
+  priority: 95
+  tags: [owasp, php, webshell, rce, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["<?php", "eval(", "assert(", "system(", "shell_exec(", "passthru(", "base64_decode("]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: php_dangerous_sink
+      type: regex
+      part: raw
+      case_insensitive: true
+      regex:
+        - "<\\?php\\b|(?:\\beval|\\bassert|\\bsystem|\\bshell_exec|\\bpassthru|\\bproc_open)\\s*\\(\\s*(?:\\$_(?:post|get|request|cookie)|base64_decode\\s*\\()"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: PHP code injection detected"

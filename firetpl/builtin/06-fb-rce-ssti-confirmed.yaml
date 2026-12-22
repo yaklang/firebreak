@@ -1,0 +1,54 @@
+schema: firebreak-tpl/v1
+id: fb-rce-ssti-confirmed
+meta:
+  name: "服务端模板注入 (SSTI) 联合回显确认"
+  description: "请求包含模板注入算术探针 {{7*7}} 等特征且源站响应计算回显 49 或模板异常栈时实锤阻断。"
+  severity: high
+  category: rce
+  cwe: CWE-1336
+  owasp: A03:2021
+  priority: 92
+  tags: [owasp, ssti, dual-channel, confirmed, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["{{", "${", "<%=", "#{"]
+    case_insensitive: false
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: ssti_math_probe
+      type: regex
+      part: query_and_body
+      regex:
+        - "(?:\\{\\{|\\$\\{|<%=|#\\{)\\s*(\\d{1,5})\\s*\\*\\s*(\\d{1,5})\\s*(?:\\}\\}|\\}|%>)"
+  extractors:
+    - name: probe_lhs
+      type: regex
+      part: query_and_body
+      group: 1
+      regex:
+        - "(?:\\{\\{|\\$\\{|<%=|#\\{)\\s*(\\d{1,5})\\s*\\*\\s*(\\d{1,5})"
+response:
+  fast_pattern:
+    literals: ["49", "54321", "jinja2", "freemarker", "TemplateError", "VelocityException"]
+    case_insensitive: true
+  status: [200, 500]
+  matchers-condition: or
+  matchers:
+    - name: ssti_eval_echo
+      type: regex
+      part: body
+      case_insensitive: true
+      regex:
+        - "\\b(?:49|7777777|12789|54321)\\b"
+    - name: template_engine_trace
+      type: word
+      part: body
+      case_insensitive: true
+      words: ["jinja2.exceptions", "freemarker.template", "TemplateSyntaxError", "VelocityException"]
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: SSTI confirmed"

@@ -1,0 +1,31 @@
+schema: firebreak-tpl/v1
+id: fb-resp-dir-listing
+meta:
+  name: "Web 服务器目录索引暴露阻断"
+  description: "当源站响应意外暴露 Nginx/Apache/IIS 自动目录列表页面 (<title>Index of /) 时阻断展示。"
+  severity: medium
+  category: exposure
+  cwe: CWE-548
+  owasp: A05:2021
+  priority: 80
+  tags: [dir-listing, response-only, exposure, builtin]
+  author: firebreak-builtin
+  disable_request: true
+  disable_response: false
+response:
+  fast_pattern:
+    literals: ["Index of /", "Directory listing for /", "[To Parent Directory]"]
+    case_insensitive: true
+  max_body_bytes: 32768
+  status: [200]
+  matchers:
+    - name: autoindex_banner
+      type: word
+      part: body
+      case_insensitive: true
+      words: ["<title>Index of /", "<h1>Index of /", "<title>Directory listing for /", "[To Parent Directory]"]
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Forbidden: Directory listing disabled by FireBreak"

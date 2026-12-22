@@ -1,0 +1,6 @@
+http://a.example.test {
+ root * /srv/a
+}
+http://b.example.test {
+ root * /srv/b
+}

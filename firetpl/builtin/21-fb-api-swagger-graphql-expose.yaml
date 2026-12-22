@@ -1,0 +1,37 @@
+schema: firebreak-tpl/v1
+id: fb-api-swagger-graphql-expose
+meta:
+  name: "生产环境 Swagger / GraphQL 内省接口暴露发现"
+  description: "联动识别对 API 文档或 GraphQL __schema 的请求，并确认源站返回了完整 Schema 描述，防止接口资产泄漏。"
+  severity: medium
+  category: exposure
+  cwe: CWE-200
+  owasp: A05:2021
+  priority: 75
+  tags: [api, swagger, openapi, graphql, dual-channel, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["swagger", "api-docs", "openapi", "__schema", "graphql"]
+    case_insensitive: true
+  matchers:
+    - name: api_schema_endpoint
+      type: regex
+      part: raw
+      case_insensitive: true
+      regex:
+        - "(?:/v[123]/api-docs|/swagger(?:-ui|\\.json|\\.yaml|/index\\.html)|/openapi\\.(?:json|yaml)|__schema)"
+response:
+  fast_pattern:
+    literals: ["\"swagger\":", "\"openapi\":", "\"__schema\":", "\"paths\":"]
+    case_insensitive: true
+  status: [200]
+  matchers:
+    - name: api_schema_body
+      type: regex
+      part: body
+      regex:
+        - "\"(?:swagger|openapi|__schema)\"\\s*:"
+mitigation:
+  mode: enforce
+  action: alert

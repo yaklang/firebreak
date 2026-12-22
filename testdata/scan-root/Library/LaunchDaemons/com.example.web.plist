@@ -1,0 +1,1 @@
+<?xml version="1.0"?><plist><dict><key>Label</key><string>com.example.web</string><key>ProgramArguments</key><array><string>/usr/local/bin/caddy</string><string>run</string></array></dict></plist>

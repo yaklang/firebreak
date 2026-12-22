@@ -1,0 +1,41 @@
+schema: firebreak-tpl/v1
+id: fb-lfi-file-leak-confirmed
+meta:
+  name: "任意文件读取成功回显联合拦截"
+  description: "当请求包含文件参数/穿越符号且源站响应实际返回了系统文件或私钥内容时实时拦截。"
+  severity: critical
+  category: lfi
+  cwe: CWE-22
+  owasp: A01:2021
+  priority: 98
+  tags: [owasp, lfi, dual-channel, confirmed, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["file=", "path=", "filename=", "template=", "include=", "..", "passwd", "win.ini"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+  matchers:
+    - name: file_read_intent
+      type: regex
+      part: raw_uri
+      case_insensitive: true
+      regex:
+        - "(?:\\b(?:file|path|filename|template|page|download|include)=|\\.\\.[\\\\/]|etc/passwd|win\\.ini)"
+response:
+  fast_pattern:
+    literals: ["root:x:0:0:", "daemon:x:", "[extensions]", "[fonts]", "PRIVATE KEY-----"]
+    case_insensitive: false
+  status: [200]
+  matchers:
+    - name: system_file_contents
+      type: regex
+      part: body
+      regex:
+        - "(?:root:x:0:0:|\\[extensions\\]|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: Arbitrary file read leak prevented"

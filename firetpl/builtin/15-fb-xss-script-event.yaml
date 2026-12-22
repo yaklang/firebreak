@@ -1,0 +1,32 @@
+schema: firebreak-tpl/v1
+id: fb-xss-script-event
+meta:
+  name: "跨站脚本 (XSS) 标签与事件处理器"
+  description: "检测请求路径、参数、Body 中的 <script> 标签、SVG/IMG 危险事件属性与 javascript: 伪协议。"
+  severity: high
+  category: xss
+  cwe: CWE-79
+  owasp: A03:2021
+  priority: 95
+  tags: [owasp, xss, injection, builtin]
+  author: firebreak-builtin
+request:
+  fast_pattern:
+    literals: ["<script", "onerror=", "onload=", "onfocus=", "javascript:", "<svg", "<iframe"]
+    case_insensitive: true
+  transforms:
+    - url_decode_twice
+    - html_entity_decode
+  matchers:
+    - name: xss_vector
+      type: regex
+      part: raw
+      case_insensitive: true
+      regex:
+        - "<\\s*script\\b[^>]*>|<\\s*(?:svg|img|body|iframe|details)\\b[^>]{0,200}\\bon(?:error|load|focus|mouseover|toggle|click)\\s*="
+        - "\\bjavascript\\s*:\\s*(?:alert|confirm|prompt|eval|fetch|document\\.)"
+mitigation:
+  mode: enforce
+  action: block
+  status_code: 403
+  response_body: "Blocked by FireBreak: XSS payload detected"
