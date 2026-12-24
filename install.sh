@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# FireBreak CE Linux installer. Also works when Bash reads this file from a pipe.
+set +x
+set -euo pipefail
+umask 077
+
+usage() {
+  cat <<'HELP'
+用法  bash install.sh [--version vX.Y.Z] [--github | --offline DIR]
+                      [--service | --no-service] [--bin-dir DIR]
+
+默认从 Yaklang 下载最新稳定版。--github 改用 GitHub Release。
+--offline DIR 从本地目录读取 VERSION、SHA256SUMS 和对应架构的压缩包。
+--service     以 root 安装、启用并启动 firebreak-ce.service。
+--no-service  只安装可执行文件。--bin-dir 可指定绝对安装路径。
+交互终端会在下载并校验后询问是否启用 systemd，无终端时默认只安装程序。
+HELP
+}
+
+die() { printf '安装失败  %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null || die "需要安装 $1"; }
+
+fetch() {
+  if [[ $source_kind == offline ]]; then
+    cp -- "$offline/$1" "$tmp/$1"
+  else
+    curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+      --connect-timeout 15 --max-time 900 "$base/$1" -o "$tmp/$1"
+  fi
+}
+
+download() {
+  local arch expected actual
+  [[ $(uname -s) == Linux ]] || die '当前安装包支持 Linux'
+  case $(uname -m) in
+    x86_64|amd64) arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) die "暂不支持 $(uname -m) 架构" ;;
+  esac
+  need tar; need sha256sum; need awk
+  [[ $source_kind == offline ]] || need curl
+  if [[ -z $version ]]; then
+    if [[ $source_kind == oss ]]; then
+      fetch latest.txt
+      version=$(<"$tmp/latest.txt")
+    else
+      fetch VERSION
+      version=$(<"$tmp/VERSION")
+    fi
+  fi
+  version=${version#v}
+  [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[0-9]+)?$ ]] || die '版本号格式不正确'
+  case $source_kind in
+    oss) base="$base/$version" ;;
+    github) base="$github/download/v$version" ;;
+  esac
+  local archive="firebreak-ce-$version-linux-$arch.tar.gz"
+  printf '正在获取 FireBreak CE v%s · Linux %s\n' "$version" "$arch"
+  fetch SHA256SUMS
+  expected=$(awk -v file="$archive" '$2 == file {print $1}' "$tmp/SHA256SUMS")
+  [[ $expected =~ ^[0-9a-f]{64}$ ]] || die '校验清单中缺少对应版本或架构，或存在重复记录'
+  fetch "$archive"
+  actual=$(sha256sum "$tmp/$archive")
+  [[ ${actual%% *} == "$expected" ]] || die 'SHA-256 校验失败，保留现有程序'
+  # Never unpack an archive tree as root. Only read the two named files.
+  tar -xOzf "$tmp/$archive" firebreak-ce >"$tmp/firebreak-ce"
+  tar -xOzf "$tmp/$archive" firebreak-ce.service >"$tmp/firebreak-ce.service"
+  grep -Fxq '# Managed by FireBreak CE installer' "$tmp/firebreak-ce.service" || die '服务文件不完整'
+  printf '安装包 SHA-256 校验通过。\n'
+}
+
+choose_mode() {
+  if [[ $mode == ask ]]; then
+    mode=binary
+    if (( EUID == 0 )) && [[ -z $bin_dir && -d /run/systemd/system ]] && command -v systemctl >/dev/null; then
+      if (( interactive )); then
+        local answer
+        printf '安装并立即启动 firebreak-ce 系统服务，随开机启动？[Y/n] ' >/dev/tty
+        IFS= read -r answer </dev/tty || die '未收到选择，请指定 --service 或 --no-service'
+        case $answer in
+          ''|y|Y|yes|YES) mode=service ;;
+          n|N|no|NO) ;;
+          *) die '未识别的选择，未修改系统' ;;
+        esac
+      else
+        echo '未检测到交互终端，默认只安装程序。自动部署可指定 --service。'
+      fi
+    elif (( EUID != 0 )); then
+      echo '当前以普通用户安装。需要系统服务时请用 sudo bash install.sh --service。'
+    fi
+  fi
+  if [[ $mode == service ]]; then
+    (( EUID == 0 )) || die '安装系统服务需要 root 权限'
+    [[ -z $bin_dir ]] || die '--bin-dir 只用于非服务模式'
+    [[ -d /run/systemd/system ]] || die '系统未运行 systemd，请使用 --no-service'
+    need systemctl; need curl; need getent
+  fi
+  if [[ -z $bin_dir ]]; then
+    if (( EUID == 0 )); then bin_dir=/usr/local/bin; else bin_dir="$HOME/.local/bin"; fi
+  fi
+  [[ $bin_dir == /* ]] || die '安装目录必须为绝对路径'
+  binary="$bin_dir/firebreak-ce"
+  if [[ $mode == binary && $binary == /usr/local/bin/firebreak-ce && -f $unit ]]; then
+    die '已存在系统服务，请使用 --service 升级，或指定其他 --bin-dir'
+  fi
+}
+
+prepare_service() {
+  local existing account
+  existing=$(systemctl show -p FragmentPath --value firebreak-ce.service 2>/dev/null || true)
+  [[ -z $existing || $existing == "$unit" ]] || die "已有其他同名服务 $existing"
+  [[ ! -L $unit && ! -L $state ]] || die '服务文件或数据目录是符号链接，停止安装'
+  if [[ -e $unit ]]; then
+    grep -Fxq '# Managed by FireBreak CE installer' "$unit" || die "已有自定义服务 $unit，保留原配置"
+    cp -p -- "$unit" "$tmp/old.unit"
+    systemctl is-active --quiet firebreak-ce && was_active=1
+    systemctl is-enabled --quiet firebreak-ce && was_enabled=1
+  fi
+  if ! account=$(getent passwd firebreak-ce); then
+    need useradd
+    useradd --system --user-group --no-create-home --home-dir "$state" --shell /usr/sbin/nologin firebreak-ce
+    account=$(getent passwd firebreak-ce)
+  fi
+  [[ $(id -u firebreak-ce) != 0 && $(id -gn firebreak-ce) == firebreak-ce && $account == *":$state:"* ]] ||
+    die '已有不兼容的 firebreak-ce 系统用户'
+  if [[ -e $state ]]; then
+    [[ -d $state && $(stat -c %U "$state") == firebreak-ce ]] || die "已有非服务用户的数据目录 $state"
+  fi
+  if [[ ! -e $unit && ! -e $state/admin.token && ! -e $state/community.sqlite3 ]]; then fresh=1; fi
+}
+
+cleanup() {
+  local result=$?
+  trap - EXIT
+  set +e
+  if (( rollback )); then
+    echo '安装未完成，正在恢复原程序和服务状态。数据目录保持不变。' >&2
+    if [[ $mode == service ]]; then systemctl stop firebreak-ce 2>/dev/null; fi
+    if [[ -f $tmp/old.binary ]]; then
+      install -m 0755 "$tmp/old.binary" "$pending" && mv -fT -- "$pending" "$binary"
+    else
+      rm -f -- "$binary"
+    fi
+    if [[ $mode == service ]]; then
+      if (( !was_enabled )); then systemctl disable firebreak-ce 2>/dev/null; fi
+      if [[ -f $tmp/old.unit ]]; then cp -p -- "$tmp/old.unit" "$unit"; else rm -f -- "$unit"; fi
+      systemctl daemon-reload
+      if (( was_active )); then systemctl start firebreak-ce; fi
+    fi
+  fi
+  if [[ -n $pending ]]; then rm -f -- "$pending"; fi
+  rm -rf -- "$tmp"
+  exit "$result"
+}
+
+start_service() {
+  local login='' i ready=0
+  install -m 0644 "$tmp/firebreak-ce.service" "$unit"
+  systemctl daemon-reload
+  systemctl enable firebreak-ce
+  systemctl restart firebreak-ce
+  for ((i=0; i<45; i++)); do
+    if systemctl is-active --quiet firebreak-ce &&
+       login=$(curl -q --noproxy '*' -fsS --max-time 2 'http://127.0.0.1:9080/local/login-state' 2>/dev/null) &&
+       [[ $login == *'"hasAccounts":'* && $login == *'"hasAdmin":'* ]]; then
+      ready=1
+      break
+    fi
+    sleep 1
+  done
+  (( ready )) || die '本机控制台未就绪，请检查 8080、9080 端口和 journalctl -u firebreak-ce'
+  rollback=0
+  printf '\nFireBreak CE v%s 已启动，随开机启动。\n' "$version"
+  echo '本机控制台  http://127.0.0.1:9080'
+  echo '远程主机可从自己的电脑运行 ssh -N -L 19080:127.0.0.1:9080 user@server，再访问 http://127.0.0.1:19080'
+  if [[ $login == *'"hasAccounts":false'* ]]; then
+    if (( fresh && interactive )) && [[ -f $state/admin.token && ! -L $state/admin.token ]]; then
+      local token
+      IFS= read -r token <"$state/admin.token"
+      if [[ $token =~ ^[0-9a-f]{64}$ ]]; then
+        printf '\n首次管理令牌（请勿转发）  %s\n' "$token" >/dev/tty
+      fi
+    fi
+    echo "请尽快用管理令牌创建 admin，设置密码并填写验证码。令牌文件位于 $state/admin.token。"
+  else
+    echo '请使用已有本机账号登录。'
+  fi
+  echo '查看运行状态  systemctl status firebreak-ce'
+}
+
+main() {
+  local opt
+  while (( $# )); do
+    opt=$1; shift
+    case $opt in
+      --service|--no-service)
+        [[ $mode == ask ]] || die '只能选择一种安装模式'
+        if [[ $opt == --service ]]; then mode=service; else mode=binary; fi ;;
+      --version) version=${1:?缺少版本号}; shift ;;
+      --github|--offline)
+        [[ $source_kind == oss ]] || die '只能选择一个下载来源'
+        if [[ $opt == --github ]]; then
+          source_kind=github; base="$github/latest/download"
+        else
+          source_kind=offline; offline=${1:?缺少离线包目录}; shift
+        fi ;;
+      --bin-dir) bin_dir=${1:?缺少安装目录}; shift ;;
+      -h|--help) usage; return ;;
+      *) die "未知选项 $opt" ;;
+    esac
+  done
+  if [[ -t 1 && -t 2 ]] && { : </dev/tty; } 2>/dev/null; then interactive=1; fi
+  tmp=$(mktemp -d)
+  trap cleanup EXIT
+  trap 'exit 130' INT TERM HUP
+  download
+  choose_mode
+  need install
+  if [[ $mode == service ]]; then prepare_service; fi
+  if [[ ! -d $bin_dir ]]; then install -d -m 0755 "$bin_dir"; fi
+  [[ ! -L $binary && ( ! -e $binary || -f $binary ) ]] || die "目标路径不是普通文件 $binary"
+  pending=$(mktemp "$bin_dir/.firebreak-ce.XXXXXXXX")
+  install -m 0755 "$tmp/firebreak-ce" "$pending"
+  local built
+  built=$("$pending" --version)
+  [[ $built == "FireBreak v$version · SecVec v"* ]] || die '程序版本与安装包不符'
+  if [[ -f $binary ]]; then cp -p -- "$binary" "$tmp/old.binary"; fi
+  rollback=1
+  mv -fT -- "$pending" "$binary"
+  if [[ $mode == service ]]; then
+    start_service
+  else
+    rollback=0
+    printf '%s 已安装。\n启动命令  %q --data %q\n' "$built" "$binary" "$HOME/.local/share/firebreak-ce"
+    echo '启动后打开 http://127.0.0.1:9080，首次管理令牌位于所选数据目录的 admin.token。请尽快创建管理员。'
+  fi
+}
+
+base=https://aliyun-oss.yaklang.com/firebreak-ce
+github=https://github.com/yaklang/firebreak/releases
+unit=/etc/systemd/system/firebreak-ce.service
+state=/var/lib/firebreak-ce
+version='' source_kind=oss mode=ask bin_dir='' pending=''
+interactive=0 rollback=0 was_active=0 was_enabled=0 fresh=0
+main "$@"
