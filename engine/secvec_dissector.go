@@ -162,7 +162,8 @@ func dissectHTTPRequestForSecVec(
 	}
 
 	// ==================== Zone 0: Static Extension Fast-Path ====================
-	if shouldBypassSecVecStaticFastPath(sample.Method, rawPath, rawQuery, inspectionBody, r) {
+	keepPath := isSensitiveDissectorURIPath(rawPath)
+	if !keepPath && shouldBypassSecVecStaticFastPath(sample.Method, rawPath, rawQuery, inspectionBody, r) {
 		res.staticFastPath = true
 		return res
 	}
@@ -271,7 +272,7 @@ func dissectHTTPRequestForSecVec(
 	}
 
 	// ==================== Zone 1: Method + Path / Complete URI ====================
-	extractZone1PathAndQuery(rawPath, rawQuery, &res, addCandidate)
+	extractZone1PathAndQuery(rawPath, rawQuery, keepPath, &res, addCandidate)
 
 	// ==================== Zone 2: Header Value 3-Category Governance (+ Trailers) ====================
 	keptContextHeaders := extractZone2Headers(r, sample, reqHost, addCandidate)
@@ -350,11 +351,66 @@ func headerHasExploitMetachars(kLower, v string) bool {
 	return strings.ContainsAny(v, "<>`$|\\\x00\r\n")
 }
 
-func extractZone1PathAndQuery(rawPath, rawQuery string, res *secvecDissectResult, add func(secvec.ParamLocation, string, string, float32)) {
+// Preserve the whole path as evidence before the static shortcut and segment
+// splitting. Admission alone does not change the verdict or the candidate limit.
+func isSensitiveDissectorURIPath(path string) bool {
+	var prev string
+	for path != "" {
+		var part string
+		part, path, _ = strings.Cut(path, "/")
+		if part == "" {
+			continue
+		}
+		part = strings.ToLower(part)
+		if part[0] == '.' && part != ".well-known" {
+			return true
+		}
+		switch part {
+		case "wp-config", "wp-config.php", "web.config", "id_rsa", "id_ed25519", "id_dsa", "authorized_keys",
+			"credentials.json", "accesstokens.json", "client_secret", "aws-secret", "secrets.yml",
+			"database.yml", "databases.yml", "parameters.yml", "laravel.log", "debug.log", "error.log",
+			"boaform", "actuator", "telescope", "invokefunction", "web-inf", "meta-inf", "phpinfo", "phpinfo.php", "settings.php":
+			return true
+		case "_catalog":
+			if prev == "v2" {
+				return true
+			}
+		case "passwd", "shadow", "env.php", "local.xml":
+			if prev == "etc" {
+				return true
+			}
+		case "self":
+			if prev == "proc" {
+				return true
+			}
+		}
+		if i := strings.LastIndexByte(part, '.'); i >= 0 {
+			switch part[i:] {
+			case ".env", ".bak", ".swp", ".old", ".save", ".pem", ".key", ".tfvars", ".sql", ".sqlite":
+				return true
+			case ".gz", ".zip":
+				if strings.HasSuffix(part[:i], ".sql") {
+					return true
+				}
+			case ".json":
+				if strings.HasSuffix(part[:i], ".tfvars") || strings.HasPrefix(part, "client_secret") {
+					return true
+				}
+			}
+		}
+		if strings.HasSuffix(part, "~") || strings.HasPrefix(part, "aws.env.") || strings.HasPrefix(part, "_.env.") {
+			return true
+		}
+		prev = part
+	}
+	return false
+}
+
+func extractZone1PathAndQuery(rawPath, rawQuery string, keepPath bool, res *secvecDissectResult, add func(secvec.ParamLocation, string, string, float32)) {
 	if rawPath != "" && rawPath != "/" {
 		// Keep the original path when slash splitting could cut a comment in two.
 		hasPathAnomaly := strings.Contains(rawPath, "/**/") || strings.ContainsAny(rawPath, "%;\\'\"<>`${}()|") || strings.Contains(rawPath, "..")
-		if hasPathAnomaly {
+		if keepPath || hasPathAnomaly {
 			add(secvec.LocPath, "_uri_path", rawPath, 2.5)
 		}
 		for i, seg := range strings.Split(strings.Trim(rawPath, "/"), "/") {
@@ -1272,6 +1328,15 @@ func shouldFastSkipCleanScalar(key, val string) bool {
 		}
 		if allHex && !strings.HasPrefix(strings.ToLower(val), "aced0005") {
 			return true
+		}
+	}
+	// Preserve exact callback names for scoring alongside the other fields.
+	// Ordinary identifiers that merely share a prefix can still be skipped.
+	if n >= len("passthru") && n <= len("call_user_func_array") {
+		switch strings.ToLower(val) {
+		case "call_user_func", "call_user_func_array", "invokefunction", "create_function",
+			"shell_exec", "passthru", "proc_open", "pcntl_exec":
+			return false
 		}
 	}
 	// Tightened <=32B clean ASCII identifier without Base64/serialization magic prefixes
