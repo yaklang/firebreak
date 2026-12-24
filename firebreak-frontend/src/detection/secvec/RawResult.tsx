@@ -10,7 +10,7 @@ import {
 } from "@/components/density";
 import { actionLabels, type HttpObservation } from "./SecVecTrace";
 
-// SecVec v0.3.9 detection_result.go and http_shadow.go. Multiple flags can
+// SecVec detection_result.go and http_shadow.go. Multiple flags can
 // coexist. Preserve any future bits instead of interpreting them as success.
 const formats = [
   "Java 原生",
@@ -31,6 +31,8 @@ const uncertainty = [
   "上下文有歧义",
   "语法分析受限",
   "缺少分值",
+  "需结合字段上下文，单个值不能作为拦截依据",
+  "字段名外观相似，不能据此认定为重复字段",
 ];
 const status = [
   "输入不完整",
