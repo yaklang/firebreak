@@ -4,6 +4,41 @@
 
 > 私有预览。发布前仍需维护者确认依赖与资源授权、支持平台和最终发行版本。请勿上传真实流量、密钥或用户资料。
 
+## Linux 一键安装
+
+首个稳定标签发布后，Linux x86_64 和 ARM64 用户可直接安装预编译的 `firebreak-ce`。安装机需要 Bash、curl、tar、gzip 和 sha256sum，无需 Go 或 Node.js。在首个版本发布前，请使用下方的源码构建步骤。
+
+~~~sh
+curl -fsSL https://aliyun-oss.yaklang.com/firebreak-ce/install.sh -o install.sh && sudo bash install.sh
+~~~
+
+脚本先下载本机架构的安装包，核对 SHA-256 和程序版本，然后询问是否安装 `firebreak-ce.service`。
+
+- 选择「是」会创建低权限系统用户 `firebreak-ce`，启动服务并开启开机自启。管理地址为 [http://127.0.0.1:9080](http://127.0.0.1:9080)，业务入口默认 `127.0.0.1:8080`。如需修改业务端口，可在 `/etc/default/firebreak-ce` 中设置 `FIREBREAK_LISTEN=127.0.0.1:18080` 后重启服务。
+- 新安装首次启动成功后，交互终端显示管理令牌。请立即在本机控制台设置 `admin` 密码并完成验证码。无交互终端时只提示文件路径，可在服务器上用 `sudo cat /var/lib/firebreak-ce/admin.token` 查看。已有账号后使用用户名和密码。
+- 选择「否」只安装程序并打印前台启动命令。普通用户默认装入 `~/.local/bin`，root 默认装入 `/usr/local/bin`。非交互执行时需要显式指定 `--service` 才会安装服务。
+
+在自己的电脑上访问远程服务器的本机控制台，可运行 `ssh -N -L 19080:127.0.0.1:9080 user@server`，再打开 [http://127.0.0.1:19080](http://127.0.0.1:19080)。请保留管理端口的回环限制。服务默认无权改写系统 Nginx 配置，需要管理员按站点接入提示配置反向代理。
+
+~~~sh
+# 指定版本，示例版本号请替换为已发布的标签
+sudo bash install.sh --version v0.1.0 --service
+
+# 改从 GitHub Release 下载，或只安装程序到自定义目录
+sudo bash install.sh --github --service
+bash install.sh --no-service --bin-dir "$HOME/.local/bin"
+
+# 状态、日志、重启和停止
+systemctl status firebreak-ce
+sudo journalctl -u firebreak-ce -n 100
+sudo systemctl restart firebreak-ce
+sudo systemctl disable --now firebreak-ce
+~~~
+
+**离线安装**　从同一个 [GitHub Release](https://github.com/yaklang/firebreak/releases) 下载 `install.sh`、`VERSION`、`SHA256SUMS` 和本机架构的 `.tar.gz`，放在同一目录，执行 `sudo bash install.sh --offline . --service`。也可以直接解压运行 `./firebreak-ce --data .data/community`。
+
+**升级**　备份 `/var/lib/firebreak-ce` 后重新执行安装命令，或加 `--service` 直接升级已有服务。脚本保留数据目录和 `/etc/default/firebreak-ce`，启动检查失败时尝试恢复原程序、服务文件和启用状态。数据文件不会自动回滚。已有手写的同名服务需要单独维护。
+
 ## 构建并运行社区版
 
 构建机需要 Git、Make、Go 1.22.12 或兼容版本、支持 CGO 的 C 编译工具链，以及 Node.js 22.12+ 和 npm。首次构建会下载 Go 模块和 npm 依赖。
@@ -91,3 +126,16 @@ GOWORK=off go test -race -mod=readonly -tags minirehs_regions ./...
 ~~~
 
 仓库只包含合成的发现测试样本。可设置 `FIREBREAK_UPSTREAM_FIXTURES` 指向另行取得且有权使用的上游测试语料目录，运行额外的兼容测试。未配置时这些测试会明确跳过。
+
+## 发布社区版
+
+在确认待发布提交后推送一个新标签，例如 `v0.1.0`。预发布标签支持 `-alpha.N`、`-beta.N` 和 `-rc.N` 后缀。只合并到主分支不会发布。
+
+~~~sh
+git tag -a v0.1.0 -m "FireBreak CE v0.1.0"
+git push origin refs/tags/v0.1.0
+~~~
+
+[发布工作流](.github/workflows/release.yml) 在两种 Linux 架构上构建静态程序并验证 systemd 安装。通过后将两个安装包、`install.sh`、`VERSION` 和 `SHA256SUMS` 发布到 GitHub Release，再镜像到 `oss://yaklang/firebreak-ce/<版本号>/`。目录版本不带 `v`。只有稳定版通过下载域名回读校验后才更新 `install.sh` 和 `latest.txt`，补发旧版本不会降低默认版本。
+
+仓库需要可用的 Actions Secrets `OSS_KEY_ID` 和 `OSS_KEY_SECRET`，允许读取和写入 `yaklang` 桶中的 `firebreak-ce/` 前缀。下载域名为 `https://aliyun-oss.yaklang.com/firebreak-ce/`。GitHub Release 使用工作流自带的凭据。镜像中断时可以重跑发布任务，已存在且内容不同的版本文件会阻止覆盖。

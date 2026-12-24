@@ -1,0 +1,32 @@
+# Managed by FireBreak CE installer
+[Unit]
+Description=FireBreak CE - single-site protection and local console
+After=network.target
+
+[Service]
+Type=simple
+User=firebreak-ce
+Group=firebreak-ce
+StateDirectory=firebreak-ce
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/firebreak-ce
+Environment=HOME=/var/lib/firebreak-ce
+Environment=FIREBREAK_LISTEN=127.0.0.1:8080
+EnvironmentFile=-/etc/default/firebreak-ce
+ExecStart=/usr/local/bin/firebreak-ce --data /var/lib/firebreak-ce --admin 127.0.0.1:9080 --listen ${FIREBREAK_LISTEN}
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

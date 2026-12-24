@@ -25,7 +25,14 @@ import (
 	"github.com/yaklang/firebreak/gateway"
 )
 
+// releaseVersion is set by the tagged CE build. Keep dependency versions from
+// Go build info so the actual SecVec module is reported independently.
+var releaseVersion string
+
 func DependencyVersion(path string) string {
+	if path == "github.com/yaklang/firebreak" && releaseVersion != "" {
+		return releaseVersion
+	}
 	if info, ok := debug.ReadBuildInfo(); ok {
 		if info.Main.Path == path {
 			return info.Main.Version
