@@ -9,7 +9,7 @@ require (
 	github.com/pelletier/go-toml/v2 v2.2.4
 	github.com/shirou/gopsutil/v4 v4.25.2
 	github.com/yaklang/minirehs v0.2.7
-	github.com/yaklang/secvec v0.3.7
+	github.com/yaklang/secvec v0.3.9
 	github.com/yaklang/yaklang v1.4.9-beta9.0.20261202014834-51ca6d7bf6d3
 )
 

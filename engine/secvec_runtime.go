@@ -540,7 +540,7 @@ func (e *Engine) evaluateSecVecRequestStage2(
 			if hasExplicitTimeBlindPrimitive(cand.value) {
 				anyTimeBlindPrim = true
 			}
-			p2 := secvec.EmbedPayload2xString(cand.value)
+			p2 := secvec.EmbedPayload2xString(secvec.NumericSQLScoringView(cand.value))
 			ownAtk := maxOwnAttackPrimitive(&p2)
 			if ownAtk > maxParamAtk {
 				maxParamAtk = ownAtk
@@ -864,6 +864,23 @@ func (e *Engine) evaluateSecVecRequestStage2(
 	localHit := e.localSecVecMode(mode) &&
 		verdict.IsAttack && !verdict.AllowlistVetoed && (tier == secvec.TierHigh || tier == secvec.TierCritical) &&
 		cred >= rt.cfg.EffectiveMinCredibility()
+	// Keep telemetry and the original evidence. An isolated product name
+	// or display label can only explain its own complete candidate.
+	if localHit && len(paramHits) == 1 && !anyTimeBlindPrim && !dec.HighDensityBomb && !isDebugProbe &&
+		!bodyTruncated && !dissect.bombTruncated && !dissect.contentTypeSpoofed && !dissect.hasHPP &&
+		!dissect.hasDuplicateJSONKeys && dissect.totalExtracted <= MaxSecVecCandidateSlots {
+		hit := &paramHits[0]
+		if !hit.isHotspot && hit.fullValue == hit.Value && hit.Verdict.Label == verdict.Label {
+			switch {
+			case hit.Location == secvec.LocHeader && hit.Name == "user-agent" && verdict.Label == secvec.ClassReconScanner && scannerProduct(hit.Value):
+				localHit = false
+				reason = "独立客户端产品标识，仅记录"
+			case !dissect.decompressed && localTextEvidence(r, inspectionBody, hit.ParamHit, rt.cfg.LocalTextFields):
+				localHit = false
+				reason = "完整说明文字或已声明的纯文本样例，仅记录"
+			}
+		}
+	}
 	if localHit {
 		if !observe && rc != nil && rc.ProtectionMode == "enforce" {
 			decision, modeStr, blocked = "block", "enforce", true
