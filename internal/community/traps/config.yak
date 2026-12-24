@@ -1,0 +1,15 @@
+honeypotRouter = func(token, req, w, report, ctx) {
+    if req["sensitive"] {
+        report({"kind": "credential", "notes": "配置接口收到认证线索"})
+    }
+    w.Header().Set("Content-Type", "application/json")
+    if req["method"] == "GET" || req["method"] == "HEAD" {
+        report({"kind": "custom", "notes": "请求配置清单"})
+        w.WriteHeader(200)
+        w.Write(`{"profile":"preview","revision":7,"services":["cache","storage"],"readOnly":true}`)
+        return
+    }
+    report({"kind": "anomaly", "notes": "尝试更改配置"})
+    w.WriteHeader(403)
+    w.Write(`{"error":"read_only"}`)
+}

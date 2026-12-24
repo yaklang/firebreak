@@ -1,0 +1,442 @@
+/* The community cover uses the same fixed ink and vermilion as its wordmark. */
+.ce-login {
+  --ce-paper: #f6f6f2;
+  --ce-vermilion: #c43823;
+  --ce-cta: #b83520;
+  --ce-cta-hover: #a32a18;
+  --card: #fff;
+  --foreground: #171816;
+  --text-secondary: #353634;
+  --muted-foreground: #686966;
+  --muted: #ecece9;
+  --input: #fff;
+  --border: #ccceca;
+  --primary: var(--ce-vermilion);
+  --ce-line: var(--border);
+  --ce-soft: var(--ce-paper);
+  --ring: var(--primary);
+  --gutter: clamp(40px, 4vw, 96px);
+  --pad: clamp(30px, 4.4svh, 58px);
+  display: grid;
+  grid-template-columns: minmax(0, 55.5%) minmax(392px, 1fr);
+  min-height: max(100svh, 590px);
+  font-family: "Geist Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: var(--card);
+  color: var(--foreground);
+}
+.dark .ce-login {
+  --ce-paper: #1e1f1d;
+  --ce-vermilion: #ee553b;
+  --ce-cta: #bb422d;
+  --ce-cta-hover: #c8442e;
+  --card: #171816;
+  --foreground: #f6f6f1;
+  --text-secondary: #e3e3de;
+  --muted-foreground: #b2b2ab;
+  --muted: #2b2c2a;
+  --input: #1b1c1b;
+  --border: #444542;
+}
+.ce-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  container-type: inline-size;
+  background: var(--ce-paper);
+  padding: var(--pad) var(--gutter);
+  --panel: min(94cqw, max(378px, 65.7svh), 770px);
+}
+.ce-signature {
+  --size: calc(var(--panel) * 0.1118);
+  width: var(--panel);
+  margin-bottom: clamp(24px, 4.6svh, 56px);
+}
+.ce-logotype {
+  display: flex;
+  align-items: center;
+  gap: 0.23em;
+  font-size: var(--size);
+  margin-left: -0.031em;
+  line-height: 1.06;
+}
+.ce-logotype .brand-name-en {
+  font-weight: 747;
+  letter-spacing: -0.048em;
+}
+.ce-logotype .brand-name-zh {
+  font-size: 0.762em;
+  line-height: 1.15;
+  letter-spacing: 0.014em;
+  -webkit-text-stroke: 0.012em currentColor;
+  padding-bottom: 0.041em;
+}
+.ce-hyphen {
+  flex: none;
+  width: 0.36em;
+  color: transparent;
+  background: linear-gradient(var(--foreground), var(--foreground)) center /
+    100% 0.042em no-repeat;
+}
+.ce-signature p {
+  display: flex;
+  align-items: center;
+  gap: 0.92em;
+  margin: clamp(10px, 1.57svh, 21px) 0 0 0.08em;
+  font-size: clamp(14px, calc(var(--size) * 0.273), 19px);
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: 0.003em;
+  color: var(--text-secondary);
+}
+.ce-signature p span + span {
+  font-size: 0.92em;
+  font-weight: 490;
+  letter-spacing: 0.104em;
+  line-height: 1;
+  padding-left: 1em;
+  border-left: 1px solid var(--border);
+}
+.ce-firebreak {
+  display: block;
+  position: relative;
+  width: var(--panel);
+  aspect-ratio: 64/60;
+  overflow: hidden;
+  flex: none;
+  outline-offset: 5px;
+}
+.ce-firebreak img,
+.ce-firebreak svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ce-firebreak img {
+  object-fit: cover;
+  object-position: 21% center;
+}
+.ce-firebreak svg {
+  overflow: visible;
+  fill: var(--ce-paper);
+}
+.ce-firebreak[data-expanded="true"] svg {
+  opacity: 0;
+}
+.ce-firebreak[aria-pressed="true"] {
+  cursor: zoom-out;
+}
+.ce-login-panel {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 95px 40px;
+  min-width: 0;
+}
+.ce-login-credit,
+.ce-login-theme {
+  position: absolute;
+  right: clamp(32px, 3.3vw, 64px);
+}
+.ce-login-credit {
+  bottom: var(--pad);
+}
+.ce-login-theme {
+  top: var(--pad);
+}
+.ce-login-theme .appearance-trigger {
+  display: none;
+}
+.ce-login-theme .theme-toggle {
+  display: flex;
+  gap: 3px;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.ce-login-theme .theme-toggle [data-slot="button"] {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+  border-radius: 5px;
+}
+.ce-login-theme .theme-toggle [aria-pressed="true"] {
+  background: var(--muted);
+  color: var(--foreground);
+  box-shadow: none;
+}
+.ce-login-box {
+  width: min(100%, clamp(340px, 25.6vw, 396px));
+  min-width: 0;
+  font-size: 14px;
+  line-height: 21px;
+}
+.ce-login-box > h1 {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: clamp(25px, 2vw, 30px);
+  line-height: 1.38;
+  letter-spacing: 0.005em;
+  font-weight: 625;
+  margin-bottom: 34px;
+}
+.ce-login-box .brand-mark {
+  width: 1.1em;
+  height: auto;
+}
+.ce-login-box form {
+  gap: 22px;
+  color: var(--text-secondary);
+}
+.ce-login-box form label:has(> input),
+.ce-login-box .ce-login-field {
+  gap: 8px;
+  font-weight: 530;
+}
+.ce-login-box input {
+  color: var(--foreground);
+  background: var(--input);
+  box-shadow: none;
+  height: 46px;
+  width: 100%;
+  padding-inline: 14px;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.ce-login-box input::placeholder {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.ce-login-box input:focus-visible {
+  border-color: var(--foreground);
+  outline: 2px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+.ce-login-box .ce-refresh {
+  height: 46px;
+}
+.ce-login-box .ce-setup-account input {
+  width: 0;
+}
+.ce-login-box .ce-setup-account label {
+  white-space: nowrap;
+}
+.ce-password-label,
+.ce-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ce-login-box .ce-login-footer small,
+.ce-password-label button {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ce-password-label button {
+  margin-right: -0.38em;
+}
+.ce-login-footer {
+  margin-top: -4px;
+}
+.ce-login-footer .ce-orders-link {
+  color: var(--text-secondary);
+  min-height: 22px;
+  font-weight: 400;
+}
+.ce-password {
+  position: relative;
+}
+.ce-password input {
+  padding-right: 46px;
+}
+.ce-password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--muted-foreground);
+}
+.ce-password-label button:hover,
+.ce-password button:hover,
+.ce-login-footer a:hover {
+  color: var(--foreground);
+}
+.ce-login-box button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 47px;
+  color: white;
+  background: var(--ce-cta);
+  box-shadow: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 17px;
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: 0.027em;
+  margin-top: 6px;
+}
+.ce-login-box button[type="submit"]:hover {
+  background: var(--ce-cta-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ce-login,
+  .ce-story,
+  .ce-firebreak svg {
+    transition:
+      background-color 0.25s,
+      fill 0.25s,
+      color 0.25s,
+      opacity 0.44s cubic-bezier(0.33, 0, 0.18, 1);
+  }
+  .ce-login-box button[type="submit"] svg {
+    transition: transform 0.2s;
+  }
+  .ce-login-box button[type="submit"]:hover svg {
+    transform: translateX(3px);
+  }
+}
+@media (min-width: 1800px) {
+  .ce-story {
+    padding-left: calc(var(--gutter) + 3vw);
+  }
+  .ce-login-panel {
+    padding-right: calc(40px + 3vw);
+  }
+}
+@media (min-width: 830px) and (max-width: 1080px) {
+  .ce-login {
+    --gutter: 3vw;
+    grid-template-columns: minmax(0, 54%) minmax(392px, 1fr);
+  }
+  .ce-login-panel {
+    padding-inline: 36px;
+  }
+}
+@media (max-width: 829px) {
+  .ce-login {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    --pad: 30px;
+    --mobile-block: min(calc(100vw - 48px), 392px);
+    min-height: 100svh;
+  }
+  .ce-story {
+    flex: none;
+    --panel: min(32.5svh, 67cqw, 312px);
+    padding: var(--pad) 22px clamp(24px, 3.5svh, 35px);
+  }
+  .ce-signature {
+    --size: calc(var(--mobile-block) * 0.111);
+    width: var(--mobile-block);
+    margin-bottom: clamp(23px, 3.6svh, 38px);
+  }
+  .ce-signature p {
+    font-size: 14px;
+    gap: 0.76em;
+    margin-top: 11px;
+  }
+  .ce-login-panel {
+    display: flex;
+    flex: 1;
+    position: static;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(29px, 4.45svh, 53px) 22px 24px;
+  }
+  .ce-login-box {
+    width: var(--mobile-block);
+    margin: auto 0;
+  }
+  .ce-login-box > h1 {
+    gap: 10px;
+    font-size: 23px;
+    margin-bottom: 24px;
+  }
+  .ce-login-box form {
+    gap: 19px;
+  }
+  .ce-login-box button[type="submit"] {
+    margin-top: 2px;
+  }
+  .ce-login-box input {
+    font-size: 16px;
+  }
+  .ce-login-theme {
+    top: calc(var(--pad) + var(--mobile-block) * 0.1177 + 5px);
+    right: calc(50% - var(--mobile-block) * 0.5 - 3px);
+  }
+  .ce-login-credit {
+    display: none;
+  }
+  .ce-login:has(.ce-setup) .ce-firebreak {
+    display: none;
+  }
+  .ce-login:has(.ce-setup) .ce-signature {
+    margin: 0;
+  }
+}
+@media (max-width: 360px) {
+  .ce-login {
+    --mobile-block: calc(100vw - 38px);
+    --pad: 22px;
+  }
+  .ce-login-panel,
+  .ce-story {
+    padding-inline: 19px;
+  }
+  .ce-signature p {
+    font-size: 12.5px;
+    gap: 8px;
+  }
+  .ce-login-theme .theme-toggle [data-slot="button"] {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 829px) and (max-height: 745px) {
+  .ce-login {
+    --pad: 20px;
+  }
+  .ce-story {
+    --panel: min(28svh, 56cqw);
+    padding-bottom: 20px;
+  }
+  .ce-signature {
+    margin-bottom: 18px;
+  }
+  .ce-login-panel {
+    padding-top: 24px;
+    padding-bottom: 19px;
+  }
+  .ce-login-box > h1 {
+    margin-bottom: 18px;
+  }
+  .ce-login-box input,
+  .ce-login-box button[type="submit"],
+  .ce-login-box .ce-refresh {
+    height: 44px;
+  }
+  .ce-login-box form {
+    gap: 14px;
+  }
+}

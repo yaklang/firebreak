@@ -1,0 +1,184 @@
+/* Apply the shared dimensions to content, leaving navigation geometry and
+   the fixed top bar independent. Multi-line rows can exceed the minimum. */
+:root[data-console-density] {
+  &
+    :is(
+      .content[data-page],
+      .account-login,
+      [role="dialog"]:not(.appearance-popover)
+    ) {
+    &
+      :is(
+        [data-slot="button"],
+        [data-slot="input"],
+        [data-slot="native-select"],
+        [role="combobox"],
+        .workspace-notice,
+        .workspace-search,
+        textarea
+      ) {
+      border-radius: var(--fb-radius);
+    }
+    &
+      :is(
+        [data-slot="badge"],
+        .workspace-pill,
+        .workspace-form-note,
+        .sav2-stat-pill
+      ) {
+      border-radius: var(--fb-small-radius);
+    }
+    &
+      :is(
+        .workspace-panel,
+        .panel,
+        .aw-panel,
+        .aw-overview-primary,
+        .frontline-viewport,
+        .frontline-scene,
+        .dashboard-card,
+        .aw-filterbar,
+        .sav2-status-strip,
+        .sav2-roster-panel,
+        .sav2-detail-panel,
+        .sav2-deck,
+        .sav2-table-card,
+        .sav2-card,
+        .sv-policy-bar,
+        .rw-stat-card,
+        .security-activity,
+        .rules-workbench,
+        .rules-commandbar,
+        .policy-sidebar,
+        .user-workbench,
+        .deployment-workbench,
+        .rd-panel,
+        .workspace-stats,
+        .inventory-site,
+        .ad-kpi-card,
+        .ad-ai-panel,
+        .hp-prof-panel,
+        .hp-prof-card,
+        .hp-prof-kpi,
+        .shield-node-card,
+        .shield-kpi-card,
+        .alert-results-table,
+        .site-route-card,
+        .appearance-theme-options > button
+      ) {
+      border-radius: var(--fb-panel-radius);
+    }
+  }
+  & .content[data-page] {
+    --page-heading-inset: var(--fb-inset);
+    --page-section-gap: var(--fb-gutter);
+    &
+      :is(
+        .product-workspace,
+        .application-workspace,
+        .aw-dashboard-widgets,
+        .aw-overview-bottom,
+        .aw-overview-grid,
+        .sav2-page,
+        .dashboard-panels
+      ) {
+      gap: var(--fb-gutter);
+    }
+    &
+      :is(
+        .workspace-toolbar,
+        .workspace-actions,
+        .workspace-row-actions,
+        .workspace-form-actions,
+        .aw-list-toolbar,
+        .aw-filterbar,
+        .aw-event-toolbar,
+        .aw-heading-action,
+        .sav2-roster-controls,
+        .rules-commandbar
+      ) {
+      gap: var(--fb-gap);
+    }
+    &
+      :is(
+        .workspace-panel-head,
+        .workspace-toolbar,
+        .aw-panel > header,
+        .aw-list-toolbar,
+        .aw-event-toolbar,
+        .aw-filterbar
+      ) {
+      padding-inline: var(--fb-inset);
+      padding-block: var(--fb-stack);
+    }
+    & :is(.workspace-form, .workspace-form-grid) {
+      gap: var(--fb-stack);
+    }
+    & :is(.sav2-kpi-tile, .sav2-card-top) {
+      border-radius:var(--fb-radius);
+    }
+    &
+      :is(
+        [data-slot="input"],
+        [data-slot="native-select"],
+        [data-slot="button"]:not([data-size="lg"])
+      ):not(.appearance-editor *) {
+      font-size: var(--fb-body);
+      height: var(--fb-control);
+      line-height: var(--fb-leading);
+      padding-block: 0;
+    }
+    & [data-slot="button"]:not(.appearance-editor *) {
+      gap: var(--fb-gap);
+    }
+    & [data-slot="button"][data-size^="icon"] {
+      width: var(--fb-control);
+      padding-inline: 0;
+    }
+    &
+      :is(.aw-table, .workspace-table, .rules-table, [data-slot="table"])
+      :is(th, td) {
+      padding-block: var(--fb-label);
+      line-height: var(--fb-leading);
+      vertical-align: middle;
+    }
+    & :is(.aw-table, .workspace-table, .rules-table, [data-slot="table"]) th {
+      height: var(--fb-header);
+      font-size: var(--fb-caption);
+    }
+    & :is(.aw-table, .workspace-table, .rules-table, [data-slot="table"]) td {
+      height: var(--fb-row);
+      font-size: var(--fb-body);
+    }
+  }
+  & :is(.workspace-modal, .aw-modal, .header-actions-popover) {
+    border-radius: var(--fb-panel-radius);
+  }
+  & .workspace-pill i {
+    box-shadow: 0 0 5px
+      color-mix(in srgb, currentColor var(--fb-glow), transparent);
+  }
+}
+:root[data-console-square="true"]
+  .content[data-page]
+  :is(
+    [data-slot="tabs-trigger"],
+    [data-slot="tabs-list"],
+    .appearance-miniature,
+    .appearance-miniature i,
+    .appearance-miniature b,
+    .frontline-zone,
+    .frontline-node,
+    .frontline-card,
+    .aw-context,
+    .aw-drawer,
+    .sav2-tier-trigger,
+    .sav2-stat-pill,
+    .sav2-disposal-btn,
+    .aw-filterbar,
+    .workspace-pill,
+    .workspace-stat,
+    .aw-pill
+  ) {
+  border-radius: 0;
+}

@@ -1,0 +1,160 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "credential-leak-lure",
+  "name": "敏感凭据与云元数据诱饵蜜罐",
+  "version": "1.0.0",
+  "description": "面向常规扫描器与凭据收割工具的默认诱饵包：内置 /.env、/.git/config、云元数据 IMDS、初始化接口与内部运维登录入口，支持按包配置独立开关各诱饵路径。",
+  "author": "firebreak",
+  "vulnerability": {
+    "type": "credential_exposure_lure",
+    "cwe": ["CWE-200", "CWE-522", "CWE-918"],
+    "tags": ["env", "git", "imds", "ssrf", "credential", "admin-portal"],
+    "severity": "high"
+  },
+  "entry": {
+    "mode": "header",
+    "headerName": "X-Ops-Build",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "html",
+    "excludePaths": ["/health", "/checkout", "/cart"]
+  },
+  "router": {
+    "basePath": "/.well-known/ops-vault-7c3a",
+    "methods": ["GET", "HEAD", "POST"],
+    "trigger": {
+      "sources": ["path", "header"],
+      "headerNames": ["X-Ops-Token", "X-Bootstrap-Token"],
+      "headerExtract": "auto",
+      "headerPattern": "",
+      "denyBody": true
+    },
+    "token": {
+      "binding": "ip",
+      "ttlSeconds": 1800,
+      "maxSessions": 4096,
+      "crossIP": "link-session",
+      "mergeLimit": 20,
+      "prefix": "ops-rel-",
+      "length": 8,
+      "suffixLength": 4
+    }
+  },
+  "runtime": {
+    "engine": "yak",
+    "entry": "honeypotEntry",
+    "router": "honeypotRouter",
+    "timeoutMs": 200,
+    "pool": 1,
+    "requireTokenInEntry": true
+  },
+  "capture": {
+    "bodyPrefixBytes": 2048,
+    "headers": ["user-agent", "referer", "x-forwarded-for", "x-ops-token", "x-bootstrap-token"],
+    "secretFields": ["password", "otp", "token", "authorization", "cookie", "api_key"],
+    "storeCredentials": "encrypted"
+  },
+  "limits": {
+    "maxRequestBytes": 8192,
+    "maxResponseBytes": 2097152,
+    "maxAssetBytes": 4194304,
+    "maxSessionBytes": 4096
+  },
+  "retentionDays": 7,
+  "assets": ["assets/ops-login.html", "assets/pixel.gif"],
+  "decoys": [
+    {
+      "id": "dot-env",
+      "name": "环境变量泄漏 (/.env)",
+      "path": "/.env",
+      "match": "exact",
+      "methods": ["GET", "HEAD"]
+    },
+    {
+      "id": "git-config",
+      "name": "Git 仓库配置 (/.git/config)",
+      "path": "/.git/config",
+      "match": "exact",
+      "methods": ["GET", "HEAD"]
+    },
+    {
+      "id": "cloud-imds",
+      "name": "云主机元数据 IMDS (/latest/meta-data/...)",
+      "path": "/latest/meta-data/iam/security-credentials",
+      "match": "prefix",
+      "methods": ["GET", "HEAD"]
+    },
+    {
+      "id": "ops-bootstrap",
+      "name": "运维初始化接口 (/api/internal/bootstrap)",
+      "path": "/api/internal/bootstrap",
+      "match": "exact",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "id": "ops-login",
+      "name": "内部运维登录页 (/internal-ops/login)",
+      "path": "/internal-ops/login",
+      "match": "exact",
+      "methods": ["GET", "POST"]
+    }
+  ],
+  "tests": [
+    {
+      "name": "dot-env-decoy",
+      "request": {"method": "GET", "path": "/.env", "tokenSource": "decoy"},
+      "expect": {"status": 200, "bodyContains": "AWS_SECRET_ACCESS_KEY", "reportKind": "download"}
+    },
+    {
+      "name": "git-config-decoy",
+      "request": {"method": "GET", "path": "/.git/config", "tokenSource": "decoy"},
+      "expect": {"status": 200, "bodyContains": "[remote \"origin\"]", "reportKind": "download"}
+    },
+    {
+      "name": "cloud-imds-decoy",
+      "request": {"method": "GET", "path": "/latest/meta-data/iam/security-credentials/ec2-ops-role", "tokenSource": "decoy"},
+      "expect": {"status": 200, "bodyContains": "SecretAccessKey", "reportKind": "download"}
+    },
+    {
+      "name": "ops-bootstrap-decoy",
+      "request": {"method": "GET", "path": "/api/internal/bootstrap", "tokenSource": "decoy"},
+      "expect": {"status": 200, "bodyContains": "bootstrap_token", "reportKind": "download"}
+    },
+    {
+      "name": "ops-login-page",
+      "request": {"method": "GET", "path": "/internal-ops/login", "tokenSource": "decoy"},
+      "expect": {"status": 200, "bodyContains": "Operations Console", "reports": 0}
+    },
+    {
+      "name": "ops-login-credential",
+      "request": {
+        "method": "POST",
+        "path": "/internal-ops/login",
+        "tokenSource": "decoy",
+        "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+        "body": "username=cluster_admin&password=OpsPass9921"
+      },
+      "expect": {"status": 302, "reportKind": "credential"}
+    },
+    {
+      "name": "header-trigger",
+      "request": {"method": "GET", "path": "/api/internal/bootstrap", "tokenSource": "header"},
+      "expect": {"status": 200, "triggered": true, "reportKind": "download"}
+    },
+    {
+      "name": "body-token-must-not-trigger",
+      "request": {"method": "POST", "path": "/login", "tokenSource": "body"},
+      "expect": {"triggered": false}
+    },
+    {
+      "name": "cross-ip-same-token",
+      "request": {"method": "GET", "path": "/api/internal/bootstrap", "tokenSource": "path", "ip": "198.51.100.9"},
+      "expect": {"triggered": true, "sameSession": true, "crossIP": true}
+    },
+    {
+      "name": "unknown-path",
+      "request": {"method": "GET", "path": "/does-not-exist"},
+      "expect": {"status": 404}
+    }
+  ]
+}

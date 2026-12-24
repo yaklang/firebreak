@@ -18,3 +18,7 @@ go.work.sum
 /dist/
 /coverage/
 .DS_Store
+
+# Locally generated frontend bundles
+/firebreak-frontend/node_modules/
+/firebreak-frontend/static/assets/

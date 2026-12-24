@@ -1,0 +1,84 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "release-archive",
+  "name": "构建归档与版本清单",
+  "author": "FireBreak",
+  "version": "1.0.0",
+  "description": "通过响应头签发构建索引，关联版本页回访与 JS 清单读取。",
+  "vulnerability": {
+    "type": "other",
+    "severity": "low"
+  },
+  "entry": {
+    "mode": "header",
+    "headerName": "X-Release-Index",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "all2xx",
+    "excludePaths": [
+      "/health",
+      "/checkout"
+    ]
+  },
+  "router": {
+    "basePath": "/.well-known/fb-release-archive",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "trigger": {
+      "sources": [
+        "path",
+        "header"
+      ],
+      "headerNames": [
+        "X-Preview-Ref"
+      ],
+      "denyBody": true
+    },
+    "token": {
+      "ttlSeconds": 1800,
+      "mergeLimit": 20
+    }
+  },
+  "decoys": [
+    {
+      "id": "index",
+      "name": "公开索引",
+      "path": "/.well-known/release-archive.txt",
+      "entryOnly": true
+    }
+  ],
+  "capture": {
+    "storeCredentials": "redacted"
+  },
+  "assets": [
+    "assets/index.html",
+    "assets/manifest.js"
+  ],
+  "tests": [
+    {
+      "name": "view",
+      "request": {
+        "method": "GET",
+        "path": "/releases"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "custom",
+        "reports": 1,
+        "bodyContains": "manifest.js"
+      }
+    },
+    {
+      "name": "missing",
+      "request": {
+        "method": "GET",
+        "path": "/unknown"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+/* Wordmark subset of Source Han Serif CN 2.003R, renamed under OFL 1.1.
+   https://github.com/adobe-fonts/source-han-serif/releases/tag/2.003R */
+@font-face {
+  font-family: "FireBreak Song Hei";
+  src: url("./firebreak-song-hei.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  unicode-range: U+0020, U+00B7, U+4E07, U+5F84, U+6208, U+6B62;
+}
+
+.brand-name-zh {
+  font-family: "FireBreak Song Hei", "Songti SC", "SimSun", serif;
+  font-weight: 680;
+  font-synthesis: none;
+  letter-spacing: 0.012em;
+  word-spacing: -0.035em;
+  white-space: nowrap;
+  /* A small ink gain keeps the serif hairlines strong at header sizes. */
+  -webkit-text-stroke: 0.024em currentColor;
+}
+
+.brand-name-en {
+  font-family: "Geist Variable", Arial, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.042em;
+  white-space: nowrap;
+}

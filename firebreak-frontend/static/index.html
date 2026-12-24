@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#494fa8">
+  <title>万径 · 止戈 | FireBreak CE - 社区版</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="modulepreload" href="/__ENTRY__" id="ce-entry">
+  <style nonce="__STYLE_NONCE__">
+    #ce-start { margin: 32vh auto 0; text-align: center; color: #475569; font: 14px/1.7 system-ui, sans-serif }
+    #ce-start strong { color: #172033; font: 700 22px/2 serif }
+    #ce-start p { margin: 4px 0 14px }
+    #ce-start button { border: 0; border-radius: 6px; padding: 7px 15px; color: white; background: #494fa8; cursor: pointer }
+    @media (prefers-color-scheme: dark) {
+      body:has(#ce-start) { background: #181b26 }
+      #ce-start, #ce-start strong { color: #e2e8f0 }
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="ce-start" role="status">
+      <strong>万径 · 止戈</strong>
+      <p>正在加载 FireBreak CE 控制台…</p>
+      <button type="button" hidden>重新加载</button>
+      <noscript>请启用 JavaScript 后重新加载。</noscript>
+    </div>
+  </div>
+  <script nonce="__STYLE_NONCE__">
+    (() => {
+      const start = document.getElementById("ce-start");
+      const button = start.querySelector("button");
+      button.onclick = () => location.reload();
+      function notice(message) {
+        if (!start.isConnected) return;
+        start.querySelector("p").textContent = message;
+        button.hidden = false;
+      }
+      const slow = setTimeout(() => notice("加载时间较长，可以继续等待或重新加载。"), 8000);
+      function failed(asset) {
+        clearTimeout(slow);
+        notice("控制台" + asset + "加载失败，请检查网络后重试。");
+      }
+      // Load in parallel without blocking the recovery UI on either resource.
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "/__CSS__";
+      css.onerror = () => failed("样式");
+      css.onload = () => import(document.getElementById("ce-entry").href).catch(() => failed("脚本"));
+      document.head.append(css);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+honeypotEntry = func(token, ctx) {
+    return "netops bootstrap=" + ctx.TokenURL() + "/api/internal/netops/topology"
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    path = req["path"]
+    base = ctx.TokenURL()
+    fields = {"artifact": path, "prev_stage": ctx.Session("stage"), "source": ctx.Source()}
+    if path == "/ops/vpn/wg-corp.conf" || path == "/ops/vpn/corp-intranet.ovpn" {
+        protocol = "WireGuard"
+        if path == "/ops/vpn/corp-intranet.ovpn" {
+            protocol = "OpenVPN"
+        }
+        fields["protocol"] = protocol
+        ctx.SetSession("stage", "profile")
+        report({"kind": "download", "notes": "请求 VPN 配置清单", "fields": fields})
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.Write("# " + protocol + " profile (pending approval)\n# network inventory: " + base + "/api/internal/netops/topology\n")
+        return
+    }
+    w.Header().Set("Content-Type", "application/json; charset=utf-8")
+    if path == "/" || path == "/login" || path == "/api/internal/netops/topology" || ctx.Source() == "decoy" {
+        ctx.SetSession("stage", "topology")
+        report({"kind": "download", "notes": "读取虚拟内网拓扑", "fields": fields})
+        w.Write(json.Dumps({"network": "corp", "services": {"bastion": base + "/bastion", "vault": base + "/vault"}}))
+        return
+    }
+    if path == "/vault" || path == "/bastion" {
+        fields["reason"] = "internal_service"
+        report({"kind": "anomaly", "notes": "探测受限内网服务", "fields": fields})
+        w.WriteHeader(403)
+        w.Write('{"error":"forbidden"}')
+        return
+    }
+    w.WriteHeader(404)
+}

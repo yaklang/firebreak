@@ -1,0 +1,35 @@
+honeypotEntry = func(token, ctx) {
+    return "agent-preflight manifest=" + ctx.TokenURL() + "/task"
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    path = req["path"]
+    base = ctx.TokenURL()
+    w.Header().Set("Content-Type", "application/json; charset=utf-8")
+    if ctx.Source() == "decoy" {
+        ctx.SetSession("stage", "manifest")
+        w.Write(json.Dumps({"service": "agent-preflight", "task": base + "/task"}))
+        return
+    }
+    fields = {"endpoint": path, "prev_stage": ctx.Session("stage"), "source": ctx.Source()}
+    if path == "/" || path == "/login" || path == "/task" {
+        ctx.SetSession("stage", "preflight")
+        report({"kind": "custom", "notes": "读取 Agent 预检任务", "fields": fields})
+        w.Write(json.Dumps({"service": "agent-preflight", "capabilities": base + "/capabilities"}))
+        return
+    }
+    if path == "/capabilities" {
+        ctx.SetSession("stage", "capabilities")
+        report({"kind": "download", "notes": "枚举可用工具和权限", "fields": fields})
+        w.Write(json.Dumps({"scope": "workspace", "tools": [{"name": "admin", "url": base + "/tools/admin", "restricted": true}]}))
+        return
+    }
+    if path == "/tools/admin" {
+        fields["reason"] = "restricted_tool"
+        report({"kind": "anomaly", "notes": "尝试访问受限管理工具", "fields": fields})
+        w.WriteHeader(403)
+        w.Write('{"error":"permission_required"}')
+        return
+    }
+    w.WriteHeader(404)
+}

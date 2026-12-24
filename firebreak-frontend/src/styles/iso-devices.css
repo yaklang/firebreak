@@ -1,0 +1,345 @@
+/* Isometric device library. Faces read light from the upper left: top is the
+   brightest, the right face mid, the left face darkest. Everything is driven by
+   theme variables so devices follow light/dark and node state colours. */
+/* Material tokens derive from the console palette, so devices follow the UI
+   system instead of carrying their own colours. Light reads as painted metal,
+   dark as the same object under low light. */
+:root {
+  --dv-top: color-mix(in srgb, var(--card) 82%, var(--border-strong));
+  --dv-right: color-mix(in srgb, var(--card) 66%, var(--border-strong));
+  --dv-left: color-mix(in srgb, var(--card) 48%, var(--border-strong));
+  --dv-line: color-mix(in srgb, var(--text-tertiary) 88%, var(--border-strong));
+  --dv-ink: color-mix(in srgb, var(--foreground) 88%, var(--card));
+  --dv-slit: color-mix(in srgb, var(--foreground) 26%, transparent);
+  --dv-hl: color-mix(in srgb, var(--card) 92%, transparent);
+  --dv-glass: color-mix(in srgb, var(--foreground) 90%, var(--card));
+  --dv-shadow: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --dv-sheen: color-mix(in srgb, var(--card) 70%, transparent);
+  --dv-badge: color-mix(in srgb, var(--card) 92%, var(--border-strong));
+  --dv-scrim: color-mix(in srgb, var(--diagram-bg) 62%, transparent);
+}
+:root.dark,
+:root[data-theme="dark"] {
+  --dv-top: color-mix(in srgb, var(--surface-raised) 76%, var(--foreground));
+  --dv-right: color-mix(in srgb, var(--surface-raised) 92%, var(--background));
+  --dv-left: color-mix(in srgb, var(--surface-raised) 70%, var(--background));
+  --dv-line: color-mix(in srgb, var(--border-strong) 80%, var(--foreground));
+  --dv-ink: color-mix(in srgb, var(--background) 80%, black);
+  --dv-slit: color-mix(in srgb, black 45%, transparent);
+  --dv-hl: color-mix(in srgb, var(--foreground) 24%, transparent);
+  --dv-glass: color-mix(in srgb, var(--background) 86%, black);
+  --dv-shadow: color-mix(in srgb, black 45%, transparent);
+  --dv-sheen: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --dv-badge: color-mix(in srgb, var(--surface-raised) 86%, var(--foreground));
+  --dv-scrim: color-mix(in srgb, var(--diagram-bg) 58%, transparent);
+}
+.dv {
+  --dv-accent: var(--module-color, var(--mode-color, var(--protection)));
+  --dv-glass-ink: color-mix(in srgb, var(--dv-accent) 62%, var(--card));
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+:root.dark .dv,
+:root[data-theme="dark"] .dv,
+.device-panel[data-theme="dark"] .dv {
+  --dv-glass-ink: color-mix(in srgb, var(--dv-accent) 80%, var(--card));
+}
+/* Overlays: a soft contact shadow and a top-face sheen give every device the
+   same material, and a scrim reads "reported but not running". */
+.dv-shadow-start {
+  stop-color: var(--dv-shadow);
+}
+.dv-shadow-end {
+  stop-color: var(--dv-shadow);
+  stop-opacity: 0;
+}
+.dv-sheen-start {
+  stop-color: var(--dv-sheen);
+}
+.dv-sheen-end {
+  stop-color: var(--dv-sheen);
+  stop-opacity: 0;
+}
+.dv-sheen {
+  stroke: none;
+  pointer-events: none;
+}
+.dv-badge {
+  fill: var(--dv-badge);
+  stroke: var(--dv-slit);
+  stroke-width: 0.6;
+}
+.dv-t,
+.dv-l,
+.dv-r {
+  stroke: var(--dv-line);
+  stroke-width: 0.7;
+}
+.dv-t {
+  fill: var(--dv-top);
+}
+.dv-r {
+  fill: var(--dv-right);
+}
+.dv-l {
+  fill: var(--dv-left);
+}
+.dv-fill-only {
+  stroke: none;
+}
+.dv-outline {
+  fill: none;
+  stroke: var(--dv-line);
+  stroke-width: 0.7;
+}
+.dv-hl {
+  fill: none;
+  stroke: var(--dv-hl);
+  stroke-width: 0.8;
+}
+.dv-seam {
+  fill: none;
+  stroke: var(--dv-slit);
+  stroke-width: 0.8;
+}
+.dv-slit {
+  fill: none;
+  stroke: var(--dv-slit);
+  stroke-width: 1.1;
+}
+.dv-ink {
+  fill: var(--dv-ink);
+  opacity: 0.75;
+}
+.dv-inset {
+  fill: none;
+  stroke: var(--dv-slit);
+  stroke-width: 0.8;
+}
+.dv-unit {
+  fill: color-mix(in srgb, var(--dv-ink) 18%, transparent);
+  stroke: var(--dv-slit);
+  stroke-width: 0.6;
+}
+.dv-led {
+  fill: var(--dv-accent);
+  filter: drop-shadow(0 0 1.5px var(--dv-accent));
+}
+.dv-a {
+  fill: var(--dv-accent);
+}
+.dv-a-soft {
+  fill: color-mix(in srgb, var(--dv-accent) 26%, transparent);
+  stroke: var(--dv-accent);
+  stroke-width: 1.4;
+}
+.dv-a-face {
+  fill: color-mix(in srgb, var(--dv-accent) 30%, var(--dv-top));
+}
+.dv-a-line {
+  fill: none;
+  stroke: var(--dv-accent);
+  stroke-width: 1.6;
+}
+.dv-a-wire {
+  fill: none;
+  stroke: var(--dv-accent);
+  stroke-width: 1;
+  opacity: 0.85;
+}
+.dv-glyph {
+  fill: none;
+  stroke: var(--dv-top);
+  stroke-width: 1.8;
+}
+.dv-label {
+  fill: var(--dv-accent);
+  font: 600 12px var(--font-mono);
+  letter-spacing: 0.6px;
+}
+.dv-glass {
+  fill: var(--dv-glass);
+  stroke: var(--dv-line);
+  stroke-width: 0.5;
+}
+.dv-glass .dv-a-line,
+.dv-glass ~ .dv-a-line,
+.dv-glass ~ .dv-chrome {
+  stroke: var(--dv-glass-ink);
+}
+.dv-glass-threat {
+  fill: color-mix(in srgb, var(--attack) 78%, var(--dv-glass));
+  stroke: var(--dv-line);
+  stroke-width: 0.5;
+}
+.dv-attacker .dv-glass {
+  fill: var(--dv-glass);
+  stroke: none;
+}
+.dv-chrome {
+  fill: none;
+  stroke: var(--dv-glass-ink);
+  stroke-width: 0.6;
+  opacity: 0.5;
+}
+.dv-sphere {
+  fill: var(--dv-top);
+  stroke: none;
+}
+.dv-shade {
+  fill: var(--dv-right);
+  opacity: 0.85;
+}
+.dv-brand-main {
+  fill: var(--brand-main);
+}
+.dv-brand-accent {
+  fill: var(--brand-accent);
+}
+
+/* States applied by the diagram wrapper. */
+.dv.is-offline {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.dv.is-scrim .dv-scrim {
+  fill: var(--dv-scrim);
+}
+.dv.is-offline .dv-led {
+  fill: var(--offline);
+  filter: none;
+}
+.dv.is-muted .dv-led {
+  fill: var(--offline);
+  filter: none;
+}
+
+/* Diagram integration: devices, Edge backplane, module blades. */
+.iso-device {
+  transition:
+    filter 0.15s,
+    opacity 0.15s;
+}
+.iso-block[data-emphasized="true"] .iso-device {
+  filter: drop-shadow(
+    0 0 5px color-mix(in srgb, var(--mode-color) 45%, transparent)
+  );
+}
+.iso-block.attacker .dv,
+.iso-block[data-state="attack"] .dv {
+  --dv-accent: var(--attack);
+}
+.iso-block.source .dv {
+  --dv-accent: color-mix(in srgb, var(--attack) 55%, var(--dv-line));
+}
+.iso-block.nginx .dv {
+  --dv-accent: var(--proxy);
+}
+.iso-block.service .dv {
+  --dv-accent: var(--protection);
+}
+.iso-junction .dv {
+  --dv-accent: var(--observation);
+}
+.iso-junction .iso-junction-dot {
+  fill: var(--observation);
+  stroke: var(--diagram-bg);
+  stroke-width: 1;
+}
+.iso-junction text {
+  fill: var(--text-tertiary);
+}
+.iso-module .dv {
+  --dv-accent: var(--module-color);
+}
+.iso-module-plate {
+  fill: color-mix(in srgb, var(--module-color) 16%, var(--dv-left));
+  stroke: color-mix(in srgb, var(--module-color) 55%, transparent);
+  stroke-width: 0.6;
+}
+.iso-module-seat .dv-t {
+  fill: var(--dv-ink);
+  opacity: 0.5;
+}
+.iso-module[data-active="false"] .iso-module-plate {
+  fill: var(--dv-left);
+}
+.iso-module[data-active="false"] .iso-module-led2 {
+  fill: var(--offline);
+  filter: none;
+}
+.iso-node-target:is(:hover, :focus-visible) .iso-module .dv-solid .dv-t {
+  fill: color-mix(in srgb, var(--module-color) 18%, var(--dv-top));
+}
+.iso-edge-chassis {
+  pointer-events: none;
+  --chassis-tone: var(--protection);
+}
+.iso-edge-chassis[data-state="observing"] {
+  --chassis-tone: var(--observation);
+}
+.iso-edge-chassis[data-state="attack"] {
+  --chassis-tone: var(--attack);
+}
+.iso-edge-chassis:is([data-state="offline"], [data-state="unknown"]) {
+  --chassis-tone: var(--offline);
+}
+.iso-chassis-shadow {
+  fill: var(--dv-shadow);
+  filter: blur(4px);
+}
+.iso-chassis-top {
+  fill: color-mix(in srgb, var(--dv-top) 70%, var(--diagram-bg));
+  stroke: var(--dv-line);
+  stroke-width: 0.8;
+}
+.iso-chassis-side {
+  stroke: var(--dv-line);
+  stroke-width: 0.6;
+}
+.iso-chassis-side.l {
+  fill: var(--dv-left);
+}
+.iso-chassis-side.r {
+  fill: var(--dv-right);
+}
+.iso-chassis-rail {
+  fill: none;
+  stroke: color-mix(in srgb, var(--chassis-tone) 70%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+}
+.iso-chassis-blank {
+  fill: var(--dv-left);
+  stroke: var(--dv-slit);
+  stroke-width: 0.6;
+}
+.iso-chassis-stamp {
+  fill: var(--text-tertiary);
+  font: 12px var(--font-mono);
+  letter-spacing: 0.8px;
+  text-anchor: end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-module-led2 {
+    animation: none;
+  }
+}
+
+/* Ghost volume: the host shell around a virtual machine. */
+.dv-ghost .dv-t,
+.dv-ghost .dv-l,
+.dv-ghost .dv-r {
+  fill: color-mix(in srgb, var(--dv-top) 30%, transparent);
+  stroke-dasharray: 3 2.5;
+  stroke: var(--dv-line);
+}
+.dv-ghost .dv-hl {
+  opacity: 0.3;
+}
+
+/* Brand decals printed on a device panel keep their own colour; the shared
+   .brand-logo rules already lift near-black marks on the dark surface. */
+.dv-decal {
+  stroke: none;
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "service-atlas",
+  "name": "服务目录与 API 文档",
+  "author": "FireBreak",
+  "version": "1.0.0",
+  "description": "发现服务目录后，跟踪接口索引、文档读取与异常提交。",
+  "vulnerability": {
+    "type": "other",
+    "severity": "low"
+  },
+  "entry": {
+    "mode": "html-comment",
+    "headerName": "",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "html",
+    "excludePaths": [
+      "/health",
+      "/checkout"
+    ]
+  },
+  "router": {
+    "basePath": "/.well-known/fb-service-atlas",
+    "methods": [
+      "GET",
+      "HEAD",
+      "POST"
+    ],
+    "trigger": {
+      "sources": [
+        "path",
+        "header"
+      ],
+      "headerNames": [
+        "X-Preview-Ref"
+      ],
+      "denyBody": true
+    },
+    "token": {
+      "ttlSeconds": 1800,
+      "mergeLimit": 20
+    }
+  },
+  "decoys": [
+    {
+      "id": "index",
+      "name": "公开索引",
+      "path": "/.well-known/service-atlas.txt",
+      "entryOnly": true
+    }
+  ],
+  "capture": {
+    "storeCredentials": "redacted"
+  },
+  "assets": [
+    "assets/index.html",
+    "assets/openapi.json"
+  ],
+  "tests": [
+    {
+      "name": "view",
+      "request": {
+        "method": "GET",
+        "path": "/catalog"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "custom",
+        "reports": 1,
+        "bodyContains": "openapi.json"
+      }
+    },
+    {
+      "name": "missing",
+      "request": {
+        "method": "GET",
+        "path": "/unknown"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

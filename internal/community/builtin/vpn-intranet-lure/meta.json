@@ -1,0 +1,157 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "vpn-intranet-lure",
+  "name": "VPN 门户与内网拓扑",
+  "author": "firebreak",
+  "version": "1.0.0",
+  "description": "模拟 VPN 配置下载和内网目录，追踪访客从入口到跳板机、密钥服务的探测路径。",
+  "vulnerability": {
+    "type": "other",
+    "severity": "medium"
+  },
+  "entry": {
+    "mode": "header",
+    "headerName": "X-NetOps-Diag",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "html",
+    "excludePaths": [
+      "/health",
+      "/checkout",
+      "/cart"
+    ]
+  },
+  "router": {
+    "basePath": "/.well-known/netops-gw-9d4e",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "trigger": {
+      "sources": [
+        "path",
+        "header"
+      ],
+      "headerNames": [
+        "X-NetOps-Token"
+      ],
+      "headerExtract": "auto",
+      "headerPattern": "",
+      "denyBody": true
+    },
+    "token": {
+      "binding": "ip",
+      "ttlSeconds": 1800,
+      "maxSessions": 4096,
+      "crossIP": "link-session",
+      "mergeLimit": 20,
+      "prefix": "netops-wg-",
+      "length": 8,
+      "suffixLength": 4
+    }
+  },
+  "decoys": [
+    {
+      "id": "wg-profile",
+      "name": "WireGuard 配置预览",
+      "path": "/ops/vpn/wg-corp.conf",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "id": "ovpn-profile",
+      "name": "OpenVPN 配置预览",
+      "path": "/ops/vpn/corp-intranet.ovpn",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "id": "netops-topology",
+      "name": "内网拓扑清单",
+      "path": "/api/internal/netops/topology",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    }
+  ],
+  "capture": {
+    "storeCredentials": "redacted"
+  },
+  "tests": [
+    {
+      "name": "ops-vpn-wg-corp.conf",
+      "request": {
+        "method": "GET",
+        "path": "/ops/vpn/wg-corp.conf"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "download",
+        "bodyContains": "topology"
+      }
+    },
+    {
+      "name": "ops-vpn-corp-intranet.ovpn",
+      "request": {
+        "method": "GET",
+        "path": "/ops/vpn/corp-intranet.ovpn"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "download",
+        "bodyContains": "topology"
+      }
+    },
+    {
+      "name": "api-internal-netops-topology",
+      "request": {
+        "method": "GET",
+        "path": "/api/internal/netops/topology"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "download",
+        "bodyContains": "vault"
+      }
+    },
+    {
+      "name": "vault",
+      "request": {
+        "method": "GET",
+        "path": "/vault"
+      },
+      "expect": {
+        "status": 403,
+        "reportKind": "anomaly",
+        "bodyContains": "forbidden"
+      }
+    },
+    {
+      "name": "bastion",
+      "request": {
+        "method": "GET",
+        "path": "/bastion"
+      },
+      "expect": {
+        "status": 403,
+        "reportKind": "anomaly",
+        "bodyContains": "forbidden"
+      }
+    },
+    {
+      "name": "missing",
+      "request": {
+        "method": "GET",
+        "path": "/unknown"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

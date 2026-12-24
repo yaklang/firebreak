@@ -1,0 +1,366 @@
+/* One color picker for the console, account gate, settings and gallery. */
+.appearance-controls .appearance-trigger {
+  position: relative;
+  color: var(--primary);
+}
+.appearance-trigger:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--card);
+  border-radius: 50%;
+  position: absolute;
+  bottom: 3px;
+  right: 2px;
+}
+.appearance-trigger[data-state="open"] {
+  background: var(--accent);
+}
+.appearance-popover {
+  z-index: 150;
+  width: min(410px, calc(100vw - 24px));
+  max-height: min(
+    calc(100dvh - 24px),
+    var(--radix-popover-content-available-height)
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--fb-panel-radius, 10px);
+  background: var(--popover);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  box-shadow: var(--sh-popover);
+  font-size: 13px;
+}
+.appearance-editor {
+  container-type: inline-size;
+  font: normal 13px/20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  color: var(--foreground);
+}
+.appearance-title,
+.appearance-current,
+.appearance-current > div,
+.appearance-current button,
+.appearance-name,
+.appearance-custom,
+.appearance-custom > div,
+.appearance-footer,
+.appearance-modes button,
+.appearance-editor label.appearance-tint,
+.appearance-editor.is-inline h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.appearance-title,
+.appearance-current,
+.appearance-custom,
+.appearance-footer,
+.appearance-tint {
+  justify-content: space-between;
+}
+.appearance-title strong {
+  font-size: 16px;
+  font-weight: 620;
+}
+.appearance-title {
+  margin: 0 -4px 10px 0;
+}
+.appearance-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: var(--fb-radius, 7px);
+  background: var(--surface-well);
+  padding: 3px;
+  gap: 3px;
+  box-shadow: var(--sh-well);
+  margin-bottom: 14px;
+}
+.appearance-modes button {
+  justify-content: center;
+  color: var(--text-secondary);
+  font-weight: 510;
+  height: 29px;
+  border-radius: var(--fb-small-radius, 5px);
+}
+.appearance-modes [aria-pressed="true"] {
+  color: var(--primary);
+  background: var(--card);
+  font-weight: 610;
+  box-shadow: var(--sh-thumb);
+}
+.appearance-current {
+  margin-bottom: 10px;
+  min-height: 28px;
+}
+.appearance-current strong {
+  font-size: 15px;
+  color: var(--primary);
+  font-weight: 640;
+}
+.appearance-current span,
+.appearance-current button {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.appearance-current button {
+  padding: 3px 0 3px 6px;
+  gap: 6px;
+}
+.appearance-current button:hover {
+  color: var(--primary);
+}
+.appearance-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.appearance-presets button {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  border: 1px solid var(--border);
+  padding: 7px 7px 5px;
+  background: var(--card);
+  color: var(--text-secondary);
+  border-radius: var(--fb-radius, 6px);
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+.appearance-presets button:hover {
+  border-color: var(--primary);
+}
+.appearance-presets [aria-pressed="true"] {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 0.5px var(--primary);
+}
+.appearance-name {
+  font-weight: 550;
+  gap: 5px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.appearance-name small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.appearance-name svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  stroke-width: 2.5;
+}
+.appearance-ramp {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 2.2fr 1fr 1fr;
+  height: 26px;
+  overflow: hidden;
+  border-radius: min(5px, var(--fb-small-radius, 4px));
+}
+.appearance-ramp i {
+  min-width: 0;
+}
+.appearance-custom {
+  margin: 14px 0 10px;
+  color: var(--text-secondary);
+}
+.appearance-custom > div {
+  height: 32px;
+  padding-inline: 4px 7px;
+  border: 1px solid var(--input);
+  background: var(--card);
+  border-radius: var(--fb-radius, 6px);
+}
+.appearance-custom > div:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.appearance-custom label.appearance-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 22px;
+  margin: 0;
+  border-radius: min(5px, var(--fb-small-radius, 4px));
+  color: white;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.appearance-pick svg {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.65));
+}
+.appearance-pick input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+  width: 100%;
+}
+.appearance-custom input.appearance-hex {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  padding: 0;
+  color: var(--foreground);
+  font: 500 13px/20px var(--font-mono);
+  width: 8ch;
+  text-transform: uppercase;
+}
+.appearance-colors [role="alert"] {
+  margin-bottom: 8px;
+  color: var(--attack);
+  font-size: 12px;
+}
+.appearance-editor label.appearance-tint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.appearance-tint span {
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+.appearance-colors input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 3px 0 0;
+  padding: 0;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.appearance-footer {
+  padding-top: 9px;
+  margin-top: 11px;
+  border-top: 1px solid var(--border);
+}
+.appearance-footer > span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.appearance-footer [data-slot="button"] {
+  font-size: 12px;
+  height: 30px;
+  gap: 5px;
+  padding-inline: 6px;
+}
+.appearance-editor .appearance-dimensions {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.appearance-dimensions .studio-section button[aria-pressed="true"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.appearance-dimensions .fb-toggle {
+  margin: 0 0 0 auto;
+}
+.appearance-editor.is-inline .appearance-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--fb-gutter, 16px);
+}
+.appearance-editor.is-inline .appearance-sections > section {
+  min-width: 0;
+  padding: var(--fb-inset, 16px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-panel-radius, 10px);
+  container-type: inline-size;
+}
+.appearance-editor.is-inline h3 {
+  margin: 0 0 13px;
+  font-weight: 620;
+  font-size: 15px;
+}
+.appearance-editor.is-inline h3 svg {
+  color: var(--primary);
+}
+.appearance-editor.is-inline .appearance-ramp {
+  height: 36px;
+}
+@container (max-width:785px) {
+  .appearance-editor.is-inline .appearance-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:340px) {
+  .appearance-name small,
+  .appearance-dimensions .studio-bloom > svg {
+    display: none;
+  }
+  .appearance-presets {
+    gap: 6px;
+  }
+  .appearance-presets button {
+    padding: 5px;
+  }
+  .appearance-name {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .appearance-current span {
+    display: none;
+  }
+  .appearance-dimensions .studio-line > span:first-child {
+    flex-basis: 65px;
+  }
+}
+@container (max-width:255px) {
+  .appearance-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .appearance-dimensions .studio-line > span:first-child {
+    flex-basis: 100%;
+  }
+  .appearance-dimensions .studio-line {
+    flex-wrap: wrap;
+  }
+  .appearance-custom,
+  .appearance-footer {
+    flex-wrap: wrap;
+  }
+}
+
+.appearance-dimensions .studio-section button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+}
+.appearance-dimensions .studio-section button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.appearance-colors input[type="range"] {
+  appearance: none;
+  background: linear-gradient(
+      90deg,
+      var(--background),
+      color-mix(in srgb, var(--primary) 48%, var(--border))
+    )
+    left center / 100% 5px no-repeat;
+}
+.appearance-colors input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--sh-thumb);
+}

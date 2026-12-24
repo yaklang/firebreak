@@ -1,0 +1,30 @@
+{
+  "provider": "DB-IP.com",
+  "license": "CC-BY-4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "attributionURL": "https://db-ip.com",
+  "release": "2026-11",
+  "modified": false,
+  "files": [
+    {
+      "name": "dbip-asn-lite-2026-11.mmdb.gz",
+      "url": "https://download.db-ip.com/free/dbip-asn-lite-2026-11.mmdb.gz",
+      "compressedBytes": 5237630,
+      "compressedSHA256": "36a8c45136877d8df48ad371de6c9c97c861dedd356277f30de730c16fc0f928",
+      "bytes": 9648279,
+      "sha256": "81565a450281c949fc83745f5ec9cfea70b035163b1152b055645884765d153d",
+      "upstreamMD5": "292c9c1123635127fff445342ddfa3a8",
+      "upstreamSHA1": "b8f3693d20560dcd0ccee556833ad2d362dec951"
+    },
+    {
+      "name": "dbip-city-lite-2026-11.mmdb.gz",
+      "url": "https://download.db-ip.com/free/dbip-city-lite-2026-11.mmdb.gz",
+      "compressedBytes": 60125343,
+      "compressedSHA256": "b69c625515f636ac92112b71df26bb92a5748f648c79bad124ecd9ba1c97bf4a",
+      "bytes": 126873350,
+      "sha256": "5f64491f77c2c78b56cd83a88db4ea6c4666874322da38805498bbb754ccc735",
+      "upstreamMD5": "11b738040abb45cf462e40d7d266cbe7",
+      "upstreamSHA1": "a6f14e8da5565c713cdda9f1959a904b2eb88337"
+    }
+  ]
+}

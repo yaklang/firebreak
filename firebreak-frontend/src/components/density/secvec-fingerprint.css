@@ -1,0 +1,113 @@
+.fb-vec-explorer {
+  container: vec / inline-size;
+  min-width: 0;
+  --vec-color: var(--primary);
+  font-size: var(--fb-caption);
+  color: var(--text-secondary);
+  & .fb-vector {
+    gap: 4px;
+  }
+  & .fb-vector > div {
+    color: color-mix(in srgb, var(--vec-color) 85%, var(--text-secondary));
+  }
+  & .fb-vector > div:nth-child(2) {
+    color: var(--vec-color);
+  }
+  & .fb-vector > div:nth-child(3) {
+    color: var(--muted-foreground);
+  }
+  & .fb-vector > div:nth-child(4) {
+    color: color-mix(in srgb, var(--vec-color) 65%, var(--fb-purple));
+  }
+  & .fb-vector > div:nth-child(5) {
+    color: color-mix(in srgb, var(--vec-color) 68%, var(--fb-info));
+  }
+  & .fb-vector svg {
+    display: block;
+    cursor: crosshair;
+    background-color: color-mix(in srgb, currentColor 4%, var(--card));
+    background-image: linear-gradient(
+      to bottom,
+      transparent 49%,
+      color-mix(in srgb, currentColor 8%, transparent) 49% 51%,
+      transparent 51%
+    );
+    background-size: 100% 50%;
+    border-radius: var(--fb-small-radius);
+  }
+  & .fb-vector span {
+    font-size: var(--fb-caption);
+    white-space: nowrap;
+  }
+  & [data-active] svg {
+    background-color: color-mix(in srgb, currentColor 8%, var(--card));
+  }
+  & [data-active] span {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  & .fb-vec-marker {
+    stroke: var(--warning);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  & .fb-vec-ghost {
+    stroke: var(--muted-foreground);
+    opacity: 0.46;
+    stroke-width: 3.95;
+  }
+  & .fb-vec-track:has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+.fb-vec-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fb-label) var(--fb-gap);
+  margin-top: var(--fb-gap);
+  font-variant-numeric: tabular-nums;
+  min-height: 22px;
+  & code,
+  & b,
+  & button {
+    font: 500 var(--fb-caption) / 1.5 var(--font-mono);
+    letter-spacing: -0.03em;
+  }
+  & b {
+    color: var(--primary);
+    margin-right: 3px;
+  }
+  & code {
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  & div {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted-foreground);
+  }
+  & button {
+    cursor: pointer;
+    border: 1px solid transparent;
+    padding: 1px 4px;
+    background: var(--muted);
+    border-radius: var(--fb-small-radius);
+  }
+  & button:is(:hover, [aria-pressed="true"]) {
+    color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 34%, transparent);
+    background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  }
+}
+@container vec (max-width:500px) {
+  .fb-vec-readout div {
+    margin-left: 0;
+  }
+  .fb-vec-explorer .fb-vector span {
+    display: none;
+  }
+}

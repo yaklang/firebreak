@@ -1,12 +1,45 @@
 # FireBreak · 万径止戈
 
-单站 HTTP 防护与本机蜜罐。既可以运行独立 Edge，也可以将检测引擎嵌入 Go 程序。无需外部控制服务、企业节点证书或在线账号。
+单站 HTTP 防护与本机蜜罐。社区版包含 [Web 控制台源码](firebreak-frontend)、本机管理接口和 Edge。可以构建一个带页面的程序，也可以单独使用命令行或将检测引擎嵌入 Go 程序。无需企业 Core、外部登录或额外的前端服务器。
 
 > 私有预览。发布前仍需维护者确认依赖与资源授权、支持平台和最终发行版本。请勿上传真实流量、密钥或用户资料。
 
-## 运行
+## 构建并运行社区版
 
-Go 1.22.12 或兼容版本，启用 CGO，准备 C 编译工具链。先在本机测试。业务监听与管理接口默认都在回环地址。数据目录按实例隔离。
+构建机需要 Git、Make、Go 1.22.12 或兼容版本、支持 CGO 的 C 编译工具链，以及 Node.js 22.12+ 和 npm。首次构建会下载 Go 模块和 npm 依赖。
+
+~~~sh
+git clone https://github.com/yaklang/firebreak.git
+cd firebreak
+make build
+./bin/firebreak-community --data .data/community
+~~~
+
+1. 用本机浏览器打开 [http://127.0.0.1:9080](http://127.0.0.1:9080)。首次安装时，在本机读取 `.data/community/admin.token`，在页面中验证令牌。
+2. 设置 `admin` 密码（12 至 72 字节），填写图片验证码。创建账号后使用用户名和密码登录。不要把令牌放入 URL、镜像或日志。
+3. 在「网站接入」中配置唯一的站点和上游。接入完成后可在「防御态势」查看流量，在「安全分析」和「SecVec 攻击检测」中复核命中。
+
+默认业务入口是 `127.0.0.1:8080`，管理端口只允许回环地址。端口冲突时可分别指定 `--listen` 和 `--admin`。部署到远端主机时，可从自己的电脑执行 `ssh -N -L 19080:127.0.0.1:9080 user@server`，然后访问 [http://127.0.0.1:19080](http://127.0.0.1:19080)。只对外转发业务端口。
+
+前端资源、字体和 DB-IP Lite 离线地理库会随程序一起打包。运行机器无需安装 Node.js。数据目录包含账号、策略和可能含敏感信息的请求报文，请限制目录权限，升级时保留原目录并在停机后完整备份。AI 巡检和助手需在系统设置中配置模型后使用。
+
+### 单独构建前端
+
+[前端入口](firebreak-frontend/src/community/main.tsx) 使用 React、TypeScript 和 Vite。只修改页面时，可在仓库根目录执行 `make frontend`，等价于在 `firebreak-frontend/` 中执行 `npm ci` 和 `npm run build`。完整构建也可以跳过 Make，依次运行下列命令。
+
+~~~sh
+cd firebreak-frontend
+npm ci
+npm run build
+cd ..
+CGO_ENABLED=1 GOWORK=off go build -mod=readonly -trimpath -tags minirehs_regions -o bin/firebreak-community ./cmd/firebreak-community
+~~~
+
+`static/assets/` 是生成目录。[本机 HTTP 入口](firebreak-frontend/web.go) 在编译时嵌入资源，运行时填入带版本的脚本、样式地址和每次请求的安全随机值。更新页面后需要重新构建并重启程序。登录和站点设置依赖同源的 `/local/` 接口，单独托管静态文件无法提供完整控制台。
+
+## 仅使用命令行
+
+不需要 Web 控制台时，在仓库根目录执行 `make edge` 或以下 Go 构建命令。这一路径无需 Node.js。以下示例使用独立的数据目录和令牌管理接口。请先停止使用相同端口的实例。
 
 ~~~sh
 CGO_ENABLED=1 go build -trimpath -tags minirehs_regions -o bin/firebreak ./cmd/firebreak
@@ -30,7 +63,7 @@ curl -H 'Host: demo.test' http://127.0.0.1:8080/
 ./bin/firebreak --data .data/decoy --site docs.test --mode honeypot
 ~~~
 
-### 本机配置
+### 命令行版的本机配置
 
 - `--site`、`--mode`、`--origin`、`--enforce` 只初始化新数据目录。以后按已保存的策略重启。更换站点将原子替换当前配置。
 - 仅在受信任的本机反向代理后使用 `--local-proxy`。该选项要求业务端绑定回环 IP，代理必须覆盖写入 `proxy_set_header X-Real-IP $remote_addr`。没有唯一有效地址的请求将被拒绝。默认使用 TCP 对端地址。
