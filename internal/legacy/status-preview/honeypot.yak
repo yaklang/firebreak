@@ -1,0 +1,16 @@
+honeypotEntry = func(token, ctx) {
+    return "local status preview: " + ctx.TokenURL() + "/login"
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    method = req["method"]
+    path = req["path"]
+    if (method == "GET" || method == "POST") && (path == "/" || path == "/login") {
+        report({"kind": "custom", "fields": {"fixture": "status-preview"}})
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.WriteHeader(200)
+        w.Write(ctx.Asset("status.txt"))
+        return
+    }
+    w.WriteHeader(404)
+}

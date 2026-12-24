@@ -1,0 +1,42 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "status-preview",
+  "name": "状态页示例",
+  "version": "0.1.0",
+  "description": "用于本地开发和演练的合成状态页",
+  "vulnerability": { "type": "other", "severity": "low" },
+  "entry": {
+    "mode": "html-comment",
+    "pathScope": "/",
+    "excludePaths": ["/health"]
+  },
+  "router": {
+    "basePath": "/.well-known/fb-status-preview",
+    "methods": ["GET", "POST"],
+    "trigger": { "sources": ["path"], "denyBody": true }
+  },
+  "capture": { "storeCredentials": "redacted" },
+  "assets": ["assets/status.txt"],
+  "tests": [
+    {
+      "name": "synthetic-report",
+      "request": { "method": "POST", "path": "/login" },
+      "expect": { "status": 200, "reports": 1, "reportKind": "custom" }
+    },
+    {
+      "name": "synthetic-status",
+      "request": { "method": "GET", "path": "/login" },
+      "expect": {
+        "status": 200,
+        "bodyContains": "FireBreak demo status",
+        "reports": 1,
+        "reportKind": "custom"
+      }
+    },
+    {
+      "name": "unknown-path",
+      "request": { "method": "GET", "path": "/missing" },
+      "expect": { "status": 404 }
+    }
+  ]
+}

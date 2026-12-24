@@ -1,0 +1,308 @@
+.sv-lab,
+.sv-node,
+.sv-main,
+.sv-live {
+  font-size: var(--fb-caption);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  color: var(--text-secondary);
+  & :is(strong, b) {
+    color: var(--foreground);
+    font-weight: 610;
+  }
+  & strong {
+    font-size: var(--fb-body);
+  }
+  & small {
+    font-size: var(--fb-caption);
+    color: var(--muted-foreground);
+  }
+  & p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & [role="alert"],
+  & [data-warn="true"] {
+    color: var(--warning);
+  }
+}
+.sv-node,
+.sv-row,
+.sv-end,
+.sv-deploy,
+.sv-deploy span,
+.sv-node button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--fb-gap);
+}
+.sv-row,
+.sv-deploy,
+.sv-node,
+.sv-end {
+  flex-wrap: wrap;
+}
+.sv-row > svg,
+.sv-node button {
+  color: var(--primary);
+}
+.sv-end {
+  margin-left: auto;
+}
+.sv-row select {
+  max-width: min(290px, 40cqi);
+  text-overflow: ellipsis;
+}
+.sv-node,
+.sv-tools {
+  border-block: 1px solid var(--ad-rule);
+  padding: var(--fb-gap) var(--ad-pad);
+}
+.sv-tools {
+  border-top: 0;
+}
+.sv-node {
+  column-gap: var(--ad-pad);
+  margin-top: -1px;
+}
+.sv-node button,
+.sv-node span {
+  white-space: nowrap;
+}
+.sv-node button:hover {
+  text-decoration: underline;
+}
+.sv-node span b {
+  margin-left: 5px;
+}
+.sv-node small {
+  margin-left: auto;
+  cursor: help;
+}
+.sv-lab {
+  container: svlab / inline-size;
+}
+.sv-layout {
+  display: grid;
+  grid-template-columns: clamp(250px, 25%, 326px) minmax(0, 1fr);
+  align-items: start;
+}
+.sv-list {
+  overflow: auto;
+  max-height: clamp(400px, calc(100dvh - 306px), 860px);
+  border-right: 1px solid var(--border);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  & button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 4px var(--fb-gap);
+    width: 100%;
+    text-align: left;
+    border-bottom: 1px solid var(--ad-rule);
+    padding: calc(var(--fb-gap) + 2px) var(--ad-pad);
+    align-items: center;
+    & svg {
+      display: inline-block;
+      color: var(--primary);
+      margin-right: 4px;
+    }
+    & :is(strong, span) {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & small {
+      text-align: right;
+    }
+  }
+  & button:hover {
+    background: var(--muted);
+  }
+  & button[aria-pressed="true"] {
+    background: var(--ad-wash);
+    box-shadow: inset 3px 0 var(--primary);
+    & strong {
+      color: var(--primary);
+    }
+  }
+  & button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
+.sv-main,
+.sv-head,
+.sv-live,
+.sv-train,
+.sv-candidate,
+.sv-finger,
+.sv-pair > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fb-gap);
+  min-width: 0;
+}
+.sv-main {
+  padding: var(--ad-pad);
+  gap: var(--ad-pad);
+  align-content: start;
+  & > .sv-head,
+  & > .sv-train {
+    padding-bottom: var(--ad-pad);
+    border-bottom: 1px solid var(--ad-rule);
+  }
+}
+.sv-head {
+  gap: 5px;
+  & code {
+    font: 500 var(--fb-caption) / 1.5 var(--font-mono);
+    color: var(--foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .sv-row {
+    overflow-wrap: anywhere;
+    column-gap: 12px;
+  }
+  & .sv-row > strong {
+    font-size: calc(var(--fb-body) + 2px);
+  }
+}
+.sv-hint,
+.sv-candidate {
+  padding: var(--fb-gap) var(--ad-pad);
+  background: var(--ad-wash);
+  border-radius: var(--fb-radius);
+  overflow-wrap: anywhere;
+}
+.sv-deploy {
+  column-gap: calc(var(--ad-pad) * 1.3);
+}
+.sv-queue summary {
+  cursor: pointer;
+  color: var(--primary);
+  width: max-content;
+}
+.sv-queue[open] {
+  max-height: 165px;
+  overflow: auto;
+}
+.sv-queue .sv-row {
+  border-bottom: 1px solid var(--ad-rule);
+  overflow-wrap: anywhere;
+}
+/* The lab and comparison panes already supply the inset. In a record
+   drawer the trace owns its surface, just like the adjacent verdict. */
+.ad-body > .sv-live {
+  padding: var(--fb-stack);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+}
+.sv-live {
+  & .svc-trace {
+    margin-inline: 0;
+  }
+  & .svc-cover {
+    padding: 0;
+    border: 0;
+  }
+  & .svc-cover-head {
+    gap: var(--fb-gap);
+    justify-content: start;
+    min-height: auto;
+    margin-bottom: var(--fb-label);
+  }
+  & .svc-stats {
+    max-width: 420px;
+  }
+  & .svc-stats span {
+    flex: auto;
+  }
+  & .svc-outcome strong {
+    overflow-wrap: anywhere;
+  }
+}
+@container replay (max-width: 420px) {
+  .sv-live > .sv-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--fb-label);
+  }
+  .sv-live > .sv-row > small {
+    grid-column: 2 / -1;
+  }
+  .sv-live > .sv-row > .sv-end {
+    grid-area: 1 / 3;
+  }
+  .sv-live > .sv-row > .sv-end [data-slot="button"] {
+    padding-inline: var(--fb-label);
+  }
+}
+.sv-evidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ad-pad);
+  align-items: center;
+}
+@container replay (min-width:805px) {
+  .sv-evidence:has(.sv-finger) {
+    grid-template-columns: minmax(240px, 0.46fr) minmax(0, 1fr);
+  }
+}
+.sv-test {
+  container: svtest / inline-size;
+}
+.sv-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ad-pad);
+}
+.sv-pair textarea {
+  padding: var(--ad-pad);
+  width: 100%;
+  min-height: 124px;
+  resize: vertical;
+  line-height: 1.6;
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+  font-family: var(--font-mono);
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+}
+.sv-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--fb-gap) var(--ad-pad);
+  background: var(--ad-wash);
+  border-radius: var(--fb-radius);
+}
+.sv-scores b {
+  display: block;
+  font-size: var(--fb-body);
+}
+@container svtest (max-width:670px) {
+  .sv-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container svlab (max-width:730px) {
+  .sv-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sv-list {
+    max-height: 160px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sv-row select {
+    max-width: min(68cqi, 255px);
+  }
+}

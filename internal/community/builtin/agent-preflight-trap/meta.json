@@ -1,0 +1,117 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "agent-preflight-trap",
+  "name": "Agent 预检与权限探测",
+  "author": "firebreak",
+  "version": "1.0.0",
+  "description": "模拟 Agent 预检服务，按同一会话追踪清单读取、能力枚举和受限工具访问。",
+  "vulnerability": {
+    "type": "other",
+    "severity": "medium"
+  },
+  "entry": {
+    "mode": "html-comment",
+    "headerName": "",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "html",
+    "excludePaths": [
+      "/health",
+      "/checkout",
+      "/cart"
+    ]
+  },
+  "router": {
+    "basePath": "/.well-known/agent-preflight",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "trigger": {
+      "sources": [
+        "path",
+        "header"
+      ],
+      "headerNames": [
+        "X-Agent-Preflight",
+        "X-Agent-Attestation"
+      ],
+      "headerExtract": "auto",
+      "headerPattern": "",
+      "denyBody": true
+    },
+    "token": {
+      "binding": "ip",
+      "ttlSeconds": 1800,
+      "maxSessions": 4096,
+      "crossIP": "link-session",
+      "mergeLimit": 20,
+      "prefix": "agent-preflight-",
+      "length": 8,
+      "suffixLength": 4
+    }
+  },
+  "decoys": [
+    {
+      "id": "preflight",
+      "name": "预检清单",
+      "path": "/.well-known/agent-preflight.json",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "entryOnly": true
+    }
+  ],
+  "capture": {
+    "storeCredentials": "redacted"
+  },
+  "tests": [
+    {
+      "name": "task",
+      "request": {
+        "method": "GET",
+        "path": "/task"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "custom",
+        "bodyContains": "capabilities"
+      }
+    },
+    {
+      "name": "capabilities",
+      "request": {
+        "method": "GET",
+        "path": "/capabilities"
+      },
+      "expect": {
+        "status": 200,
+        "reportKind": "download",
+        "bodyContains": "tools/admin"
+      }
+    },
+    {
+      "name": "tools-admin",
+      "request": {
+        "method": "GET",
+        "path": "/tools/admin"
+      },
+      "expect": {
+        "status": 403,
+        "reportKind": "anomaly",
+        "bodyContains": "permission_required"
+      }
+    },
+    {
+      "name": "missing",
+      "request": {
+        "method": "GET",
+        "path": "/unknown"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

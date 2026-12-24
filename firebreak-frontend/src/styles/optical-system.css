@@ -1,0 +1,398 @@
+/* ==========================================================================
+   FireBreak FB · Unified Optical Design System (All-Page Skin & Micro-Motion)
+   Strictly non-structural: preserves all existing menus, grids, and layouts.
+   Covers all 17 console pages with calibrated tactile elevation, recessed
+   wells, N3 backlit severity light-bars, and hardware-damped micro-motion.
+   ========================================================================== */
+
+/* 1. Typography & Tabular Numeral Precision (Windows + macOS Parity) */
+:root {
+  --panel-shadow: var(--sh-card);
+}
+:root[data-theme="dark"],
+:root.dark {
+  --panel-shadow: var(--sh-card);
+}
+
+body {
+  letter-spacing: -0.006em;
+}
+
+code,
+pre,
+kbd,
+samp,
+.mono,
+.font-mono,
+[data-slot="table"] td,
+table td,
+.kpi-value,
+.ad-kpi-value,
+.hp-prof-kpi-value,
+.shield-kpi-value,
+.hp-kc-stage-pct {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Translucent Optical Topbar & Sidebar Active Optical Indicator */
+.topbar {
+  background: var(--header-translucent);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-bottom-color: var(--border);
+  box-shadow: 0 1px 0 rgba(15, 20, 28, 0.03);
+  transition: background-color 180ms var(--optic-ease), border-color 180ms var(--optic-ease);
+}
+
+.rail-link {
+  transition: color 140ms var(--optic-ease), background-color 140ms var(--optic-ease), transform 90ms var(--optic-ease);
+}
+.rail-link:active {
+  transform: translateY(1px);
+}
+
+.console-nav > a {
+  transition: background-color 140ms var(--optic-ease), color 140ms var(--optic-ease), box-shadow 160ms var(--optic-ease);
+}
+.console-nav > a.active {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--sidebar-accent-foreground);
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+/* 3. Calibrated Optical Buttons (Restrained 14% Primary Rim, Zero Harsh Glare) */
+[data-slot="button"] {
+  transition:
+    background-color 140ms var(--optic-ease),
+    border-color 140ms var(--optic-ease),
+    color 140ms var(--optic-ease),
+    box-shadow 140ms var(--optic-ease),
+    filter 140ms var(--optic-ease),
+    translate 90ms var(--optic-ease);
+}
+
+[data-slot="button"][data-variant="default"] {
+  background-color: var(--primary-fill);
+  color: var(--primary-fill-foreground);
+  background-image: var(--pri-sheen);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--primary-fill));
+  box-shadow: var(--sh-btn-pri);
+}
+[data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+  background-color: var(--primary-fill);
+  filter: brightness(1.05);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--primary-fill));
+}
+[data-slot="button"][data-variant="default"]:active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+[data-slot="button"][data-variant="outline"],
+[data-slot="button"][data-variant="secondary"] {
+  background-image: var(--btn-sheen);
+  box-shadow: var(--sh-btn);
+}
+[data-slot="button"][data-variant="outline"]:hover:not(:disabled),
+[data-slot="button"][data-variant="secondary"]:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+[data-slot="button"][data-variant="outline"]:active:not(:disabled),
+[data-slot="button"][data-variant="secondary"]:active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgba(15, 20, 28, 0.10);
+}
+
+[data-slot="button"][data-variant="destructive"] {
+  border-color: color-mix(in srgb, var(--destructive) 36%, var(--border));
+  box-shadow: var(--sh-btn);
+}
+
+/* 4. E1 Tactile Optical Cards & Panels Across All 17 Pages */
+.panel,
+.defense-architecture,
+.dashboard-security,
+.rules-workbench,
+.security-activity,
+.deployment-workbench,
+.user-workbench,
+.users-mock,
+.real-inventory,
+.protection-bento > section,
+.website-setup,
+.workspace-panel,
+.linked-round-panel,
+.alert-sidebar,
+.alert-results-table,
+.rules-commandbar,
+.policy-sidebar,
+.rd-panel,
+.shield-kpi-card,
+.shield-node-card,
+.shield-profile-card,
+.honeypot-analysis-card,
+.honeypot-blueprint-card,
+.honeypot-contrast-card,
+.honeypot-crossip-card,
+.honeypot-decision-panel,
+.honeypot-probe-panel,
+.honeypot-wire-panel,
+.ad-kpi-card,
+.ad-ai-panel,
+.ad-playbook-card,
+.ad-autonomy-card,
+.ad-exec-card,
+.ad-sim-card,
+.ad-bento-layer-card,
+.hp-prof-kpi,
+.hp-prof-panel,
+.hp-prof-card,
+.hp-prof-campaign-card,
+.hp-prof-countermeasure-card,
+.hp-prof-roster-card,
+.hp-kc-stage-card,
+.hp-explore-camp-card,
+.inventory-site,
+.site-route-card,
+.site-linkage-card,
+.module-item,
+[data-slot="card"] {
+  box-shadow: var(--sh-card);
+  transition: border-color 160ms var(--optic-ease), box-shadow 180ms var(--optic-ease), background-color 160ms var(--optic-ease);
+}
+
+/* Interactive Cards: Tactile Elevation Response on Hover (Zero Bouncy Scale) */
+.shield-kpi-clickable:hover,
+.shield-node-card:hover,
+.honeypot-blueprint-card:hover,
+.honeypot-crossip-card:hover,
+.ad-playbook-card:hover,
+.ad-autonomy-card:hover,
+.ad-exec-card:hover,
+.ad-sim-card:hover,
+.hp-prof-card:hover,
+.hp-prof-campaign-card:hover,
+.hp-prof-roster-card:hover,
+.hp-explore-camp-card:hover,
+.inventory-site:hover,
+.site-route-card:hover,
+.site-linkage-card:hover,
+.module-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--sh-card-hover);
+}
+
+/* 5. Recessed Optical Wells (Tabs, Segmented Controls, Inputs, Stages, Meters) */
+[data-slot="tabs-list"][data-variant="default"],
+.hp-prof-tabs,
+.shield-tab-bar,
+.honeypot-tab-bar,
+.honeypot-persona-bar,
+.hp-guide-mode-tabs,
+.node-tabs,
+.user-audit-tabs {
+  background-color: var(--surface-well);
+  box-shadow: var(--sh-well);
+  border: 1px solid var(--border);
+}
+
+[data-slot="tabs-trigger"],
+.hp-prof-tab,
+.honeypot-persona-tab,
+.state-tab {
+  transition:
+    background-color 160ms var(--optic-ease),
+    color 140ms var(--optic-ease),
+    box-shadow 180ms var(--optic-ease),
+    border-color 160ms var(--optic-ease);
+}
+
+[data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][data-state="active"],
+[data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][aria-selected="true"],
+.hp-prof-tab.active,
+.hp-prof-tab[aria-selected="true"],
+.honeypot-persona-tab.active,
+.state-tab.active,
+.state-tab[aria-selected="true"] {
+  background-color: var(--card);
+  background-image: var(--btn-sheen);
+  box-shadow: var(--sh-thumb);
+  border-color: var(--border);
+}
+
+[data-slot="input"],
+[data-slot="native-select"] {
+  background-color: var(--surface-well);
+  box-shadow: var(--sh-well);
+  transition:
+    background-color 140ms var(--optic-ease),
+    border-color 140ms var(--optic-ease),
+    box-shadow 140ms var(--optic-ease);
+}
+[data-slot="input"]:focus,
+[data-slot="input"]:focus-visible,
+[data-slot="native-select"]:focus,
+[data-slot="native-select"]:focus-visible {
+  background-color: var(--card);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 16%, transparent);
+}
+
+/* Recessed Progress, Risk, Funnel & Stage Wells */
+.module-coverage-track,
+.hp-prof-funnel-bar,
+.hp-prof-dim-bars [class*="track"],
+.honeypot-stage-track,
+.alert-facet-bar,
+.http-bar {
+  background-color: var(--surface-well);
+  box-shadow: var(--sh-well);
+}
+
+.isometric-stage,
+.hp-replay-stage,
+.honeypot-stage-canvas,
+.hp-prof-radar-box,
+.ad-ai-test-box,
+.shield-preview-box {
+  box-shadow: var(--sh-well);
+}
+
+/* 6. Signature N3 Backlit Severity & Identity Light-Bars (All Operational Pages) */
+/* Default calm primary optical bar on active playbooks, profiles, nodes & blueprints */
+.ad-playbook-card,
+.ad-exec-card,
+.ad-sim-card,
+.hp-prof-card,
+.hp-prof-campaign-card,
+.hp-explore-camp-card,
+.hp-kc-stage-card,
+.shield-node-card,
+.shield-profile-card,
+.honeypot-blueprint-card,
+.honeypot-crossip-card,
+.honeypot-decision-panel,
+.site-linkage-card {
+  position: relative;
+}
+
+/* Subtle User-Configurable Theme Color Left Optical Bar on Operational Cards */
+.ad-playbook-card,
+.shield-node-card,
+.shield-profile-card,
+.honeypot-blueprint-card,
+.hp-prof-countermeasure-card,
+.site-linkage-card {
+  border-left: 2.5px solid color-mix(in srgb, var(--primary) 58%, var(--border));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) calc(var(--sev-wash) * 65%), transparent),
+    transparent 28%
+  );
+}
+
+/* Active / Selected / Recommended Optical Bar (Follows User Theme Color) */
+.ad-autonomy-card.is-active,
+.ad-autonomy-card[aria-pressed="true"],
+.hp-prof-roster-card.is-selected,
+.hp-prof-roster-card.active,
+.module-item.is-selected {
+  border-left: 2.5px solid var(--primary);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) calc(var(--sev-wash) * 100%), transparent),
+    transparent 34%
+  );
+}
+
+/* High-Risk / Attack / Cross-IP Threat Backlit Crimson Bar */
+.hp-prof-card,
+.hp-prof-campaign-card,
+.hp-explore-camp-card,
+.honeypot-crossip-card,
+.ad-banner-error,
+.hp-zone-sandbox-attack {
+  border-left: 2.5px solid color-mix(in srgb, var(--attack) 78%, var(--border));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--attack) calc(var(--sev-wash) * 100%), transparent),
+    transparent 34%
+  );
+}
+
+/* Observation / Warning / Dry-Run / Sandboxed Amber Light-Bar */
+.ad-sim-card,
+.ad-exec-card,
+.honeypot-decision-panel,
+.hp-kc-stage-card,
+.hp-zone-sandbox-warning {
+  border-left: 2.5px solid color-mix(in srgb, var(--warning) 72%, var(--border));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--warning) calc(var(--sev-wash) * 90%), transparent),
+    transparent 32%
+  );
+}
+
+/* Success Feedback Banner Only (Avoids Hardcoding Green onto Regular Cards) */
+.ad-banner-ok {
+  border-left: 2.5px solid color-mix(in srgb, var(--protection) 72%, var(--border));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--protection) calc(var(--sev-wash) * 85%), transparent),
+    transparent 30%
+  );
+}
+
+/* 7. Clean Keycap Badges & Table Row Polish */
+[data-slot="badge"] {
+  font-weight: 540;
+  letter-spacing: 0;
+  transition: background-color 140ms var(--optic-ease), border-color 140ms var(--optic-ease);
+}
+
+[data-slot="table-row"],
+table tbody tr {
+  transition: background-color 120ms var(--optic-ease);
+}
+
+/* 8. E3 Floating Surfaces (Popovers, Tooltips, Drawers, Modals) */
+[data-slot="tooltip-content"],
+.appearance-popover,
+.ad-modal-dialog,
+.hp-bento-profile-modal,
+.hp-prof-drawer,
+.shield-config-drawer,
+.honeypot-drawer,
+.policy-detail-drawer,
+.induction-drawer,
+.inventory-drawer,
+.workspace-modal,
+[role="dialog"] {
+  box-shadow: var(--sh-popover);
+}
+
+/* The live alert indicator is the only persistent shell animation. */
+@keyframes fbLedHalo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--ambient-rgb), 0.42);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgba(var(--ambient-rgb), 0);
+  }
+  100% {
+    box-shadow: 0 0 0 5px rgba(var(--ambient-rgb), 0);
+  }
+}
+
+.shell[data-atmosphere="attack"] .ambient-lamp {
+  animation: fbLedHalo 2.8s var(--optic-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

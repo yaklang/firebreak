@@ -1,0 +1,2 @@
+FireBreak demo status
+This is a synthetic response from the local development fixture.

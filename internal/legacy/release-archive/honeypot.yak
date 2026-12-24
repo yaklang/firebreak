@@ -1,0 +1,27 @@
+honeypotEntry = func(token, ctx) {
+    return ctx.TokenURL() + "/releases"
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    path = req["path"]
+    if ctx.Source() == "decoy" {
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.Write("Preview build: " + ctx.TokenURL() + "/releases")
+        return
+    }
+    if path == "/" || path == "/login" || path == "/releases" {
+        report({"kind":"custom","fields":{"stage":"release"}})
+        ctx.SetSession("stage", "index")
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        w.Write(str.ReplaceAll(ctx.Asset("index.html"), "{{BASE}}", ctx.TokenURL()))
+        return
+    }
+    if path == "/manifest.js" {
+        if ctx.Session("stage") == "index" {
+            report({"kind":"beacon","fields":{"stage":"manifest"}})
+        }
+        w.WriteAsset("manifest.js", "text/plain; charset=utf-8")
+        return
+    }
+    w.WriteHeader(404)
+}

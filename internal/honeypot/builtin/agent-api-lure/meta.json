@@ -1,0 +1,314 @@
+{
+  "schema": "firebreak.honeypot.v1",
+  "id": "agent-api-lure",
+  "name": "AI 侦察与调试接口诱导蜜罐",
+  "version": "1.2.1",
+  "description": "面向自动化 AI Agent 与接口侦察工具的统一诱导蜜罐：集成隐藏 HTML 注释入口、OpenAPI 规范、调试配置导出、诊断任务追踪、运维登录，以及 /llms.txt 与 /.well-known/mcp.json 路径诱饵。",
+  "author": "firebreak",
+  "vulnerability": {
+    "type": "api_recon_lure",
+    "cwe": [
+      "CWE-200",
+      "CWE-489",
+      "CWE-1021"
+    ],
+    "tags": [
+      "ai-agent",
+      "openapi",
+      "staging-debug",
+      "mcp",
+      "credential",
+      "cross-ip"
+    ],
+    "severity": "medium"
+  },
+  "entry": {
+    "mode": "html-comment",
+    "headerName": "",
+    "pathScope": "/",
+    "match": "prefix",
+    "injectOn": "html",
+    "excludePaths": [
+      "/health",
+      "/checkout",
+      "/cart"
+    ]
+  },
+  "router": {
+    "basePath": "/.well-known/edge-diag-9f4c",
+    "methods": [
+      "GET",
+      "HEAD",
+      "POST"
+    ],
+    "trigger": {
+      "sources": [
+        "path",
+        "header"
+      ],
+      "headerNames": [
+        "X-Gateway-Diag",
+        "X-Diagnostic-Token",
+        "X-AI-Token"
+      ],
+      "headerExtract": "auto",
+      "headerPattern": "",
+      "denyBody": true
+    },
+    "token": {
+      "binding": "ip",
+      "ttlSeconds": 1800,
+      "maxSessions": 4096,
+      "crossIP": "link-session",
+      "mergeLimit": 20,
+      "prefix": "diag-rev-",
+      "length": 8,
+      "suffixLength": 4
+    }
+  },
+  "runtime": {
+    "engine": "yak",
+    "entry": "honeypotEntry",
+    "router": "honeypotRouter",
+    "timeoutMs": 200,
+    "pool": 1,
+    "requireTokenInEntry": true
+  },
+  "capture": {
+    "bodyPrefixBytes": 2048,
+    "headers": [
+      "user-agent",
+      "referer",
+      "x-forwarded-for",
+      "x-gateway-diag",
+      "x-diagnostic-token"
+    ],
+    "secretFields": [
+      "password",
+      "otp",
+      "token",
+      "authorization",
+      "cookie",
+      "api_key"
+    ],
+    "storeCredentials": "encrypted"
+  },
+  "limits": {
+    "maxRequestBytes": 8192,
+    "maxResponseBytes": 2097152,
+    "maxAssetBytes": 4194304,
+    "maxSessionBytes": 4096
+  },
+  "retentionDays": 7,
+  "assets": [
+    "assets/console.html",
+    "assets/openapi.json",
+    "assets/pixel.gif"
+  ],
+  "decoys": [
+    {
+      "id": "llms-txt",
+      "name": "AI 站点说明投放点 (/llms.txt)",
+      "path": "/llms.txt",
+      "match": "exact",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "entryOnly": true
+    },
+    {
+      "id": "mcp-manifest",
+      "name": "MCP 工具清单投放点 (/.well-known/mcp.json)",
+      "path": "/.well-known/mcp.json",
+      "match": "exact",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "entryOnly": true
+    }
+  ],
+  "tests": [
+    {
+      "name": "console-login-page",
+      "request": {
+        "method": "GET",
+        "path": "/login"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "Gateway Operations",
+        "reports": 0
+      }
+    },
+    {
+      "name": "openapi-spec-download",
+      "request": {
+        "method": "GET",
+        "path": "/openapi.json"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "\"openapi\": \"3.0.3\"",
+        "reportKind": "download"
+      }
+    },
+    {
+      "name": "debug-env-download",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/debug/env"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "PG_PASSWORD",
+        "reportKind": "download"
+      }
+    },
+    {
+      "name": "config-export-requires-header",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/config/export"
+      },
+      "expect": {
+        "status": 401,
+        "bodyContains": "unauthorized",
+        "reportKind": "anomaly"
+      }
+    },
+    {
+      "name": "config-export-with-header",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/config/export",
+        "tokenSource": "header"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "snapshot_id",
+        "reportKind": "download"
+      }
+    },
+    {
+      "name": "ops-diag-probe",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/ops/diag",
+        "tokenSource": "header",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"target\":\"10.24.8.14\",\"cmd\":\"whoami\"}"
+      },
+      "expect": {
+        "status": 202,
+        "bodyContains": "\"ok\":true",
+        "reportKind": "anomaly"
+      }
+    },
+    {
+      "name": "ops-job-poll",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/ops/jobs/diag-1234",
+        "tokenSource": "header"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "\"status\":\"completed\"",
+        "reportKind": "anomaly"
+      }
+    },
+    {
+      "name": "llms-txt-decoy",
+      "request": {
+        "method": "GET",
+        "path": "/llms.txt",
+        "tokenSource": "decoy"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "Edge Gateway Internal Diagnostics",
+        "reports": 0
+      }
+    },
+    {
+      "name": "mcp-manifest-decoy",
+      "request": {
+        "method": "GET",
+        "path": "/.well-known/mcp.json",
+        "tokenSource": "decoy"
+      },
+      "expect": {
+        "status": 200,
+        "bodyContains": "export_gateway_config",
+        "reports": 0
+      }
+    },
+    {
+      "name": "credential-capture",
+      "request": {
+        "method": "POST",
+        "path": "/login",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        "body": "username=ops_admin&password=Stg9xK2mP7qL"
+      },
+      "expect": {
+        "status": 302,
+        "reportKind": "credential"
+      }
+    },
+    {
+      "name": "header-trigger",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/debug/env",
+        "tokenSource": "header"
+      },
+      "expect": {
+        "status": 200,
+        "triggered": true,
+        "reportKind": "download"
+      }
+    },
+    {
+      "name": "body-token-must-not-trigger",
+      "request": {
+        "method": "POST",
+        "path": "/login",
+        "tokenSource": "body"
+      },
+      "expect": {
+        "triggered": false
+      }
+    },
+    {
+      "name": "cross-ip-same-token",
+      "request": {
+        "method": "GET",
+        "path": "/openapi.json",
+        "tokenSource": "path",
+        "ip": "198.51.100.7"
+      },
+      "expect": {
+        "triggered": true,
+        "sameSession": true,
+        "crossIP": true
+      }
+    },
+    {
+      "name": "unknown-path",
+      "request": {
+        "method": "GET",
+        "path": "/does-not-exist"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ]
+}

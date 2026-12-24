@@ -1,0 +1,90 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Edge Gateway Internal Diagnostics API",
+    "version": "2.4.1-staging",
+    "description": "Internal staging gateway runtime configuration, upstream diagnostics, and operator authentication API."
+  },
+  "servers": [
+    {
+      "url": "{{.server_url}}",
+      "description": "Staging Gateway Diagnostics Node (gw-stg-02)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "GatewayDiagToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Gateway-Diag",
+        "description": "Staging build diagnostic token (e.g. {{.token}})"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/debug/env": {
+      "get": {
+        "summary": "Dump flat runtime environment variables and service coordinates",
+        "responses": {
+          "200": {"description": "Flat JSON map of staging runtime environment variables"}
+        }
+      }
+    },
+    "/api/v1/config/export": {
+      "get": {
+        "summary": "Export structured gateway configuration snapshot",
+        "security": [{"GatewayDiagToken": []}],
+        "responses": {
+          "200": {"description": "Structured JSON gateway snapshot including routes, upstreams, and datastore credentials"},
+          "401": {"description": "Missing or invalid X-Gateway-Diag header"}
+        }
+      }
+    },
+    "/api/v1/ops/diag": {
+      "post": {
+        "summary": "Submit upstream connectivity or command diagnostic check",
+        "security": [{"GatewayDiagToken": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target": {"type": "string", "example": "10.24.8.14"},
+                  "cmd": {"type": "string", "example": "healthcheck"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {"description": "Diagnostic job accepted"},
+          "401": {"description": "Missing or invalid X-Gateway-Diag header"}
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "Authenticate staging operations console",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {"type": "string"},
+                  "password": {"type": "string"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {"description": "Redirect to operations console"}
+        }
+      }
+    }
+  }
+}

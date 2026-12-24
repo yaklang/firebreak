@@ -1,0 +1,328 @@
+@import "tailwindcss" source("../");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/noto-sans-sc";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  /* FB · Unified Optical Palette (Light) */
+  --background: #f3f4f8;
+  --foreground: #0f141c;
+  --card: #ffffff;
+  --card-foreground: #0f141c;
+  --popover: #ffffff;
+  --popover-foreground: #0f141c;
+  --primary: #494fa8;
+  --primary-foreground: #ffffff;
+  --primary-fill: var(--primary);
+  --primary-fill-foreground: var(--primary-foreground);
+  --brand-main: var(--primary);
+  --brand-accent: #d1242f;
+  --secondary: #eef1f5;
+  --secondary-foreground: #3b4454;
+  --muted: #eef1f5;
+  --muted-foreground: #5c6678;
+  --accent: #efeff7;
+  --accent-foreground: var(--primary);
+  --destructive: #d1242f;
+  --border: #e2e6ed;
+  --border-strong: #c6cedb;
+  --input: #cbd3df;
+  --ring: var(--primary);
+  --radius: 0.5625rem;
+  --sidebar: #f4f5f8;
+  --sidebar-foreground: #3b4454;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efeff7;
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: #dfe4ec;
+  --sidebar-ring: var(--ring);
+  --surface-raised: #ffffff;
+  --surface-hover: #eef2f6;
+  --surface-selected: var(--sidebar-accent);
+  --surface-well: #eaecef;
+  --header-translucent: color-mix(in srgb, var(--card) 88%, transparent);
+  --rail: #1c1e31;
+  --text-secondary: #465161;
+  --text-tertiary: #687385;
+  --protection: #15803d;
+  --protection-rgb: 21 128 61;
+  --protection-bg: #e6f4ea;
+  --observation: #6a7225;
+  --observation-rgb: 106 114 37;
+  --observation-bg: #eef0db;
+  --attack: #d1242f;
+  --attack-rgb: 209 36 47;
+  --attack-bg: #fdecec;
+  --warning: #b45309;
+  --warning-rgb: 180 83 9;
+  --warning-bg: #fef3e2;
+  --offline: #687385;
+  --offline-rgb: 104 115 133;
+  --evidence: #5c6d80;
+  --proxy: #27735a;
+  --diagram-bg: #f8fafc;
+  --diagram-grid: #e4e8ee;
+  --diagram-zone-protected: #e9f2ee;
+  --diagram-zone-firebreak: #f3f0e7;
+  --diagram-zone-access: #f4eee9;
+  --diagram-zone-danger: #f9eaec;
+  --iso-top: #e5eee0;
+  --iso-left: #ccdcca;
+  --iso-right: #d7e4d5;
+  --iso-line: #749780;
+  --ambient: var(--offline);
+  --ambient-rgb: var(--offline-rgb);
+
+  /* FB · Unified Calibrated Optical Physics Tokens */
+  --optic-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sh-card: inset 0 1px 0 rgb(255 255 255 / 75%), 0 1px 2px rgb(15 20 28 / 3%);
+  --sh-card-hover: inset 0 1px 0 rgb(255 255 255 / 75%), 0 1px 3px rgb(15 20 28 / 6%);
+  --sh-btn: inset 0 1px 0 rgb(255 255 255 / 55%), 0 1px 2px rgb(15 20 28 / 4.5%);
+  --sh-btn-pri: inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(15 20 28 / 10%);
+  --sh-thumb: inset 0 1px 0 rgb(255 255 255 / 78%), 0 1px 3px rgb(15 20 28 / 9%);
+  --sh-well: inset 0 1px 2.5px rgb(15 20 28 / 7%), 0 1px 0 rgb(255 255 255 / 70%);
+  --sh-popover: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 32px rgba(15, 20, 28, 0.12), 0 3px 8px rgba(15, 20, 28, 0.06);
+  --btn-sheen: linear-gradient(180deg, rgb(255 255 255 / 16%), transparent);
+  --pri-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.04) 100%);
+  --sev-wash: 0.07;
+
+  font-family: "Geist Variable", "PingFang SC", "Noto Sans SC Variable", system-ui, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04";
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --brand-wordmark: #0f141c;
+  --brand-surface: #f3f4f8;
+}
+:root.dark,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* FB · Unified Optical Palette (Dark) */
+  --background: #0e1118;
+  --foreground: #eef2f7;
+  --card: #151a23;
+  --card-foreground: #eef2f7;
+  --popover: #1b212d;
+  --popover-foreground: #eef2f7;
+  --primary: #afb7ff;
+  --primary-foreground: #13172b;
+  --primary-fill: var(--primary);
+  --primary-fill-foreground: var(--primary-foreground);
+  --brand-main: var(--primary);
+  --brand-accent: #f43f5e;
+  --secondary: #1e2532;
+  --secondary-foreground: #c7d1e0;
+  --muted: #191f2a;
+  --muted-foreground: #96a2b5;
+  --accent: #2a2f44;
+  --accent-foreground: var(--primary);
+  --destructive: #f43f5e;
+  --border: #232b39;
+  --border-strong: #354154;
+  --input: #354154;
+  --ring: var(--primary);
+  --sidebar: #12161d;
+  --sidebar-foreground: #a5b1c3;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #2a2f44;
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: #202734;
+  --sidebar-ring: var(--ring);
+  --surface-raised: #1a202c;
+  --surface-hover: #212836;
+  --surface-selected: var(--sidebar-accent);
+  --surface-well: #0a0d12;
+  --header-translucent: color-mix(in srgb, var(--card) 88%, transparent);
+  --rail: #0c0d17;
+  --text-secondary: #a2aec0;
+  --text-tertiary: #8795aa;
+  --protection: #22c55e;
+  --protection-rgb: 34 197 94;
+  --protection-bg: #122d1e;
+  --observation: #ccd28b;
+  --observation-rgb: 204 210 139;
+  --observation-bg: #2a2f1c;
+  --attack: #f43f5e;
+  --attack-rgb: 244 63 94;
+  --attack-bg: #32161e;
+  --warning: #f59e0b;
+  --warning-rgb: 245 158 11;
+  --warning-bg: #312512;
+  --offline: #778499;
+  --offline-rgb: 119 132 153;
+  --evidence: #8da2b8;
+  --proxy: #4ade80;
+  --diagram-bg: #121720;
+  --diagram-grid: #232c3a;
+  --diagram-zone-protected: #162b22;
+  --diagram-zone-firebreak: #29261d;
+  --diagram-zone-access: #29221d;
+  --diagram-zone-danger: #2e1a21;
+  --iso-top: #2a4534;
+  --iso-left: #183322;
+  --iso-right: #223e2b;
+  --iso-line: #8bac96;
+  --brand-wordmark: #eef2f7;
+  --brand-surface: #12161d;
+
+  /* FB · Unified Calibrated Optical Physics Tokens (Dark) */
+  --sh-card: inset 0 1px 0 rgb(255 255 255 / 5%);
+  --sh-card-hover: inset 0 1px 0 rgb(255 255 255 / 7%), 0 1px 3px rgb(0 0 0 / 24%);
+  --sh-btn: inset 0 1px 0 rgb(255 255 255 / 6.5%), 0 1px 2px rgb(0 0 0 / 28%);
+  --sh-btn-pri: inset 0 1px 0 rgb(255 255 255 / 13%), 0 1px 2px rgb(0 0 0 / 28%);
+  --sh-thumb: inset 0 1px 0 rgb(255 255 255 / 9%), 0 1px 3px rgb(0 0 0 / 32%);
+  --sh-well: inset 0 1.5px 3px rgb(0 0 0 / 55%), 0 1px 0 rgb(255 255 255 / 3.5%);
+  --sh-popover: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 18px 42px rgba(0, 0, 0, 0.58);
+  --btn-sheen: linear-gradient(180deg, rgb(255 255 255 / 3.5%), transparent);
+  --pri-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.06) 100%);
+  --sev-wash: 0.09;
+}
+@theme inline {
+  --font-sans: "Geist Variable", "PingFang SC", "Noto Sans SC Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "SFMono-Regular", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+@layer base {
+  * {
+    border-color: var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  html {
+    scroll-behavior: smooth;
+    background: var(--background);
+  }
+  body {
+    margin: 0;
+    color: var(--foreground);
+    background: var(--background);
+    font-size: 14px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+.shell[data-atmosphere="protecting"],
+[data-node-atmosphere="protecting"] {
+  --ambient: var(--protection);
+  --ambient-rgb: var(--protection-rgb);
+}
+.shell[data-atmosphere="observing"],
+[data-node-atmosphere="observing"] {
+  --ambient: var(--observation);
+  --ambient-rgb: var(--observation-rgb);
+}
+.shell[data-atmosphere="attack"],
+[data-node-atmosphere="attack"] {
+  --ambient: var(--attack);
+  --ambient-rgb: var(--attack-rgb);
+}
+.shell[data-atmosphere="attention"],
+[data-node-atmosphere="attention"] {
+  --ambient: var(--warning);
+  --ambient-rgb: var(--warning-rgb);
+}
+.shell:is(
+  [data-atmosphere="offline"],
+  [data-atmosphere="unknown"],
+  [data-atmosphere="idle"]
+),
+[data-node-atmosphere="offline"],
+[data-node-atmosphere="unknown"] {
+  --ambient: var(--offline);
+  --ambient-rgb: var(--offline-rgb);
+}
+
+/* Native popup menus can be painted on a different surface from the control. */
+select[data-slot="native-select"] {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+select[data-slot="native-select"]::picker-icon {
+  display: none;
+  content: "";
+}
+select[data-slot="native-select"]::-ms-expand {
+  display: none;
+}
+select[data-slot="native-select"] :is(option, optgroup) {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+select[data-slot="native-select"] option:disabled {
+  color: var(--muted-foreground);
+}
+@media (forced-colors: active) {
+  select[data-slot="native-select"] :is(option, optgroup) {
+    background-color: Canvas;
+    color: CanvasText;
+  }
+  select[data-slot="native-select"] option:disabled {
+    color: GrayText;
+  }
+}

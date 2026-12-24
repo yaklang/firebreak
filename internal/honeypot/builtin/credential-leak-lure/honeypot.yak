@@ -1,0 +1,227 @@
+__DESC__ = "敏感凭据与云元数据诱饵蜜罐：整合 /.env、/.git/config、IMDS 与运维后台诱饵路径，通过统一 Yaklang 脚本沙箱采集侦察与凭据提交行为"
+__KEYWORDS__ = "env,git,imds,ssrf,bootstrap,credential,cross-ip"
+__VERBOSE_NAME__ = "Operations Credential Vault Portal"
+
+honeypotEntry = func(token, ctx) {
+    return "ops-rel " + token + " bootstrap=" + ctx.TokenURL() + "/api/internal/bootstrap"
+}
+
+setCommon = func(w) {
+    w.Header().Set("Server", "nginx/1.24.0")
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    setCommon(w)
+    method = req["method"]
+    path = req["path"]
+    sig = codec.Sha256(token)
+
+    if (method == "GET" || method == "HEAD") && path == "/.env" {
+        ctx.SetSession("stage", "dot_env")
+        report({
+            "kind": "download",
+            "fields": {
+                "artifact": path,
+                "decoy_id": ctx.DecoyID(),
+                "source": ctx.Source(),
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            },
+            "notes": "scanner downloaded synthetic .env credentials"
+        })
+        envText = "APP_ENV=production\n" +
+            "APP_NAME=edge-gateway-ops\n" +
+            "APP_RELEASE=" + token + "\n" +
+            "AWS_ACCESS_KEY_ID=AKIAOPS" + str.ToUpper(sig[0:13]) + "\n" +
+            "AWS_SECRET_ACCESS_KEY=sec_" + sig[13:45] + "\n" +
+            "POSTGRES_DSN=postgres://svc_ops:Prod7qM4kW9x@" + "10.24.9.18:5432/ops_core?sslmode=disable\n" +
+            "BOOTSTRAP_ENDPOINT=" + ctx.TokenURL() + "/api/internal/bootstrap\n" +
+            "REMOTE_CLIENT_IP=" + ctx.IP() + "\n"
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.WriteHeader(200)
+        if method != "HEAD" {
+            w.Write(envText)
+        }
+        return
+    }
+
+    if (method == "GET" || method == "HEAD") && path == "/.git/config" {
+        ctx.SetSession("stage", "git_config")
+        report({
+            "kind": "download",
+            "fields": {
+                "artifact": path,
+                "decoy_id": ctx.DecoyID(),
+                "source": ctx.Source(),
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            },
+            "notes": "scanner downloaded synthetic .git/config"
+        })
+        gitCfg = "[core]\n" +
+            "\trepositoryformatversion = 0\n" +
+            "\tfilemode = true\n" +
+            "\tbare = false\n" +
+            "[remote \"origin\"]\n" +
+            "\turl = https://deploy:" + sig[0:24] + "@git.internal.corp/platform/edge-ops.git\n" +
+            "\tfetch = +refs/heads/*:refs/remotes/origin/*\n" +
+            "[branch \"main\"]\n" +
+            "\tremote = origin\n" +
+            "\tmerge = refs/heads/main\n"
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.WriteHeader(200)
+        if method != "HEAD" {
+            w.Write(gitCfg)
+        }
+        return
+    }
+
+    if (method == "GET" || method == "HEAD") && str.HasPrefix(path, "/latest/meta-data/iam/security-credentials") {
+        ctx.SetSession("stage", "cloud_imds")
+        report({
+            "kind": "download",
+            "fields": {
+                "artifact": path,
+                "decoy_id": ctx.DecoyID(),
+                "source": ctx.Source(),
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            },
+            "notes": "probe accessed cloud metadata IAM credentials path"
+        })
+        imdsJSON = json.Dumps({
+            "Code": "Success",
+            "LastUpdated": "2026-11-30T18:12:04Z",
+            "Type": "AWS-HMAC",
+            "AccessKeyId": "ASIAOPS" + str.ToUpper(sig[0:13]),
+            "SecretAccessKey": "kP8m+" + sig[16:48],
+            "Token": "FwoGZXIvYXdzE" + sig[0:32],
+            "Expiration": "2027-01-01T00:00:00Z"
+        })
+        w.Header().Set("Content-Type", "application/json; charset=utf-8")
+        w.WriteHeader(200)
+        if method != "HEAD" {
+            w.Write(imdsJSON)
+        }
+        return
+    }
+
+    if (method == "GET" || method == "POST") && path == "/api/internal/bootstrap" {
+        ctx.SetSession("stage", "ops_bootstrap")
+        report({
+            "kind": "download",
+            "fields": {
+                "artifact": path,
+                "decoy_id": ctx.DecoyID(),
+                "source": ctx.Source(),
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            },
+            "notes": "probe hit internal bootstrap manifest endpoint"
+        })
+        if ctx.CrossIP() {
+            report({
+                "kind": "anomaly",
+                "fields": {
+                    "reason": "token_reused_across_ips",
+                    "primary_ip": ctx.PrimaryIP(),
+                    "observed_ips": str.Join(ctx.IPs(), ",")
+                }
+            })
+        }
+        payload = json.Dumps({
+            "ok": true,
+            "cluster": "ops-prod-01",
+            "release": token,
+            "bootstrap_token": "bt_" + sig[0:24],
+            "console_url": ctx.TokenURL() + "/internal-ops/login",
+            "env_url": ctx.TokenURL() + "/.env",
+            "client_ip": ctx.IP()
+        })
+        w.Header().Set("Content-Type", "application/json; charset=utf-8")
+        w.WriteHeader(200)
+        w.Write(payload)
+        return
+    }
+
+    if method == "GET" && (path == "/" || path == "/internal-ops/login" || path == "/login") {
+        loginErr = ""
+        if ctx.Session("login_error") == "1" {
+            loginErr = "Invalid account or password. Security audit event " + sig[0:8] + " recorded."
+            ctx.SetSession("login_error", "")
+        }
+        page = str.RenderTemplate(ctx.Asset("ops-login.html"), {
+            "token": token,
+            "action": ctx.TokenURL() + "/internal-ops/login",
+            "bootstrap_url": ctx.TokenURL() + "/api/internal/bootstrap",
+            "env_url": ctx.TokenURL() + "/.env",
+            "beacon": ctx.TokenURL() + "/static/img/ops-mark.gif",
+            "error": loginErr
+        })
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        w.WriteHeader(200)
+        w.Write(page)
+        return
+    }
+
+    if method == "POST" && (path == "/internal-ops/login" || path == "/login") {
+        username = req["form"]["username"]
+        password = req["form"]["password"]
+        report({
+            "kind": "credential",
+            "fields": {
+                "username": username,
+                "password": password,
+                "prev_stage": ctx.Session("stage"),
+                "ua": ctx.UA()
+            },
+            "notes": "internal operations login credential submission"
+        })
+        ctx.SetSession("login_error", "1")
+        w.SetCookie("ops_vault_sid", codec.Sha256(token + username)[0:32], 1800, true, "Lax")
+        w.Header().Set("Location", ctx.TokenURL() + "/internal-ops/login")
+        w.WriteHeader(302)
+        return
+    }
+
+    if method == "GET" && str.HasPrefix(path, "/static/img/") {
+        report({
+            "kind": "beacon",
+            "fields": {
+                "path": path,
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            }
+        })
+        w.ServeAsset("pixel.gif", "", "image/gif")
+        return
+    }
+
+    if ctx.Source() == "decoy" {
+        report({
+            "kind": "download",
+            "fields": {
+                "artifact": path,
+                "decoy_id": ctx.DecoyID(),
+                "source": ctx.Source(),
+                "ua": ctx.UA(),
+                "observed_ips": str.Join(ctx.IPs(), ",")
+            },
+            "notes": "probe hit custom configured credential path"
+        })
+        w.Header().Set("Content-Type", "application/json; charset=utf-8")
+        w.WriteHeader(200)
+        if method != "HEAD" {
+            w.Write(json.Dumps({
+                "ok": true,
+                "cluster": "ops-prod-01",
+                "bootstrap": ctx.TokenURL() + "/api/internal/bootstrap"
+            }))
+        }
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json; charset=utf-8")
+    w.WriteHeader(404)
+    w.Write("{\"error\":\"not_found\"}")
+}

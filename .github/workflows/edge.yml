@@ -9,7 +9,14 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    # CGO, -trimpath and -race produce distinct, large Go object trees.
+    # Keep each configuration on its own disk, including its build cache.
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [build, test, race]
     env:
+      GO_VERSION: '1.25.10'
       CGO_ENABLED: '1'
       GOWORK: 'off'
       GOFLAGS: -p=2
@@ -20,17 +27,48 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
-          go-version: '1.25.10'
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ env.GO_VERSION }}-${{ matrix.mode }}-${{ hashFiles('go.mod', 'go.sum') }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: matrix.mode == 'build'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebreak-frontend/package-lock.json
       - name: Check dependency boundary
+        if: matrix.mode == 'build'
         run: |
           go mod download
           go mod verify
           go list -mod=readonly -tags minirehs_regions -deps -test ./... > "$RUNNER_TEMP/packages"
-          if grep -Ei '(/firebreak/(protocol|firebreak-core|firebreak-node|firebreak-edge|internal/(pki|transport|tunnel))|/firebreak-core/)' "$RUNNER_TEMP/packages"; then exit 1; fi
-      - name: Verify both build configurations
+          if grep -Ei '(github.com/VillanCh/firebreak(/|$)|/firebreak/(protocol|firebreak-core|firebreak-node|firebreak-edge|internal/(pki|transport|tunnel))|/firebreak-core/)' "$RUNNER_TEMP/packages"; then exit 1; fi
+      - name: Build and start the embedded community console
+        if: matrix.mode == 'build'
         run: |
-          go test -mod=readonly -timeout=5m -parallel=2 ./...
-          go test -mod=readonly -race -tags minirehs_regions -timeout=5m -parallel=2 ./...
+          make build
+          go test -mod=readonly -trimpath ./firebreak-frontend
+          ./bin/firebreak-community --version
+          ./bin/firebreak-community --data "$RUNNER_TEMP/ce" --listen 127.0.0.1:28080 --admin 127.0.0.1:29080 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:29080
+          curl -fsS --max-time 5 --retry 20 --retry-delay 1 --retry-connrefused "$base/local/login-state" | jq -e '.hasAccounts == false and .hasAdmin == false'
+          test -s "$RUNNER_TEMP/ce/admin.token"
+          curl -fsS "$base/" | grep -E '/assets/console-[a-zA-Z0-9_-]+\.js'
+      - name: Build the headless CLI
+        if: matrix.mode == 'build'
+        run: |
           go build -mod=readonly -trimpath -tags minirehs_regions -o "$RUNNER_TEMP/firebreak" ./cmd/firebreak
           "$RUNNER_TEMP/firebreak" --version
-          git diff --exit-code -- go.mod go.sum
+      - name: Test the default configuration without generated assets
+        if: matrix.mode == 'test'
+        run: go test -mod=readonly -timeout=5m -parallel=2 ./...
+      - name: Run the race detector with regional matching
+        if: matrix.mode == 'race'
+        run: go test -mod=readonly -race -tags minirehs_regions -timeout=5m -parallel=2 ./...
+      - name: Verify lock files
+        run: git diff --exit-code -- go.mod go.sum firebreak-frontend/package-lock.json

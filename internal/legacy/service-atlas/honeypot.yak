@@ -1,0 +1,34 @@
+honeypotEntry = func(token, ctx) {
+    return ctx.TokenURL() + "/catalog"
+}
+
+honeypotRouter = func(token, req, w, report, ctx) {
+    path = req["path"]
+    if ctx.Source() == "decoy" {
+        w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+        w.Write("Service directory: " + ctx.TokenURL() + "/catalog")
+        return
+    }
+    if req["method"] == "POST" {
+        if req["body"] != "" {
+            report({"kind":"credential","fields":{"stage":"submission"}})
+        }
+        w.WriteHeader(403)
+        return
+    }
+    if path == "/" || path == "/login" || path == "/catalog" {
+        ctx.SetSession("stage", "catalog")
+        report({"kind":"custom","fields":{"stage":"catalog"}})
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        w.Write(str.ReplaceAll(ctx.Asset("index.html"), "{{BASE}}", ctx.TokenURL()))
+        return
+    }
+    if path == "/openapi.json" {
+        if ctx.Session("stage") == "catalog" {
+            report({"kind":"beacon","fields":{"stage":"schema"}})
+        }
+        w.WriteAsset("openapi.json", "application/json")
+        return
+    }
+    w.WriteHeader(404)
+}

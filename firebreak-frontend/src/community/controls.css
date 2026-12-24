@@ -1,0 +1,572 @@
+.ce-menu-body nav section {
+  min-width: 0;
+}
+.ce-menu-body nav section:last-child > div {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ce-footnote {
+  justify-content: space-between;
+}
+.ce-form-end {
+  justify-content: flex-end;
+}
+.workspace-modal:has(.ce-stack) {
+  max-width: min(468px, calc(100vw - 28px));
+  border-radius: var(--fb-panel-radius);
+  overflow-wrap: anywhere;
+}
+.workspace-modal:has(.ce-stack) .workspace-modal-head,
+.workspace-modal:has(.ce-stack) .workspace-modal-body {
+  padding: var(--ce-pad);
+}
+.workspace-modal:has(.ce-stack) .workspace-modal-head h2 {
+  font-size: 17px;
+}
+.workspace-modal:has(.ce-stack) .workspace-modal-head p {
+  margin-top: 3px;
+}
+.ce-control-form .ce-ip {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.ce-footnote,
+.ce-footnote small,
+.ce-builtins button,
+.ce-path-input,
+.ce-visit-log button,
+.ce-trap-guide summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ce-xs);
+}
+.ce-footnote {
+  flex-wrap: wrap;
+  padding-inline: 3px;
+}
+.ce-builtins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ce-gap);
+}
+.ce-builtins button {
+  position: relative;
+  padding: var(--ce-pad) var(--ce-gap);
+  min-height: 114px;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--fb-panel-radius);
+  box-shadow: var(--sh-card);
+  transition: border-color var(--fb-duration, 150ms);
+}
+.ce-builtins button[aria-pressed="true"] {
+  background: linear-gradient(115deg, var(--ce-soft), var(--card) 78%);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary) inset;
+}
+.ce-builtins button:hover {
+  border-color: var(--primary);
+}
+.ce-builtins button .ce-device {
+  width: clamp(45px, 4vw, 76px);
+  flex: none;
+}
+.ce-builtins button > span:first-of-type {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.ce-builtins button strong {
+  font-size: 15px;
+}
+.ce-builtins button > i,
+.ce-builtins button > .fb-status {
+  position: absolute;
+  right: var(--ce-gap);
+  top: var(--ce-xs);
+}
+.ce-builtins button > i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+}
+.ce-builtins button[aria-pressed="true"] > i {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+.ce-mount-setup,
+.ce-visit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: var(--ce-gap);
+}
+.ce-path-input {
+  gap: 0;
+  min-width: 0;
+}
+.ce-path-input code {
+  height: var(--fb-control);
+  padding: 0 var(--ce-xs);
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  background: var(--background);
+  font-size: var(--fb-caption);
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: var(--fb-radius) 0 0 var(--fb-radius);
+}
+.ce-path-input input[data-slot] {
+  min-width: 80px;
+  flex: 1;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-family: var(--font-mono), monospace;
+}
+.ce-trap-wire {
+  margin: 0;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+  padding: var(--ce-gap);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fb-caption);
+  max-height: 218px;
+  overflow: auto;
+}
+.ce-verification-paths [data-slot="button"] {
+  padding-inline: var(--ce-xs);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: var(--fb-control);
+}
+.ce-curl {
+  user-select: all;
+  color: var(--foreground);
+  font-size: var(--fb-body);
+}
+.ce-command-hint,
+.ce-visit code {
+  font-size: var(--fb-caption);
+  overflow-wrap: anywhere;
+}
+.ce-trap-guide summary {
+  cursor: pointer;
+  justify-content: flex-start;
+}
+.ce-trap-guide ol {
+  padding: 0 var(--ce-pad) var(--ce-gap) calc(16px + var(--ce-pad));
+  list-style: decimal;
+  line-height: 2;
+  color: var(--text-secondary);
+}
+.ce-mounts .ce-full-route {
+  display: block;
+  white-space: normal;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+  font-size: var(--fb-caption);
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+}
+.ce-mounts .ce-full-route b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ce-receipt {
+  padding-top: var(--ce-xs);
+  border-top: 1px solid var(--border);
+  font-size: var(--fb-caption);
+  gap: var(--ce-gap);
+}
+.ce-receipt time,
+.ce-path-filter {
+  color: var(--text-secondary);
+}
+.ce-path-filter {
+  font-size: var(--fb-caption);
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
+}
+.ce-path-filter code {
+  color: var(--foreground);
+}
+.ce-trap-wire.ce-json-reply {
+  min-height: 78px;
+  line-height: 1.8;
+}
+
+.ce-mounts .ce-line,
+.ce-rule-table .ce-line {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.ce-mounts .ce-muted:hover {
+  color: var(--attack);
+}
+.ce-rule-table tbody tr {
+  cursor: default;
+}
+.ce-controls .fb-toolbar input[type="search"] {
+  width: clamp(148px, 17vw, 330px);
+}
+.ce-controls .ce-ellipsis {
+  max-width: clamp(116px, 13vw, 240px);
+}
+.ce-controls .ce-ip.ce-ellipsis {
+  max-width: clamp(15ch, 14vw, 250px);
+}
+.ce-trap-list code {
+  font-size: var(--fb-caption);
+}
+.ce-visit {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  border-top: 1px solid var(--border);
+}
+.ce-visit > section {
+  padding: var(--ce-gap) var(--ce-pad);
+  min-width: 0;
+}
+.ce-visit > section + section {
+  border-left: 1px solid var(--border);
+}
+.ce-visit .ce-kv > div {
+  grid-template-columns: auto 1fr;
+  overflow-wrap: anywhere;
+}
+.ce-visit-log {
+  max-height: calc(5 * var(--fb-row));
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.ce-visit-log button {
+  font-size: var(--fb-caption);
+  width: 100%;
+  padding: var(--ce-xs);
+  border-radius: var(--fb-radius);
+  text-align: left;
+  min-height: var(--fb-row);
+}
+.ce-visit-log button:hover,
+.ce-visit-log button[aria-pressed="true"] {
+  background: var(--ce-soft);
+  color: var(--primary);
+}
+.ce-visit-log button time {
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--ce-xs);
+}
+.ce-visit-log button time:before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.ce-visit-log button[aria-pressed="true"] time:before {
+  background: var(--primary);
+  box-shadow: 0 0 0 3px var(--ce-line);
+}
+.ce-visit-log button .fb-status {
+  margin-left: auto;
+}
+@media (max-width: 1250px) {
+  .ce-builtins button {
+    padding-top: calc(10px + var(--ce-pad));
+  }
+  .ce-mounts :is(td, th),
+  .ce-controls .ce-alert-scroll :is(td, th) {
+    padding-inline: 7px;
+  }
+  .ce-mounts .ce-full-route {
+    font-size: 12px;
+  }
+
+  .ce-visit-log button {
+    gap: 5px;
+  }
+}
+@media (max-width: 1050px) {
+  .ce-mount-setup {
+    grid-template-columns: minmax(0, 1.3fr) minmax(232px, 1fr);
+  }
+  .ce-visit-log button {
+    flex-wrap: wrap;
+  }
+  .ce-rule-table td {
+    font-size: var(--fb-caption);
+  }
+}
+@media (max-width: 955px) {
+  .ce-visit,
+  .ce-mount-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-visit > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 750px) {
+  .ce-builtins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-builtins button {
+    min-height: 72px;
+    padding: var(--ce-xs);
+  }
+  .ce-path-input {
+    flex-wrap: wrap;
+    gap: var(--ce-xs);
+  }
+  .ce-path-input code {
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .ce-path-input input[data-slot] {
+    border-radius: var(--fb-radius);
+  }
+  .ce-menu-body nav section > small {
+    margin-top: var(--ce-xs);
+  }
+}
+
+/* Keep the same path + trial layout for deployed and draft routers. */
+.ce-yak-grid,
+.ce-yak-names {
+  display: grid;
+  gap: var(--ce-gap);
+  grid-template-columns: minmax(0, 1.52fr) minmax(317px, 1fr);
+  align-items: start;
+}
+.ce-yak-grid > .ce-stack {
+  min-width: 0;
+}
+.ce-yak-names {
+  grid-template-columns: minmax(120px, 0.85fr) minmax(0, 1.15fr);
+}
+.ce-yak-toolbar {
+  padding-inline: 4px;
+}
+.ce-yak-toolbar .ce-ellipsis {
+  max-width: min(40%, 300px);
+}
+.ce-templates {
+  max-height: 300px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ce-templates .ce-line {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.ce-templates .ce-ellipsis {
+  max-width: clamp(115px, 19vw, 315px);
+}
+.ce-templates td:first-child .ce-ellipsis {
+  max-width: clamp(88px, 14vw, 230px);
+  font-weight: 600;
+  text-align: left;
+}
+.ce-templates td:nth-child(2) {
+  color: var(--text-secondary);
+}
+.ce-main .ce-yak-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ce-main .ce-yak-wide > .ce-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+}
+.ce-editor-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+  overflow: hidden;
+  background: var(--background);
+}
+.ce-editor-frame:focus-within {
+  border-color: var(--primary);
+}
+.ce-editor-frame > pre {
+  margin: 0;
+  font:
+    12.5px/22px var(--font-mono),
+    monospace;
+  text-align: right;
+  padding: var(--ce-gap) 9px 30px;
+  border-right: 1px solid var(--border);
+  color: var(--muted-foreground);
+  background: var(--ce-soft);
+  user-select: none;
+  height: 0;
+  min-height: 100%;
+  overflow: hidden;
+}
+.ce-builtins button {
+  min-height: 96px;
+}
+.ce-builtins button > span:first-of-type small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ce-builtins button > span:first-of-type {
+  padding-top: 7px;
+}
+.ce-builtins .ce-ellipsis {
+  max-width: 100%;
+}
+.ce-trigger .fb-toggle {
+  font-weight: 500;
+}
+.ce-main .ce-trigger {
+  gap: var(--ce-xs);
+}
+.ce-signal-options {
+  column-gap: var(--ce-gap);
+}
+.ce-signal-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: var(--fb-caption);
+}
+.ce-signal-options input {
+  accent-color: var(--primary);
+  margin: 0;
+}
+.ce-mounts .ce-ellipsis {
+  max-width: 162px;
+}
+.ce-yak-reports {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fb-caption);
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
+.ce-yak-action {
+  padding-top: var(--ce-xs);
+  border-top: 1px solid var(--border);
+  font-size: var(--fb-caption);
+}
+.ce-yak-reports .ce-line {
+  align-items: baseline;
+}
+.ce-script-help {
+  font-size: var(--fb-caption);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: var(--ce-xs);
+}
+.ce-script-help code {
+  color: var(--primary);
+}
+.ce-script-help p {
+  margin: 0;
+}
+.ce-main .ce-source {
+  font:
+    12.5px/22px var(--font-mono),
+    monospace;
+  min-height: clamp(335px, 43vh, 604px);
+  background: var(--background);
+  border: none;
+  border-radius: 0;
+  white-space: pre;
+  overflow: auto;
+  overflow-wrap: normal;
+  resize: vertical;
+}
+.ce-main .ce-source:focus {
+  outline: none;
+}
+.ce-trial-form > [data-slot="native-select-wrapper"]:nth-child(2) {
+  min-width: 85px;
+  flex: 1;
+}
+.ce-trial-form select {
+  width: 100%;
+}
+.ce-main .ce-trial-result {
+  gap: var(--ce-xs);
+}
+.ce-trial .ce-json-reply {
+  min-height: 42px;
+  max-height: 135px;
+}
+.ce-trial .ce-line {
+  min-width: 0;
+}
+.ce-trial-form > [data-slot="native-select-wrapper"]:first-child {
+  max-width: 104px;
+}
+.ce-visit h3,
+.ce-visit-log span {
+  overflow-wrap: anywhere;
+}
+.ce-command-hint {
+  min-width: 0;
+  max-height: 76px;
+  overflow: auto;
+}
+@media (max-width: 1250px) {
+  .ce-mounts .ce-ellipsis {
+    max-width: 142px;
+  }
+  .ce-mounts .ce-full-route {
+    min-width: 140px;
+  }
+  .ce-builtins button {
+    min-height: 96px;
+    padding: 17px 10px 10px;
+  }
+  .ce-builtins button strong {
+    font-size: 14px;
+  }
+  .ce-trial-form {
+    gap: 5px;
+  }
+}
+@media (max-width: 955px) {
+  .ce-yak-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-main .ce-source {
+    min-height: 265px;
+  }
+}
+@media (max-width: 750px) {
+  .ce-builtins button {
+    min-height: 68px;
+    padding: var(--ce-xs);
+  }
+  .ce-builtins button > span:first-of-type {
+    padding-top: 0;
+  }
+  .ce-yak-names {
+    grid-template-columns: 1fr;
+  }
+}
