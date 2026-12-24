@@ -43,6 +43,10 @@ const (
 // T4/T3/T2 percentage triage thresholds, targeted honeypot induction, two-lane outbox telemetry,
 // and hot-pushed .svmodel overrides.
 type SecVecPolicy struct {
+	// Optional, standalone only. Each entry is an exact, operator-verified
+	// plain-text sink. Nothing is configured by default.
+	LocalTextFields []SecVecTextField `json:"localTextFields,omitempty"`
+
 	SiteTrial                  *SecVecSiteTrial `json:"siteTrial,omitempty"`
 	Enabled                    bool             `json:"enabled"`
 	Mode                       string           `json:"mode,omitempty"`                       // observe | balanced | strict | shadow_diff
@@ -194,6 +198,9 @@ func (s *SecVecPolicy) Validate() error {
 	}
 	if s == nil {
 		return nil
+	}
+	if err := validateLocalTextFields(s.LocalTextFields); err != nil {
+		return err
 	}
 	if s.Mode != "" && !slices.Contains([]string{SecVecModeObserve, SecVecModeBalanced, SecVecModeStrict, SecVecModeShadowDiff}, s.Mode) {
 		return errors.New("SecVec 运行模式仅支持 observe、balanced、strict 或 shadow_diff")

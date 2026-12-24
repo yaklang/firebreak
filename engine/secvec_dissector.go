@@ -324,7 +324,7 @@ func shouldBypassSecVecStaticFastPath(method, rawPath, rawQuery string, body []b
 				return false
 			}
 			for _, v := range vals {
-				if headerHasExploitMetachars(kl, v) {
+				if headerHasExploitMetachars(kl, v) || needsSecVecHeader(kl, v) {
 					return false
 				}
 			}
@@ -352,7 +352,8 @@ func headerHasExploitMetachars(kLower, v string) bool {
 
 func extractZone1PathAndQuery(rawPath, rawQuery string, res *secvecDissectResult, add func(secvec.ParamLocation, string, string, float32)) {
 	if rawPath != "" && rawPath != "/" {
-		hasPathAnomaly := strings.ContainsAny(rawPath, "%;\\'\"<>`${}()|") || strings.Contains(rawPath, "..")
+		// Keep the original path when slash splitting could cut a comment in two.
+		hasPathAnomaly := strings.Contains(rawPath, "/**/") || strings.ContainsAny(rawPath, "%;\\'\"<>`${}()|") || strings.Contains(rawPath, "..")
 		if hasPathAnomaly {
 			add(secvec.LocPath, "_uri_path", rawPath, 2.5)
 		}
@@ -466,9 +467,9 @@ func extractZone2Headers(
 			}
 		case "user-agent":
 			// Preserve UA in synthetic context headers for BrowserUA/ScannerUA scoring,
-			// but ONLY push to payload slots when injection metacharacters appear.
+			// and surface scanner products and numeric predicates to the cascade.
 			contextHdrs = append(contextHdrs, [2]string{"User-Agent", val})
-			if strings.Contains(val, "${") || strings.Contains(val, "$(") || strings.ContainsAny(val, "'\"<>`|\\\x00") {
+			if needsSecVecHeader(kl, val) || strings.Contains(val, "${") || strings.Contains(val, "$(") || strings.ContainsAny(val, "'\"<>`|\\\x00") {
 				add(secvec.LocHeader, "user-agent", val, 3.5)
 			}
 		case "accept-language":
@@ -500,7 +501,7 @@ func extractZone2Headers(
 			}
 		default:
 			// Zone 2C: conditional & generic X-* headers default to exempt unless suspicious syntax appears
-			if strings.Contains(val, "..") || strings.Contains(val, "${") || strings.Contains(val, "{{") ||
+			if needsSecVecHeader(kl, val) || strings.Contains(val, "..") || strings.Contains(val, "${") || strings.Contains(val, "{{") ||
 				strings.ContainsAny(val, "<>'\"`();|\\\x00") || containsCloudIMDSHost(strings.ToLower(val)) {
 				add(secvec.LocHeader, kl, val, 2.0)
 			}
@@ -603,7 +604,7 @@ func isSuspiciousAuthOrCookieValue(v string) bool {
 		return true
 	}
 	decoded := decodeParamValueBounded(v)
-	return strings.Contains(decoded, "${") || strings.Contains(decoded, "{{") || strings.Contains(decoded, "..") ||
+	return hasSQLValueCue(decoded) || strings.Contains(decoded, "${") || strings.Contains(decoded, "{{") || strings.Contains(decoded, "..") ||
 		strings.ContainsAny(decoded, "<>'\"`();|\\\x00\r\n")
 }
 
@@ -1217,7 +1218,7 @@ func isSuspiciousDissectorKey(k string) bool {
 // already-decoded values: skips numbers, booleans, null, UUIDs, exact 16/32/40/64-char
 // hex hashes, and <=32B clean identifiers without encoding/serialization magic prefixes.
 func shouldFastSkipCleanScalar(key, val string) bool {
-	if isSuspiciousDissectorKey(key) {
+	if isSuspiciousDissectorKey(key) || hasCatalogReference(val) {
 		return false
 	}
 	n := len(val)

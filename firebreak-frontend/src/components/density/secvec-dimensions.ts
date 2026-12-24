@@ -1,4 +1,4 @@
-// SecVec v0.3.9 DimSpecsFor(128) and http_param_embedding.go.
+// SecVec DimSpecsFor(128) and http_param_embedding.go.
 // HTTPParamVector and PVec2x share the first 88 dimensions.
 export type VectorSchema = "flow" | "field";
 
