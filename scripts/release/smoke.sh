@@ -10,6 +10,7 @@ archive="firebreak-ce-$version-linux-$arch.tar.gz"
 [[ ! -e /usr/local/bin/firebreak-ce && ! -e /var/lib/firebreak-ce ]]
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
+tar -xOzf "dist/$archive" LICENSE | cmp - LICENSE
 printf '%s\n' "$version" >dist/VERSION
 (cd dist && sha256sum "$archive" >SHA256SUMS)
 # Fail before replacing the old binary if the payload was corrupted.

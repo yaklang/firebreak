@@ -47,6 +47,8 @@ def github(version, files):
     if not any(r["tagName"] == tag for r in releases):
         notes = (
             f"FireBreak CE {tag} · Linux amd64 / arm64\n\n"
+            f"[AGPL-3.0-only](https://github.com/yaklang/firebreak/blob/{tag}/LICENSE) · "
+            f"[本版源码 / Source code](https://github.com/yaklang/firebreak/tree/{tag})\n\n"
             "下载 install.sh 后执行\n\n"
             f"```bash\nsudo bash install.sh --github --version {tag}\n```\n\n"
             "离线安装请把 install.sh、VERSION、SHA256SUMS 与对应架构压缩包放在同一目录，"

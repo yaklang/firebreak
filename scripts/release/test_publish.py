@@ -93,5 +93,9 @@ class ReleaseTest(unittest.TestCase):
 
         with patch.object(release, "gh", side_effect=gh):
             release.github("1.2.3", files)
+        create = next(c for c in calls if c[0] == "create")
+        notes = create[create.index("--notes") + 1]
+        self.assertIn("[AGPL-3.0-only](https://github.com/yaklang/firebreak/blob/v1.2.3/LICENSE)", notes)
+        self.assertIn("https://github.com/yaklang/firebreak/tree/v1.2.3)", notes)
         self.assertEqual(sum(c[0] == "upload" for c in calls), 5)
         self.assertEqual(calls[-1], ("edit", "v1.2.3", "--draft=false", "--latest=true"))

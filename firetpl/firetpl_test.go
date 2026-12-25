@@ -143,6 +143,8 @@ func TestBuiltin30RulesAllCompilePosNegAndZeroFNPrefilter(t *testing.T) {
 		t.Fatalf("expected active response and norm scan prefilter flags, got resp=%v norm=%v", pf.HasActiveResponse, pf.NeedsNormReqScan)
 	}
 
+	// This rule matches the field shape. February 31 makes the fixture unambiguously fictitious.
+	const syntheticID = "999999" + "20000231" + "000X"
 	posFixtures := map[string]ruleFixture{
 		"fb-sqli-union-select": {
 			req: makeReq("GET", "/search", "id=1%20UNION%20ALL%20SELECT%201,password,3%20FROM%20users", "", nil),
@@ -227,7 +229,7 @@ func TestBuiltin30RulesAllCompilePosNegAndZeroFNPrefilter(t *testing.T) {
 		},
 		"fb-dlp-pii-idcard-bank": {
 			req:  makeReq("GET", "/api/user/1", "", "", nil),
-			resp: makeResp(200, 4, "application/json", `{"name":"Alice","id_card":"11010519900307881X"}`),
+			resp: makeResp(200, 4, "application/json", `{"name":"Alice","id_card":"`+syntheticID+`"}`),
 		},
 		"fb-resp-stacktrace-leak": {
 			req:  makeReq("GET", "/api/crash", "", "", nil),

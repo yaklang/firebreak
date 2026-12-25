@@ -19,10 +19,15 @@ if grep -q INTERP "$stage/elf"; then echo 'Expected static ELF' >&2; exit 1; fi
 version=$("$stage/firebreak-ce" --version)
 echo "$version"
 [[ $version == "FireBreak $tag · SecVec v"* ]]
-install -m 0644 scripts/release/firebreak-ce.service README.md "$stage/"
+install -m 0644 scripts/release/firebreak-ce.service "$stage/"
+docs=(LICENSE README.md README.zh-CN.md firebreak-frontend/static/mark.svg
+      docs/images/ce-overview.webp docs/images/ce-traps.webp)
+for file in "${docs[@]}"; do
+  install -D -m 0644 "$file" "$stage/$file"
+done
 install -m 0644 internal/geoip/data/LICENSE "$stage/DB-IP-LICENSE"
 install -m 0644 firebreak-frontend/branding/OFL.txt "$stage/FONT-LICENSE"
 mkdir -p dist
 tar -C "$stage" --owner=0 --group=0 --numeric-owner --mtime=@0 -cf - \
-  firebreak-ce firebreak-ce.service README.md DB-IP-LICENSE FONT-LICENSE |
+  firebreak-ce firebreak-ce.service "${docs[@]}" DB-IP-LICENSE FONT-LICENSE |
   gzip -n -6 > "dist/firebreak-ce-${tag#v}-linux-$arch.tar.gz"
