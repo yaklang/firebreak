@@ -1,3 +1,4 @@
+import { locale, msg, perLocale } from "@/i18n";
 import { useState } from "react";
 import {
   Ban,
@@ -29,14 +30,14 @@ import {
   useTask,
 } from "./ui";
 
-const origins = {
-  manual: "手动添加",
-  trap: "诱导蜜罐",
-  "trap-auto": "蜜罐自动封禁",
-  analysis: "安全分析",
-  secvec: "SecVec 研判",
-};
-type Origin = keyof typeof origins;
+const origins = perLocale(() => ({
+  manual: msg("手动添加"),
+  trap: msg("诱导蜜罐"),
+  "trap-auto": msg("蜜罐自动封禁"),
+  analysis: msg("安全分析"),
+  secvec: msg("SecVec 研判"),
+}));
+type Origin = keyof ReturnType<typeof origins>;
 type Kind = "deny" | "allow";
 type Rule = {
   id: string;
@@ -58,17 +59,20 @@ type Draft = {
   ip?: string;
   reason?: string;
 };
-const ranges = [
-  [15, "15 分钟"],
-  [60, "1 小时"],
-  [360, "6 小时"],
-  [1440, "24 小时"],
-  [10080, "7 天"],
-  [43200, "30 天"],
-  [0, "永久"],
-  [-1, "自定义分钟数"],
-] as const;
-const names = { deny: "黑名单", allow: "白名单" };
+const ranges = perLocale(
+  () =>
+    [
+      [15, msg("15 分钟")],
+      [60, msg("1 小时")],
+      [360, msg("6 小时")],
+      [1440, msg("24 小时")],
+      [10080, msg("7 天")],
+      [43200, msg("30 天")],
+      [0, msg("永久")],
+      [-1, msg("自定义分钟数")],
+    ] as const,
+);
+const names = perLocale(() => ({ deny: msg("黑名单"), allow: msg("白名单") }));
 export function routingReady(s: ReturnType<typeof useEdge>["s"]) {
   return (
     current(s).active &&
@@ -100,22 +104,22 @@ function EditRule({
   const expired = !!row?.expires && row.expires <= Date.now() / 1000;
   const label = removing
     ? expired
-      ? "删除记录"
+      ? msg("删除记录")
       : deny
-        ? "解除封禁"
-        : "取消放行"
+        ? msg("解除封禁")
+        : msg("取消放行")
     : action === "renew"
-      ? "更新有效期"
+      ? msg("更新有效期")
       : deny
-        ? "确认封禁"
-        : "确认放行";
+        ? msg("确认封禁")
+        : msg("确认放行");
   const title = removing
     ? label
     : action === "renew"
-      ? "调整有效期"
+      ? msg("调整有效期")
       : deny
-        ? "封禁 IP"
-        : "添加白名单";
+        ? msg("封禁 IP")
+        : msg("添加白名单");
   function submit() {
     void task.run(async () => {
       await api("access", {
@@ -131,8 +135,13 @@ function EditRule({
       });
       toast(
         removing
-          ? "已" + label
-          : address.trim() + (deny ? " 已加入黑名单" : " 已加入白名单"),
+          ? expired
+            ? msg("记录已删除")
+            : deny
+              ? msg("封禁已解除")
+              : msg("已取消放行")
+          : address.trim() +
+              (deny ? msg(" 已加入黑名单") : msg(" 已加入白名单")),
       );
       saved();
       reload();
@@ -142,7 +151,7 @@ function EditRule({
   return (
     <WorkspaceModal
       title={title}
-      description={host + " · " + origins[origin]}
+      description={host + " · " + origins()[origin]}
       onClose={() => {
         if (!task.busy) close();
       }}
@@ -151,16 +160,16 @@ function EditRule({
         {draft.ip || row ? (
           <div className="ce-line">
             <b className="ce-ip">{address}</b>
-            <Status tone={deny ? "danger" : "success"}>{names[kind]}</Status>
+            <Status tone={deny ? "danger" : "success"}>{names()[kind]}</Status>
           </div>
         ) : (
           <label>
-            IP 或 CIDR
+            {msg("IP 或 CIDR")}
             <Input
               autoFocus
               maxLength={64}
               value={address}
-              placeholder="例如 192.0.2.18 或 192.0.2.0/24"
+              placeholder={msg("例如 192.0.2.18 或 192.0.2.0/24")}
               onChange={(e) => setAddress(e.target.value)}
             />
           </label>
@@ -168,12 +177,12 @@ function EditRule({
         {!removing && (
           <>
             <label>
-              有效期
+              {msg("有效期")}
               <NativeSelect
                 value={duration}
                 onChange={(e) => setDuration(Number(e.target.value))}
               >
-                {ranges.map(([v, name]) => (
+                {ranges().map(([v, name]) => (
                   <option key={v} value={v}>
                     {name}
                   </option>
@@ -182,7 +191,7 @@ function EditRule({
             </label>
             {duration < 0 && (
               <label>
-                分钟数
+                {msg("分钟数")}
                 <Input
                   type="number"
                   min={1}
@@ -194,10 +203,10 @@ function EditRule({
             )}
             {action === "add" && (
               <label>
-                处置原因
+                {msg("处置原因")}
                 <Input
                   maxLength={120}
-                  placeholder="选填，便于日后复核"
+                  placeholder={msg("选填，便于日后复核")}
                   value={reason}
                   onChange={(e) => write(e.target.value)}
                 />
@@ -208,29 +217,35 @@ function EditRule({
         <Note>
           {removing ? (
             expired ? (
-              "删除后不再保留此记录。"
+              msg("删除后不再保留此记录。")
             ) : (
-              "立即移除这条规则，其余规则保持生效。"
+              msg("立即移除这条规则，其余规则保持生效。")
             )
           ) : (
             <>
               {deny
-                ? "立即对本站业务入口返回 403，观察模式下也会封禁。请先核对共享出口 IP。"
-                : "信任此来源，跳过本站 WAF 与 SecVec 检测，蜜罐路径仍然隔离。"}
-              {action === "renew" && " 有效期从现在起重新计算。"}
-              {value === 0 && " 此规则不会自动过期。"}
+                ? msg(
+                    "立即对本站业务入口返回 403，观察模式下也会封禁。请先核对共享出口 IP。",
+                  )
+                : msg(
+                    "信任此来源，跳过本站 WAF 与 SecVec 检测，蜜罐路径仍然隔离。",
+                  )}
+              {action === "renew" && msg(" 有效期从现在起重新计算。")}
+              {value === 0 && msg(" 此规则不会自动过期。")}
             </>
           )}
         </Note>
         {task.error && (
           <>
             <Note error={task.error} />
-            {origin !== "manual" && <Action to="access">查看黑白名单</Action>}
+            {origin !== "manual" && (
+              <Action to="access">{msg("查看黑白名单")}</Action>
+            )}
           </>
         )}
         <div className="ce-line ce-form-end">
           <Button variant="outline" onClick={close} disabled={task.busy}>
-            取消
+            {msg("取消")}
           </Button>
           <Button
             variant={removing || deny ? "destructive" : "default"}
@@ -300,17 +315,17 @@ function IPControl({
             "?address=" +
             encodeURIComponent(data.address)
           }
-          title={data.address + " · 查看对应规则"}
+          title={data.address + msg(" · 查看对应规则")}
         >
           {data.kind === "deny" ? (
             <>
               <Ban />
-              已封禁
+              {msg("已封禁")}
             </>
           ) : (
             <>
               <CircleCheck />
-              已放行
+              {msg("已放行")}
             </>
           )}
         </a>
@@ -321,11 +336,11 @@ function IPControl({
       <Button
         size="sm"
         variant="outline"
-        title={"封禁 " + ip}
+        title={msg("封禁 ") + ip}
         onClick={() => edit(true)}
       >
         <Ban />
-        封禁 IP
+        {msg("封禁 IP")}
       </Button>
       {open && (
         <EditRule
@@ -344,17 +359,19 @@ export function AccessPage({ tab }: { tab?: string }) {
   if (!routingReady(s))
     return (
       <>
-        <Heading title="黑白名单" />
+        <Heading title={msg("黑白名单")} />
         <Empty
           kind="firewall"
-          title={active ? "当前入口无法执行 IP 规则" : "请先接入网站"}
+          title={active ? msg("当前入口无法执行 IP 规则") : msg("请先接入网站")}
           description={
             active
-              ? "需要支持入口策略的 Edge 或 Nginx 网关，仅读取日志时不能封禁。"
-              : "黑白名单仅作用于当前网站的业务入口。"
+              ? msg(
+                  "需要支持入口策略的 Edge 或 Nginx 网关，仅读取日志时不能封禁。",
+                )
+              : msg("黑白名单仅作用于当前网站的业务入口。")
           }
         >
-          <Action to="site">查看接入</Action>
+          <Action to="site">{msg("查看接入")}</Action>
         </Empty>
       </>
     );
@@ -392,7 +409,7 @@ function AccessList({
   const visible = rules.filter(
     (r) =>
       (status === "all" || (status === "expired") === expired(r)) &&
-      [r.address, r.reason, r.actor, origins[r.source]]
+      [r.address, r.reason, r.actor, origins()[r.source]]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -402,21 +419,21 @@ function AccessList({
   return (
     <>
       <Heading
-        title="黑白名单"
+        title={msg("黑白名单")}
         tag={<span className="ce-site-name">{host}</span>}
       >
         {admin && (
           <Button onClick={() => edit({ action: "add", kind })}>
             <Plus />
-            {deny ? "封禁 IP" : "添加白名单"}
+            {deny ? msg("封禁 IP") : msg("添加白名单")}
           </Button>
         )}
       </Heading>
       <Switcher
         value={kind}
         items={{
-          deny: "黑名单 " + num(count("deny")),
-          allow: "白名单 " + num(count("allow")),
+          deny: msg("黑名单 ") + num(count("deny")),
+          allow: msg("白名单 ") + num(count("allow")),
         }}
         onChange={(v) => {
           search("");
@@ -429,8 +446,13 @@ function AccessList({
           className="ce-alerts ce-controls"
           title={
             <>
-              {deny ? "封禁规则" : "放行规则"} <b>{rules.length - past}</b>
-              <small>生效中 · {past} 已过期</small>
+              {deny ? msg("封禁规则") : msg("放行规则")}{" "}
+              <b>{rules.length - past}</b>
+              <small>
+                {msg("生效中 · ")}
+                {past}
+                {msg(" 已过期")}
+              </small>
             </>
           }
           icon={deny ? <Ban /> : <CircleCheck />}
@@ -439,24 +461,24 @@ function AccessList({
               <Input
                 type="search"
                 value={query}
-                placeholder="搜索 IP、来源或原因"
-                aria-label="搜索名单"
+                placeholder={msg("搜索 IP、来源或原因")}
+                aria-label={msg("搜索名单")}
                 onChange={(e) => search(e.target.value)}
               />
               <NativeSelect
                 value={status}
-                aria-label="规则状态"
+                aria-label={msg("规则状态")}
                 onChange={(e) => filter(e.target.value)}
               >
-                <option value="all">全部状态</option>
-                <option value="active">生效中</option>
-                <option value="expired">已过期</option>
+                <option value="all">{msg("全部状态")}</option>
+                <option value="active">{msg("生效中")}</option>
+                <option value="expired">{msg("已过期")}</option>
               </NativeSelect>
               <Button
                 size="icon-sm"
                 variant="ghost"
                 onClick={reload}
-                aria-label="刷新名单"
+                aria-label={msg("刷新名单")}
               >
                 <RefreshCw />
               </Button>
@@ -470,17 +492,19 @@ function AccessList({
                 kind={deny ? "firewall" : "iam"}
                 title={
                   rules.length
-                    ? "没有匹配的规则"
+                    ? msg("没有匹配的规则")
                     : deny
-                      ? "暂无封禁记录"
-                      : "暂无放行记录"
+                      ? msg("暂无封禁记录")
+                      : msg("暂无放行记录")
                 }
                 description={
                   rules.length
-                    ? "调整 IP 搜索或状态筛选。"
+                    ? msg("调整 IP 搜索或状态筛选。")
                     : deny
-                      ? "可从安全分析、SecVec 研判和蜜罐捕获记录直接封禁来源 IP。"
-                      : "仅对可信的固定 IP 或网段放行。"
+                      ? msg(
+                          "可从安全分析、SecVec 研判和蜜罐捕获记录直接封禁来源 IP。",
+                        )
+                      : msg("仅对可信的固定 IP 或网段放行。")
                 }
               >
                 {rules.length > 0 ? (
@@ -491,24 +515,24 @@ function AccessList({
                       filter("all");
                     }}
                   >
-                    清除筛选
+                    {msg("清除筛选")}
                   </Button>
                 ) : deny ? (
-                  <Action to="analysis">查看攻击来源</Action>
+                  <Action to="analysis">{msg("查看攻击来源")}</Action>
                 ) : null}
               </Empty>
             ) : (
               <div className="ce-table ce-alert-scroll ce-rule-table">
-                <table aria-label={names[kind]}>
+                <table aria-label={names()[kind]}>
                   <thead>
                     <tr>
                       <th>IP / CIDR</th>
-                      <th>状态</th>
-                      <th>生效时间</th>
-                      <th>到期时间</th>
-                      <th>命中</th>
-                      <th>来源 / 原因</th>
-                      {admin && <th>操作</th>}
+                      <th>{msg("状态")}</th>
+                      <th>{msg("生效时间")}</th>
+                      <th>{msg("到期时间")}</th>
+                      <th>{msg("命中")}</th>
+                      <th>{msg("来源 / 原因")}</th>
+                      {admin && <th>{msg("操作")}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -524,37 +548,39 @@ function AccessList({
                         </td>
                         <td>
                           <Status tone={expired(r) ? "neutral" : "success"}>
-                            {expired(r) ? "已过期" : "生效中"}
+                            {expired(r) ? msg("已过期") : msg("生效中")}
                           </Status>
                         </td>
-                        <td title={"操作人 " + r.actor}>
+                        <td title={msg("操作人 ") + r.actor}>
                           {date(r.created * 1000)}
                         </td>
                         <td
                           title={
                             expired(r)
                               ? date((r.expires + 30 * 86400) * 1000) +
-                                " 后清理"
+                                msg(" 后清理")
                               : r.expires
-                                ? new Date(r.expires * 1000).toLocaleString()
-                                : "永久有效"
+                                ? new Date(r.expires * 1000).toLocaleString(
+                                    locale(),
+                                  )
+                                : msg("永久有效")
                           }
                         >
-                          {r.expires ? date(r.expires * 1000) : "永久"}
+                          {r.expires ? date(r.expires * 1000) : msg("永久")}
                         </td>
                         <td>{num(r.hits)}</td>
                         <td>
                           <span
                             className="ce-ellipsis"
                             title={
-                              origins[r.source] +
+                              origins()[r.source] +
                               " · " +
                               r.actor +
                               " · " +
                               r.reason
                             }
                           >
-                            {origins[r.source]}
+                            {origins()[r.source]}
                             {r.reason ? " · " + r.reason : ""}
                           </span>
                         </td>
@@ -567,7 +593,7 @@ function AccessList({
                                   edit({ action: "renew", kind, row: r })
                                 }
                               >
-                                {expired(r) ? "重新生效" : "续期"}
+                                {expired(r) ? msg("重新生效") : msg("续期")}
                               </button>
                               <button
                                 className="ce-link"
@@ -575,7 +601,11 @@ function AccessList({
                                   edit({ action: "remove", kind, row: r })
                                 }
                               >
-                                {expired(r) ? "删除" : deny ? "解封" : "移除"}
+                                {expired(r)
+                                  ? msg("删除")
+                                  : deny
+                                    ? msg("解封")
+                                    : msg("移除")}
                               </button>
                             </div>
                           </td>
@@ -590,13 +620,13 @@ function AccessList({
         <div className="ce-footnote">
           <small>
             {deny
-              ? "手动封禁立即生效，观察模式下也返回 403。"
-              : "白名单跳过 WAF 和 SecVec 检测，蜜罐路径仍隔离。"}{" "}
-            命中数从本次启动起统计。
+              ? msg("手动封禁立即生效，观察模式下也返回 403。")
+              : msg("白名单跳过 WAF 和 SecVec 检测，蜜罐路径仍隔离。")}{" "}
+            {msg("命中数从本次启动起统计。")}
           </small>
           <small>
             <Clock3 size={13} />
-            过期 30 天后自动清理
+            {msg("过期 30 天后自动清理")}
           </small>
         </div>
       </Switcher>

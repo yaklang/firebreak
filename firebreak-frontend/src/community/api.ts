@@ -1,3 +1,4 @@
+import { locale, msg } from "@/i18n";
 import type { LiveObservation } from "@/detection/secvec/SecVecTrace";
 export type User = { name: string; role: "admin" | "monitor" };
 export type Site = {
@@ -216,6 +217,7 @@ export async function api<T>(
     cache: "no-store",
     method: data === undefined ? "GET" : "POST",
     headers: {
+      "Accept-Language": locale(),
       "Content-Type":
         data instanceof Blob ? "application/zip" : "application/json",
       ...(auth ? { Authorization: "Bearer " + auth } : {}),
@@ -233,21 +235,19 @@ export async function api<T>(
       authenticate("");
       window.dispatchEvent(new Event("edge:logout"));
     }
-    throw new ApiError(
-      res.status,
-      value?.error || "无法读取本机服务，请检查运行状态后重试",
-    );
+    throw new ApiError(res.status, value?.error || "");
   }
   return value as T;
 }
-export const errText = (e: unknown) =>
-  e instanceof Error && e.name === "TimeoutError"
-    ? "请求超时，请检查连接后重试"
-    : e instanceof Error
-      ? e.message
-      : String(e);
+export function errText(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  if (e.name === "TimeoutError") return msg("请求超时，请检查连接后重试");
+  if (!e.message || (e instanceof TypeError && e.message === "Failed to fetch"))
+    return msg("无法读取本机服务，请检查运行状态后重试");
+  return e.message;
+}
 export const date = (v: string | number) =>
-  new Date(v).toLocaleString("zh-CN", {
+  new Date(v).toLocaleString(locale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -256,30 +256,30 @@ export const date = (v: string | number) =>
     hour12: false,
   });
 export const num = (v?: number) =>
-  v == null ? "—" : v.toLocaleString("zh-CN");
+  v == null ? "—" : v.toLocaleString(locale());
 export const pct = (v?: number) =>
   v == null ? "—" : (100 * v).toFixed(1) + "%";
 export const label = (value?: string) =>
   value
     ? (
         {
-          observe: "仅观察",
-          log: "仅记录",
-          block: "拦截",
-          blocked: "已拦截",
-          allow: "放行",
-          pass: "放行",
-          waf: "WAF 网关",
-          honeypot: "独立蜜罐",
-          isolated: "已隔离",
-          sanitize: "净化",
-          challenge: "验证",
-          critical: "严重",
-          high: "高危",
-          medium: "中危",
-          low: "低危",
-          info: "提示",
-          matched: "规则命中",
+          observe: msg("仅观察"),
+          log: msg("仅记录"),
+          block: msg("拦截"),
+          blocked: msg("已拦截"),
+          allow: msg("放行"),
+          pass: msg("放行"),
+          waf: msg("WAF 网关"),
+          honeypot: msg("独立蜜罐"),
+          isolated: msg("已隔离"),
+          sanitize: msg("净化"),
+          challenge: msg("验证"),
+          critical: msg("严重"),
+          high: msg("高危"),
+          medium: msg("中危"),
+          low: msg("低危"),
+          info: msg("提示"),
+          matched: msg("规则命中"),
         } as Record<string, string>
       )[value] || value
     : "—";

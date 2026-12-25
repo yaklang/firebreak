@@ -65,6 +65,10 @@ func openTestConsole(t *testing.T, dir string) *consoleTest {
 
 func (c *consoleTest) call(auth, path string, body any, status int) []byte {
 	c.t.Helper()
+	return c.callLanguage(auth, path, body, status, "")
+}
+func (c *consoleTest) callLanguage(auth, path string, body any, status int, language string) []byte {
+	c.t.Helper()
 	method := "GET"
 	var b bytes.Buffer
 	if body != nil {
@@ -74,6 +78,9 @@ func (c *consoleTest) call(auth, path string, body any, status int) []byte {
 		}
 	}
 	r := httptest.NewRequest(method, "/local/"+path, &b)
+	if language != "" {
+		r.Header.Set("Accept-Language", language)
+	}
 	r.Header.Set("Content-Type", "application/json")
 	if auth != "" {
 		r.Header.Set("Authorization", "Bearer "+auth)
@@ -364,5 +371,34 @@ func TestManagedDecoyOnlyCoversVacantPathsOnOnePlan(t *testing.T) {
 	}
 	if err = restored.set(ctx, p, ""); err != nil || restored.serve("A", "127.0.0.1", w, r) {
 		t.Fatal("retired path still active")
+	}
+}
+
+func TestAssistantRequestLanguage(t *testing.T) {
+	t.Setenv("FIREBREAK_LANG", "zh-CN")
+	c := newTestConsole(t, t.TempDir())
+	c.call(c.admin, "admission", change{Action: "manual", Domain: "private.localhost", Mode: "honeypot", Confirm: true}, 200)
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || !bytes.Contains(body, []byte("Respond in concise English")) ||
+			!bytes.Contains(body, []byte("Local summary: Connection=")) ||
+			bytes.Contains(body, []byte("private.localhost")) ||
+			bytes.Contains(body, []byte("en-GB")) {
+			t.Error("expected English instructions and aggregate counters only")
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"content\":\"Summary checked.\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer gateway.Close()
+	c.call(c.admin, "ai", aiSettings{BaseURL: gateway.URL + "/v1", Model: "local-test", NativeTools: true}, 200)
+	for _, path := range []string{"ask", "patrol"} {
+		var input any = struct{}{}
+		if path == "ask" {
+			input = map[string]any{"messages": []map[string]string{{"role": "user", "content": "Check the summary."}}}
+		}
+		reply := c.callLanguage(c.admin, path, input, 200, "en-GB")
+		if !bytes.Contains(reply, []byte("Summary checked.")) {
+			t.Errorf("missing assistant response for %s", path)
+		}
 	}
 }

@@ -93,3 +93,63 @@ func TestReplaceRemovesOriginEntity(t *testing.T) {
 		t.Fatalf("headers %v", resp.Header)
 	}
 }
+
+func TestLocalizedRepresentations(t *testing.T) {
+	// Alternate languages on the same status to exercise both cache entries.
+	for _, tc := range []struct {
+		preference, lang, message, title string
+	}{
+		{"en-US,en;q=0.8", "en", "FireBreak blocked this request.", "Request blocked"},
+		{"zh-TW", "zh-CN", "FireBreak 万径 · 止戈已拦截本次请求", "请求已拦截"},
+		{"zh;q=0.3,en;q=1", "en", "FireBreak blocked this request.", "Request blocked"},
+		{"", "zh-CN", "FireBreak 万径 · 止戈已拦截本次请求", "请求已拦截"},
+	} {
+		for _, accept := range []string{"text/html", "text/plain", "application/json"} {
+			r := httptest.NewRequest("GET", "/", nil)
+			r.Header.Set("Accept", accept)
+			r.Header.Set("Accept-Language", tc.preference)
+			w := httptest.NewRecorder()
+			if !Write(w, r, 403) || w.Code != 403 || w.Header().Get("Content-Language") != tc.lang || !strings.Contains(w.Header().Get("Vary"), "Accept-Language") {
+				t.Fatalf("%s %s: unexpected response headers %v", tc.lang, accept, w.Header())
+			}
+			body := w.Body.String()
+			switch accept {
+			case "text/html":
+				if !strings.Contains(body, `<html lang="`+tc.lang+`">`) || !strings.Contains(body, tc.title) {
+					t.Fatalf("incorrect %s block page", tc.lang)
+				}
+			case "application/json":
+				var result struct {
+					Error   string
+					Message string
+					Status  int
+				}
+				if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil || result.Status != 403 || result.Error != "request_blocked" || result.Message != tc.message {
+					t.Errorf("incorrect %s JSON body", tc.lang)
+				}
+			case "text/plain":
+				if !strings.Contains(body, tc.message) {
+					t.Errorf("incorrect %s text body", tc.lang)
+				}
+			}
+		}
+	}
+}
+
+func TestEnglishCompressedDenial(t *testing.T) {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("Accept", "text/html")
+	r.Header.Set("Accept-Language", "en")
+	r.Header.Set("Accept-Encoding", "gzip")
+	w := httptest.NewRecorder()
+	Write(w, r, 429)
+	z, err := gzip.NewReader(w.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	b, err := io.ReadAll(z)
+	if err != nil || !strings.Contains(string(b), "Too many requests.") || strings.Contains(string(b), "请求过于频繁") {
+		t.Fatal("unexpected compressed rate-limit page")
+	}
+}

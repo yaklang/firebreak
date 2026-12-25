@@ -1,3 +1,4 @@
+import { MessageError, locale, msg } from "@/i18n";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import { LanguageSwitch } from "@/i18n/LanguageSwitch";
 import { ThemeToggle } from "@/Theme";
 import { BrandMark } from "@/components/BrandMark";
 import { Button, Input } from "@/components/density";
@@ -42,10 +44,10 @@ export function OrderLink() {
       href="https://ce.firebreak.yaklang.com/"
       target="_blank"
       rel="noreferrer noopener"
-      aria-label="打开订单演示站"
-      title="打开订单演示站"
+      aria-label={msg("打开订单演示站")}
+      title={msg("打开订单演示站")}
     >
-      <span>订单演示站</span>
+      <span>{msg("订单演示站")}</span>
       <ArrowUpRight size={14} />
     </a>
   );
@@ -59,7 +61,7 @@ function FirebreakImage() {
     <button
       className="ce-firebreak"
       type="button"
-      aria-label={pinned ? "恢复品牌图形" : "展开完整防火带画面"}
+      aria-label={pinned ? msg("恢复品牌图形") : msg("展开完整防火带画面")}
       aria-pressed={pinned}
       data-expanded={expanded}
       onPointerEnter={(e) => {
@@ -79,7 +81,7 @@ function FirebreakImage() {
     >
       <img
         src={forest}
-        alt="林地与山火之间的防火隔离带"
+        alt={msg("林地与山火之间的防火隔离带")}
         draggable={false}
         fetchPriority="high"
       />
@@ -100,24 +102,29 @@ function FirebreakImage() {
 export function Login({ enter }: { enter: () => void }) {
   return (
     <main className="ce-login">
-      <section className="ce-story" aria-label="FireBreak 社区版">
+      <section className="ce-story" aria-label={msg("FireBreak 社区版")}>
         <header className="ce-signature">
           <div className="ce-logotype">
             <span className="brand-name-en" lang="en">
               FireBreak
             </span>
-            <span className="ce-hyphen">-</span>
-            <span className="brand-name-zh">万径 · 止戈</span>
+            {locale() === "zh-CN" && (
+              <>
+                <span className="ce-hyphen">-</span>
+                <span className="brand-name-zh">{msg("万径 · 止戈")}</span>
+              </>
+            )}
           </div>
           <p>
             <span lang="en">Community Edition</span>
-            <span>共筑防线</span>
+            {locale() === "zh-CN" && <span>{msg("共筑防线")}</span>}
           </p>
         </header>
         <FirebreakImage />
       </section>
-      <section className="ce-login-panel" aria-label="控制台登录">
+      <section className="ce-login-panel" aria-label={msg("控制台登录")}>
         <div className="ce-login-theme">
+          <LanguageSwitch />
           <ThemeToggle />
         </div>
         <div className="ce-login-box">
@@ -184,7 +191,9 @@ function LoginForms({ enter }: { enter: () => void }) {
   if (step && "file" in step) {
     return (
       <>
-        <h1>{state.hasAdmin ? "找回管理员密码" : "验证本机访问权限"}</h1>
+        <h1>
+          {state.hasAdmin ? msg("找回管理员密码") : msg("验证本机访问权限")}
+        </h1>
         <form
           className="ce-stack ce-setup"
           key="recovery"
@@ -195,18 +204,21 @@ function LoginForms({ enter }: { enter: () => void }) {
           }}
         >
           <div className="ce-recovery-file">
-            请在运行 FireBreak
-            的主机上打开数据目录，读取以下文件中的一次性恢复码。
+            {msg(
+              "请在运行 FireBreak 的主机上打开数据目录，读取以下文件中的一次性恢复码。",
+            )}
             <code>{step.file}</code>
             <small>
               {hosted
-                ? "请从演示服务器的数据目录中读取，勿将恢复码发送给他人。"
-                : "默认目录为 .data/firebreak/，自定义安装请查看 -data 指定的目录。"}
+                ? msg("请从演示服务器的数据目录中读取，勿将恢复码发送给他人。")
+                : msg(
+                    "默认目录为 .data/firebreak/，自定义安装请查看 -data 指定的目录。",
+                  )}
             </small>
           </div>
           {state.hasAdmin && (
             <label>
-              管理员账号
+              {msg("管理员账号")}
               <Input
                 name="name"
                 required
@@ -216,7 +228,7 @@ function LoginForms({ enter }: { enter: () => void }) {
             </label>
           )}
           <div className="ce-login-field">
-            <label htmlFor="ce-code">本机恢复码</label>
+            <label htmlFor="ce-code">{msg("本机恢复码")}</label>
             <Input
               id="ce-code"
               aria-describedby="ce-code-help"
@@ -224,19 +236,20 @@ function LoginForms({ enter }: { enter: () => void }) {
               type="password"
               required
               autoComplete="off"
-              placeholder="粘贴文件中的恢复码"
+              placeholder={msg("粘贴文件中的恢复码")}
             />
             <small id="ce-code-help">
-              有效至{" "}
-              {new Date(step.expiresAt).toLocaleTimeString("zh-CN", {
+              {msg("有效至")}{" "}
+              {new Date(step.expiresAt).toLocaleTimeString(locale(), {
                 hour12: false,
               })}
-              ，验证通过后文件自动删除。
+              {msg("，验证通过后文件自动删除。")}
             </small>
           </div>
           <Note error={task.error} />
           <Button type="submit" size="lg" disabled={task.busy}>
-            验证并继续 <ArrowRight />
+            {msg("验证并继续 ")}
+            <ArrowRight />
           </Button>
           <button
             type="button"
@@ -245,7 +258,7 @@ function LoginForms({ enter }: { enter: () => void }) {
             onClick={back}
           >
             <ArrowLeft size={14} />
-            返回登录
+            {msg("返回登录")}
           </button>
         </form>
       </>
@@ -261,7 +274,7 @@ function LoginForms({ enter }: { enter: () => void }) {
     <>
       <h1>
         <BrandMark mainColor="currentColor" accentColor="var(--ce-vermilion)" />
-        {state.hasAccounts ? "登录控制台" : "首次登录"}
+        {state.hasAccounts ? msg("登录控制台") : msg("首次登录")}
       </h1>
       <form
         key={state.hasAccounts ? "account" : "token"}
@@ -279,7 +292,7 @@ function LoginForms({ enter }: { enter: () => void }) {
       >
         {!state.hasAccounts ? (
           <div className="ce-login-field">
-            <label htmlFor="ce-token">管理令牌</label>
+            <label htmlFor="ce-token">{msg("管理令牌")}</label>
             <Input
               id="ce-token"
               aria-describedby="ce-token-help"
@@ -288,38 +301,43 @@ function LoginForms({ enter }: { enter: () => void }) {
               required
               autoComplete="off"
               placeholder={
-                hosted ? "输入演示服务器的管理令牌" : "输入本机管理令牌"
+                hosted
+                  ? msg("输入演示服务器的管理令牌")
+                  : msg("输入本机管理令牌")
               }
             />
             <small id="ce-token-help">
               {hosted
-                ? "由部署者读取演示服务器数据目录中的 "
-                : "打开本机数据目录中的 "}
-              <code>admin.token</code> 文件，验证后创建管理员账号。
+                ? msg("由部署者读取演示服务器数据目录中的 ")
+                : msg("打开本机数据目录中的 ")}
+              <code>admin.token</code>
+              {msg(" 文件，验证后创建管理员账号。")}
             </small>
           </div>
         ) : legacy ? (
           <Note>
-            本机只有监控账号，请先通过本机恢复文件创建管理员。原账号与权限将保留。
+            {msg(
+              "本机只有监控账号，请先通过本机恢复文件创建管理员。原账号与权限将保留。",
+            )}
           </Note>
         ) : (
           <>
-            {resetUser && <Note>密码已重置，请使用新密码登录。</Note>}
+            {resetUser && <Note>{msg("密码已重置，请使用新密码登录。")}</Note>}
             <label>
-              用户名
+              {msg("用户名")}
               <Input
                 name="name"
                 required
                 defaultValue={resetUser}
                 autoComplete="username"
-                placeholder={hosted ? "输入用户名" : "输入本机用户名"}
+                placeholder={hosted ? msg("输入用户名") : msg("输入本机用户名")}
               />
             </label>
             <div className="ce-login-field">
               <div className="ce-password-label">
-                <label htmlFor="ce-current">密码</label>
+                <label htmlFor="ce-current">{msg("密码")}</label>
                 <button type="button" disabled={task.busy} onClick={recover}>
-                  忘记管理员密码？
+                  {msg("忘记管理员密码？")}
                 </button>
               </div>
               <div className="ce-password">
@@ -329,11 +347,11 @@ function LoginForms({ enter }: { enter: () => void }) {
                   type={visible ? "text" : "password"}
                   required
                   autoComplete="current-password"
-                  placeholder="输入密码"
+                  placeholder={msg("输入密码")}
                 />
                 <button
                   type="button"
-                  aria-label={visible ? "隐藏密码" : "显示密码"}
+                  aria-label={visible ? msg("隐藏密码") : msg("显示密码")}
                   aria-pressed={visible}
                   onClick={() => reveal(!visible)}
                 >
@@ -346,16 +364,18 @@ function LoginForms({ enter }: { enter: () => void }) {
         <Note error={task.error} />
         <Button type="submit" size="lg" disabled={task.busy}>
           {task.busy
-            ? "正在验证…"
+            ? msg("正在验证…")
             : legacy
-              ? "创建本机管理员"
+              ? msg("创建本机管理员")
               : state.hasAccounts
-                ? "开始一起共筑防线"
-                : "验证令牌并继续"}
+                ? msg("开始一起共筑防线")
+                : msg("验证令牌并继续")}
           <ArrowRight />
         </Button>
         <div className="ce-login-footer">
-          <small>{hosted ? "仅限授权用户登录" : "仅限当前设备访问"}</small>
+          <small>
+            {hosted ? msg("仅限授权用户登录") : msg("仅限当前设备访问")}
+          </small>
           <OrderLink />
         </div>
       </form>
@@ -388,10 +408,10 @@ function AdminPassword({
   return (
     <>
       <div className="ce-setup-heading">
-        <h1>{setup.reset ? "重置管理员密码" : "创建本机管理员"}</h1>
+        <h1>{setup.reset ? msg("重置管理员密码") : msg("创建本机管理员")}</h1>
         <span className="ce-line">
           <ShieldCheck size={15} />
-          本机已验证
+          {msg("本机已验证")}
         </span>
       </div>
       <form
@@ -404,9 +424,9 @@ function AdminPassword({
             const confirmPassword = String(form.get("confirmPassword"));
             const bytes = new TextEncoder().encode(password).length;
             if (!password.trim() || bytes < 12 || bytes > 72)
-              throw new Error("密码需要 12 至 72 字节，不能全为空格");
+              throw new MessageError("密码需要 12 至 72 字节，不能全为空格");
             if (password !== confirmPassword)
-              throw new Error("两次输入的密码不一致");
+              throw new MessageError("两次输入的密码不一致");
             try {
               const result = await api<PasswordResult>("setup", {
                 setupToken: setup.setupToken,
@@ -424,7 +444,7 @@ function AdminPassword({
         }}
       >
         <div className="ce-setup-account">
-          <label htmlFor="ce-admin">管理员账号</label>
+          <label htmlFor="ce-admin">{msg("管理员账号")}</label>
           <Input
             id="ce-admin"
             value={setup.adminName}
@@ -435,12 +455,13 @@ function AdminPassword({
         </div>
         {!setup.reset && setup.adminName !== "admin" && (
           <small>
-            已有监控用户使用 admin，原账号和权限保持不变。请使用{" "}
-            {setup.adminName} 登录管理员账号。
+            {msg("已有监控用户使用 admin，原账号和权限保持不变。请使用")}{" "}
+            {setup.adminName}
+            {msg(" 登录管理员账号。")}
           </small>
         )}
         <label htmlFor="ce-password">
-          {setup.reset ? "新密码" : "设置密码"}
+          {setup.reset ? msg("新密码") : msg("设置密码")}
           <Input
             id="ce-password"
             type="password"
@@ -448,23 +469,23 @@ function AdminPassword({
             required
             autoFocus
             autoComplete="new-password"
-            placeholder="12 至 72 字节"
+            placeholder={msg("12 至 72 字节")}
           />
         </label>
         <label htmlFor="ce-confirm">
-          确认密码
+          {msg("确认密码")}
           <Input
             id="ce-confirm"
             type="password"
             name="confirmPassword"
             required
             autoComplete="new-password"
-            placeholder="再次输入密码"
+            placeholder={msg("再次输入密码")}
           />
         </label>
         <div className="ce-captcha">
           <label>
-            图形验证码
+            {msg("图形验证码")}
             <Input
               key={captchaId}
               name="captcha"
@@ -473,23 +494,23 @@ function AdminPassword({
               pattern="[0-9]{5}"
               maxLength={5}
               autoComplete="off"
-              placeholder="5 位数字"
+              placeholder={msg("5 位数字")}
             />
           </label>
           <button
             type="button"
             className="ce-refresh"
-            aria-label="更换验证码"
-            title="更换验证码"
+            aria-label={msg("更换验证码")}
+            title={msg("更换验证码")}
             disabled={task.busy}
             onClick={() => run(refresh)}
           >
             {imageError ? (
-              <span>点击重试</span>
+              <span>{msg("点击重试")}</span>
             ) : (
               <img
                 src={"/local/setup/captcha/" + captchaId}
-                alt="图形验证码"
+                alt={msg("图形验证码")}
                 onError={() => setImageError(true)}
               />
             )}
@@ -498,7 +519,7 @@ function AdminPassword({
         </div>
         <Note error={task.error} />
         <Button type="submit" size="lg" disabled={task.busy || imageError}>
-          {setup.reset ? "重置密码并返回登录" : "创建并进入控制台"}{" "}
+          {setup.reset ? msg("重置密码并返回登录") : msg("创建并进入控制台")}{" "}
           <ArrowRight />
         </Button>
         <div className="ce-line">
@@ -508,9 +529,10 @@ function AdminPassword({
             disabled={task.busy}
             onClick={back}
           >
-            <ArrowLeft size={14} /> 返回登录
+            <ArrowLeft size={14} />
+            {msg(" 返回登录")}
           </button>
-          <small className="ce-spacer">请在 5 分钟内完成设置</small>
+          <small className="ce-spacer">{msg("请在 5 分钟内完成设置")}</small>
         </div>
       </form>
     </>

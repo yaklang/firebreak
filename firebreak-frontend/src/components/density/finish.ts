@@ -1,12 +1,19 @@
+import { msg, perLocale } from "@/i18n";
 import { appearanceTokens, validColor } from "../../appearance";
 import { densityTokens, densityVariables, type Density } from "./tokens";
 
-export const shadows = {
-  none: "无阴影",
-  soft: "轻投影",
-  raised: "悬浮",
-} as const;
-export const motions = { off: "关闭", smooth: "轻快", spring: "弹性" } as const;
+export const shadows = perLocale(
+  () =>
+    ({
+      none: msg("无阴影"),
+      soft: msg("轻投影"),
+      raised: msg("悬浮"),
+    }) as const,
+);
+export const motions = perLocale(
+  () =>
+    ({ off: msg("关闭"), smooth: msg("轻快"), spring: msg("弹性") }) as const,
+);
 export const spacingLimits = {
   gap: [-2, 4],
   inset: [-4, 6],
@@ -17,10 +24,10 @@ export type ComponentSkin = {
   accent: string | null;
   square: boolean;
   radius: number | null;
-  shadow: keyof typeof shadows;
+  shadow: keyof ReturnType<typeof shadows>;
   glow: boolean;
   intensity: number;
-  motion: keyof typeof motions;
+  motion: keyof ReturnType<typeof motions>;
   // Adjustments in pixels relative to each density's spacing.
   gap: number;
   inset: number;
@@ -57,13 +64,13 @@ export function normalizeSkin(
         ? clamp(input.radius, 1, 14)
         : null,
     shadow:
-      typeof input.shadow === "string" && Object.hasOwn(shadows, input.shadow)
+      typeof input.shadow === "string" && Object.hasOwn(shadows(), input.shadow)
         ? input.shadow
         : baseSkin.shadow,
     glow: input.glow === true,
     intensity: clamp(input.intensity, 5, 100, baseSkin.intensity),
     motion:
-      typeof input.motion === "string" && Object.hasOwn(motions, input.motion)
+      typeof input.motion === "string" && Object.hasOwn(motions(), input.motion)
         ? input.motion
         : baseSkin.motion,
     gap: clamp(input.gap, ...spacingLimits.gap),

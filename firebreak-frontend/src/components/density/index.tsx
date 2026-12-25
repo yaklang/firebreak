@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import {
   createContext,
   useContext,
@@ -183,7 +184,7 @@ export function Severity({ level }: { level: "high" | "medium" | "low" }) {
       className="fb-severity"
       data-tone={{ high: "danger", medium: "warning", low: "info" }[level]}
     >
-      {{ high: "高危", medium: "中危", low: "低危" }[level]}
+      {{ high: msg("高危"), medium: msg("中危"), low: msg("低危") }[level]}
     </span>
   );
 }
@@ -253,16 +254,17 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const shown = Math.min(pages, Math.max(1, page));
   return (
-    <Toolbar className="fb-pagination" role="group" aria-label="分页">
+    <Toolbar className="fb-pagination" role="group" aria-label={msg("分页")}>
       <span aria-live="polite">
         {total > 0 ? (shown - 1) * pageSize + 1 : 0}–
-        {Math.min(shown * pageSize, total)} / {total} 条
+        {Math.min(shown * pageSize, total)} / {total}
+        {msg(" 条")}
       </span>
       <Button
         size="icon-sm"
         variant="outline"
         disabled={shown === 1}
-        aria-label="上一页"
+        aria-label={msg("上一页")}
         onClick={() => onPage(shown - 1)}
       >
         <ChevronLeft />
@@ -274,7 +276,7 @@ export function Pagination({
         size="icon-sm"
         variant="outline"
         disabled={shown === pages}
-        aria-label="下一页"
+        aria-label={msg("下一页")}
         onClick={() => onPage(shown + 1)}
       >
         <ChevronRight />

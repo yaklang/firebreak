@@ -1,12 +1,13 @@
+import { msg, perLocale } from "@/i18n";
 import { useEffect, useState } from "react";
 import { baseSkin, normalizeSkin, type ComponentSkin } from "./finish";
 import { modes, type Density } from "./tokens";
 
-export const looks = [
-  { name: "经典", hint: "跟随主题 · 轻投影", skin: baseSkin },
+export const looks = perLocale(() => [
+  { name: msg("经典"), hint: msg("跟随主题 · 轻投影"), skin: baseSkin },
   {
-    name: "精密直角",
-    hint: "直角 · 无阴影",
+    name: msg("精密直角"),
+    hint: msg("直角 · 无阴影"),
     skin: normalizeSkin({
       square: true,
       shadow: "none",
@@ -14,8 +15,8 @@ export const looks = [
     }),
   },
   {
-    name: "柔和悬浮",
-    hint: "12 px · 弹性",
+    name: msg("柔和悬浮"),
+    hint: msg("12 px · 弹性"),
     skin: normalizeSkin({
       radius: 12,
       shadow: "raised",
@@ -27,8 +28,8 @@ export const looks = [
     }),
   },
   {
-    name: "青色辉光",
-    hint: "微光 · 弹性",
+    name: msg("青色辉光"),
+    hint: msg("微光 · 弹性"),
     skin: normalizeSkin({
       radius: 6,
       glow: true,
@@ -37,7 +38,7 @@ export const looks = [
       accent: "#007e88",
     }),
   },
-];
+]);
 
 type Selection = { mode: Density; skin: ComponentSkin };
 type Workspace = Selection & { saved?: Selection };
@@ -87,7 +88,9 @@ export function useStyleKit(studio = true) {
   }, [key, defaults]);
   const { skin, mode, saved } = value;
   const signature = JSON.stringify(skin);
-  const current = looks.find((look) => JSON.stringify(look.skin) === signature);
+  const current = looks().find(
+    (look) => JSON.stringify(look.skin) === signature,
+  );
   const matchesSaved =
     saved?.mode === mode && JSON.stringify(saved.skin) === signature;
   return {
@@ -97,7 +100,7 @@ export function useStyleKit(studio = true) {
     local,
     saved,
     matchesSaved,
-    label: current?.name ?? (matchesSaved ? "我的方案" : "自定义"),
+    label: current?.name ?? (matchesSaved ? msg("我的方案") : msg("自定义")),
     change: (mode: Density) => set((prev) => ({ ...prev, mode })),
     edit: (patch: Partial<ComponentSkin>) =>
       set((prev) => ({

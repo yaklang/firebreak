@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import {
   Children,
   Fragment,
@@ -68,7 +69,9 @@ export function HeaderActions({
             typeof window !== "undefined" && window.innerWidth < threshold
               ? itemCount
               : 0;
-          setOverflowCount((prev) => (prev === fallbackAll ? prev : fallbackAll));
+          setOverflowCount((prev) =>
+            prev === fallbackAll ? prev : fallbackAll,
+          );
           setPrimaryCompact((prev) =>
             prev === (fallbackAll === itemCount && itemCount > 0)
               ? prev
@@ -96,8 +99,12 @@ export function HeaderActions({
       if (!hasGeometry) {
         const nextOverflow = header.clientWidth < threshold ? itemCount : 0;
         const nextCompact = nextOverflow === itemCount && itemCount > 0;
-        setOverflowCount((prev) => (prev === nextOverflow ? prev : nextOverflow));
-        setPrimaryCompact((prev) => (prev === nextCompact ? prev : nextCompact));
+        setOverflowCount((prev) =>
+          prev === nextOverflow ? prev : nextOverflow,
+        );
+        setPrimaryCompact((prev) =>
+          prev === nextCompact ? prev : nextCompact,
+        );
         return;
       }
 
@@ -105,18 +112,27 @@ export function HeaderActions({
       const padX =
         (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
       const innerW = Math.max(0, header.clientWidth - padX);
-      const titleEl = header.querySelector("h1, h2, h3, :scope > [role='tablist']");
+      const titleEl = header.querySelector(
+        "h1, h2, h3, :scope > [role='tablist']",
+      );
       const rawTitleW =
         titleEl instanceof HTMLElement
-          ? Math.ceil(titleEl.scrollWidth || titleEl.getBoundingClientRect().width)
+          ? Math.ceil(
+              titleEl.scrollWidth || titleEl.getBoundingClientRect().width,
+            )
           : 0;
       const titleW =
         titleEl?.getAttribute("role") === "tablist"
           ? rawTitleW
           : Math.min(rawTitleW, Math.max(88, Math.floor(innerW * 0.45)));
       const extra = header.querySelector<HTMLElement>(".heading-extra");
-      const extraWidth = extra ? Math.ceil(extra.getBoundingClientRect().width) + 12 : 0;
-      const available = Math.max(0, innerW - titleW - extraWidth - (titleW > 0 ? 16 : 0));
+      const extraWidth = extra
+        ? Math.ceil(extra.getBoundingClientRect().width) + 12
+        : 0;
+      const available = Math.max(
+        0,
+        innerW - titleW - extraWidth - (titleW > 0 ? 16 : 0),
+      );
 
       const gap = ref.current
         ? parseFloat(getComputedStyle(ref.current).columnGap)
@@ -180,8 +196,8 @@ export function HeaderActions({
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label="更多页面操作"
-              title="更多页面操作"
+              aria-label={msg("更多页面操作")}
+              title={msg("更多页面操作")}
             >
               <MoreHorizontal size={17} />
             </Button>
@@ -192,7 +208,7 @@ export function HeaderActions({
               align="end"
               sideOffset={8}
               collisionPadding={10}
-              aria-label="页面操作"
+              aria-label={msg("页面操作")}
               onInteractOutside={(event) => {
                 if (
                   event.target instanceof Element &&
@@ -202,12 +218,12 @@ export function HeaderActions({
               }}
             >
               <div className="header-controls-title">
-                <strong>页面操作</strong>
+                <strong>{msg("页面操作")}</strong>
                 <Popover.Close asChild>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="关闭页面操作"
+                    aria-label={msg("关闭页面操作")}
                   >
                     <X size={15} />
                   </Button>

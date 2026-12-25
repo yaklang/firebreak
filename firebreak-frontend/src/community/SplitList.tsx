@@ -1,3 +1,5 @@
+import { useError } from "./useError";
+import { msg } from "@/i18n";
 import {
   useCallback,
   useEffect,
@@ -8,7 +10,7 @@ import {
 } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { Button } from "@/components/density";
-import { errText, num } from "./api";
+import { num } from "./api";
 import { Note, useEdge } from "./ui";
 
 type Page<Row, Stats> = { rows: Row[]; next?: string; stats?: Stats };
@@ -35,7 +37,7 @@ export function useSplitList<Row, Stats>(
 ) {
   const { at } = useEdge();
   const [data, put] = useState<Page<Row, Stats>>(),
-    [error, warn] = useState(""),
+    [error, warn] = useError(),
     [busy, wait] = useState(false);
   const [selected, select] = useState(initial);
   const view = useRef<HTMLDivElement>(null),
@@ -71,7 +73,7 @@ export function useSplitList<Row, Stats>(
         if (advanceFrom && page.rows[0])
           select((id) => (id === advanceFrom ? keyOf(page.rows[0]) : id));
       } catch (e) {
-        if (!ctl.signal.aborted) warn(errText(e));
+        if (!ctl.signal.aborted) warn(e);
       } finally {
         if (request.current === ctl) {
           request.current = null;
@@ -171,7 +173,7 @@ export function SplitScroll({
   children,
   empty,
   className = "",
-  unit = "条记录",
+  unit = msg("条记录"),
 }: {
   state: ReturnType<typeof useSplitList>["scroll"];
   name: string;
@@ -233,13 +235,13 @@ export function SplitScroll({
         (busy || more || length > 8) && (
           <div className="ce-page-tail">
             {busy ? (
-              "正在加载…"
+              msg("正在加载…")
             ) : more ? (
               <button className="ce-link" onClick={more}>
-                加载更多
+                {msg("加载更多")}
               </button>
             ) : (
-              "已显示全部 " + num(length) + " " + unit
+              msg("已显示全部 ") + num(length) + " " + unit
             )}
           </div>
         )
@@ -284,8 +286,8 @@ export function SelectionActions({
       <Button
         size="sm"
         variant="ghost"
-        aria-label="上一条"
-        title="上一条"
+        aria-label={msg("上一条")}
+        title={msg("上一条")}
         disabled={!previous}
         onClick={previous}
       >
@@ -294,8 +296,8 @@ export function SelectionActions({
       <Button
         size="sm"
         variant="ghost"
-        aria-label="下一条"
-        title="下一条"
+        aria-label={msg("下一条")}
+        title={msg("下一条")}
         disabled={!next}
         onClick={next}
       >

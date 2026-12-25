@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { useState, type CSSProperties } from "react";
 import { SunMedium } from "lucide-react";
 import {
@@ -83,7 +84,7 @@ function Slider({
         <input
           type="number"
           inputMode="numeric"
-          aria-label={label + "数值"}
+          aria-label={msg("{0}数值", label)}
           min={min}
           max={max}
           disabled={disabled}
@@ -113,7 +114,7 @@ export function Effects({ kit, quick = false }: Props & { quick?: boolean }) {
   return (
     <>
       <Slider
-        label="控件圆角"
+        label={msg("控件圆角")}
         max={14}
         value={sizes.radius}
         set={(radius) =>
@@ -121,31 +122,31 @@ export function Effects({ kit, quick = false }: Props & { quick?: boolean }) {
         }
       />
       <Options
-        label="按钮阴影"
+        label={msg("按钮阴影")}
         value={skin.shadow}
-        items={shadows}
+        items={shadows()}
         set={(shadow) => edit({ shadow })}
       />
       <Options
-        label="交互动效"
+        label={msg("交互动效")}
         value={skin.motion}
-        items={motions}
+        items={motions()}
         set={(motion) => edit({ motion })}
       />
       <div className="studio-line studio-bloom">
-        <span>发光效果</span>
+        <span>{msg("发光效果")}</span>
         <SunMedium size={15} />
-        <span>主按钮、状态与焦点</span>
+        <span>{msg("主按钮、状态与焦点")}</span>
         <Toggle
           hideLabel
-          label="发光效果"
+          label={msg("发光效果")}
           checked={skin.glow}
           onCheckedChange={(glow) => edit({ glow })}
         />
       </div>
       {(!quick || skin.glow) && (
         <Slider
-          label="发光强度"
+          label={msg("发光强度")}
           min={5}
           max={100}
           unit="%"
@@ -166,15 +167,15 @@ export function SpacingControls({ kit }: Props) {
     <>
       {" "}
       <div className="studio-section">
-        <strong>间距微调</strong>
+        <strong>{msg("间距微调")}</strong>
         <button onClick={() => edit({ gap: 0, inset: 0, gutter: 0 })}>
-          跟随密度
+          {msg("跟随密度")}
         </button>
       </div>
       {(Object.keys(spacingLimits) as SpaceKey[]).map((key) => (
         <Slider
           key={key}
-          label={sizeInfo[key][0]}
+          label={sizeInfo()[key][0]}
           value={tokens[key]}
           min={sizes[key] + spacingLimits[key][0]}
           max={Math.min(

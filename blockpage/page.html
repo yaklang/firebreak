@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{.Language}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>{{if .Blocked}}请求已拦截{{else}}拦截标识测试{{end}} · FireBreak 万径 · 止戈</title>
+<title>{{if .Blocked}}{{.Text "请求已拦截" "Request blocked"}}{{else}}{{.Text "拦截标识测试" "Block page preview"}}{{end}} · {{.Text "FireBreak 万径 · 止戈" "FireBreak"}}</title>
 <style>
   * { box-sizing: border-box }
   html { background: #0c211c; color: #e8eee4; font: 16px/1.65 system-ui, sans-serif }
@@ -58,24 +58,24 @@
 </style>
 </head>
 <body>
-<header>{{template "brand.html"}}<small>网站防护</small></header>
+<header>{{template "brand.html" .}}<small>{{.Text "网站防护" "Site protection"}}</small></header>
 <main>
-  {{template "block-seal.svg"}}
+  {{template "block-seal.svg" .}}
   <section aria-labelledby="heading">
     {{if .Blocked}}
-    <div class="warning">安全警告</div>
+    <div class="warning">{{.Text "安全警告" "Security alert"}}</div>
     <div class="code" role="img" aria-label="HTTP {{.Code}}">{{slice .Code 0 1}}<i>{{slice .Code 1 2}}</i>{{slice .Code 2}}</div>
-    <h1 id="heading">请求已拦截</h1>
-    <p class="notice">{{if eq .Code "429"}}请求过于频繁，请稍后重试。{{else}}防护规则已阻止本次访问。请停止重复提交。{{end}}<br>如需核查，请向网站管理员提供访问时间。</p>
-    <a href="/"><span>返回网站首页</span><span aria-hidden="true">→</span></a>
+    <h1 id="heading">{{.Text "请求已拦截" "Request blocked"}}</h1>
+    <p class="notice">{{if eq .Code "429"}}{{.Text "请求过于频繁，请稍后重试。" "Too many requests. Please try again later."}}{{else}}{{.Text "防护规则已阻止本次访问。请停止重复提交。" "A site protection rule blocked this request. Please avoid repeated submissions."}}{{end}}<br>{{.Text "如需核查，请向网站管理员提供访问时间。" "For help, tell the site administrator when you tried to visit."}}</p>
+    <a href="/"><span>{{.Text "返回网站首页" "Return to homepage"}}</span><span aria-hidden="true">→</span></a>
     {{else}}
-    <h1 id="heading">拦截标识测试</h1>
-    <p>输入 <code>ZHIGE-403</code> 查看拦截页，也可以输入其他文字测试放行。</p>
+    <h1 id="heading">{{.Text "拦截标识测试" "Block page preview"}}</h1>
+    <p>{{.Text "输入" "Enter"}} <code>ZHIGE-403</code> {{.Text "查看拦截页，也可以输入其他文字测试放行。" "to preview the block page. Other text displays the allowed response."}}</p>
     <form action="/check" method="get">
-      <label for="sample">测试内容</label>
-      <div class="controls"><input id="sample" name="q" value="ZHIGE-403" required maxlength="120" autocomplete="off" spellcheck="false"><button>发送请求</button></div>
+      <label for="sample">{{.Text "测试内容" "Sample text"}}</label>
+      <div class="controls"><input id="sample" name="q" value="ZHIGE-403" required maxlength="120" autocomplete="off" spellcheck="false"><button>{{.Text "发送请求" "Send request"}}</button></div>
     </form>
-    {{if .Passed}}<p role="status">请求已放行 · HTTP 200</p>{{end}}
+    {{if .Passed}}<p role="status">{{.Text "请求已放行 · HTTP 200" "Request allowed · HTTP 200"}}</p>{{end}}
     {{end}}
   </section>
 </main>

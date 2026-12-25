@@ -11,6 +11,7 @@ require (
 	github.com/yaklang/minirehs v0.2.7
 	github.com/yaklang/secvec v0.4.0
 	github.com/yaklang/yaklang v1.4.9-beta9.0.20261202014834-51ca6d7bf6d3
+	golang.org/x/text v0.22.0
 )
 
 require (
@@ -169,7 +170,6 @@ require (
 	golang.org/x/net v0.35.0
 	golang.org/x/sync v0.11.0 // indirect
 	golang.org/x/sys v0.30.0
-	golang.org/x/text v0.22.0 // indirect
 	golang.org/x/time v0.5.0 // indirect
 	golang.org/x/tools v0.26.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20241015192408-796eee8c2d53 // indirect

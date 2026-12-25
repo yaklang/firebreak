@@ -1,3 +1,7 @@
+import { useError } from "./useError";
+import { categoryName } from "@/i18n/labels";
+import { useLocale } from "@/i18n/LanguageSwitch";
+import { msg, perLocale } from "@/i18n";
 import { Credibility, Tier } from "./Credibility";
 import {
   memo,
@@ -28,7 +32,7 @@ import {
 } from "@/components/density";
 import { LiveTrace } from "@/detection/secvec/LiveTrace";
 import type { LiveObservation } from "@/detection/secvec/SecVecTrace";
-import { api, current, date, errText, label, num, type EventRow } from "./api";
+import { api, current, date, label, num, type EventRow } from "./api";
 import { Action, Empty, Note, useEdge } from "./ui";
 import {
   periods,
@@ -47,12 +51,15 @@ import {
 import { BanIP } from "./Access";
 import { explanation } from "./explain";
 
-const verdicts = {
-  alert: ["原生告警", "danger"],
-  review: ["建议复核", "warning"],
-  clear: ["未告警", "neutral"],
-  summary: ["仅摘要", "neutral"],
-} as const;
+const verdicts = perLocale(
+  () =>
+    ({
+      alert: [msg("原生告警"), "danger"],
+      review: [msg("建议复核"), "warning"],
+      clear: [msg("未告警"), "neutral"],
+      summary: [msg("仅摘要"), "neutral"],
+    }) as const,
+);
 type Hit = Entry & {
   tier: string;
   cwe?: string;
@@ -64,7 +71,7 @@ type Hit = Entry & {
     localized?: boolean;
   };
   hasPacket?: boolean;
-  http: keyof typeof verdicts;
+  http: keyof ReturnType<typeof verdicts>;
 };
 type Page = {
   rows: Hit[];
@@ -124,15 +131,19 @@ export function RequestPacket({
   const readable = readableValue(match, where);
   const legacy = packet && !packet.demo && !packet.original;
   return (
-    <section className="ce-packet" aria-label="原始命中报文">
+    <section className="ce-packet" aria-label={msg("原始命中报文")}>
       <div className="ce-line ce-packet-head">
         <FileCode2 size={15} />
-        <strong>原始命中报文</strong>
+        <strong>{msg("原始命中报文")}</strong>
         {packet && (
           <small>
-            {packet.demo ? "模拟报文 · " : legacy ? "历史脱敏 · " : ""}
+            {packet.demo
+              ? msg("模拟报文 · ")
+              : legacy
+                ? msg("历史脱敏 · ")
+                : ""}
             <span>{num(bytes.length)} B</span>
-            {packet.partial && " · 仅部分"}
+            {packet.partial && msg(" · 仅部分")}
           </small>
         )}
         <span className="ce-spacer" />
@@ -140,24 +151,28 @@ export function RequestPacket({
           <Button
             size="sm"
             variant="ghost"
-            aria-label={evidence?.localized ? "定位 Payload" : "定位字段"}
-            title={evidence?.localized ? "定位 Payload" : "定位字段"}
+            aria-label={
+              evidence?.localized ? msg("定位 Payload") : msg("定位字段")
+            }
+            title={evidence?.localized ? msg("定位 Payload") : msg("定位字段")}
             onClick={locate}
           >
             <Crosshair />
-            <span>{evidence?.localized ? "定位 Payload" : "定位字段"}</span>
+            <span>
+              {evidence?.localized ? msg("定位 Payload") : msg("定位字段")}
+            </span>
           </Button>
         )}
         {packet && (
           <Button
             variant="ghost"
             size="sm"
-            aria-label="复制报文"
-            title="复制已留存的报文"
+            aria-label={msg("复制报文")}
+            title={msg("复制已留存的报文")}
             onClick={() =>
               void navigator.clipboard.writeText(packet.wire).then(
-                () => toast("已复制报文"),
-                () => toast("复制失败，请手动选择报文"),
+                () => toast(msg("已复制报文")),
+                () => toast(msg("复制失败，请手动选择报文")),
               )
             }
           >
@@ -169,9 +184,9 @@ export function RequestPacket({
         <>
           {valid && (
             <div className="ce-match">
-              <b>{evidence?.localized ? "Payload" : "命中字段"}</b>
+              <b>{evidence?.localized ? "Payload" : msg("命中字段")}</b>
               <code dir="ltr">{readable}</code>
-              {readable !== match && <small>URL 解码</small>}
+              {readable !== match && <small>{msg("URL 解码")}</small>}
             </div>
           )}
           <pre className="ce-wire" ref={box} tabIndex={0}>
@@ -192,29 +207,33 @@ export function RequestPacket({
               </b>
               <span>
                 {evidence?.localized
-                  ? "高亮区间为引擎定位的 Payload 片段。"
-                  : "高亮整个归因字段，未定位到更小的 Payload 片段。"}
+                  ? msg("高亮区间为引擎定位的 Payload 片段。")
+                  : msg("高亮整个归因字段，未定位到更小的 Payload 片段。")}
               </span>
             </div>
           ) : (
             <small>
               {end > bytes.length && packet.partial
-                ? "归因区间超出已保留的报文。"
-                : "本次研判未返回可核对的字节区间。"}
+                ? msg("归因区间超出已保留的报文。")
+                : msg("本次研判未返回可核对的字节区间。")}
             </small>
           )}
           {legacy && (
-            <small>旧版仅保存了脱敏报文，星号覆盖的内容无法恢复。</small>
+            <small>
+              {msg("旧版仅保存了脱敏报文，星号覆盖的内容无法恢复。")}
+            </small>
           )}
           {packet.wireBytes && (
-            <small>报文含非 UTF-8 字节，定位使用原始字节偏移。</small>
+            <small>{msg("报文含非 UTF-8 字节，定位使用原始字节偏移。")}</small>
           )}
         </>
       ) : (
         <div className="ce-missing-packet">
           {admin
-            ? "没有可用报文。本机保留近 24 小时内最近 512 份命中报文，历史摘要无法还原。"
-            : "仅管理员可查看原始报文。"}
+            ? msg(
+                "没有可用报文。本机保留近 24 小时内最近 512 份命中报文，历史摘要无法还原。",
+              )
+            : msg("仅管理员可查看原始报文。")}
         </div>
       )}
     </section>
@@ -232,7 +251,7 @@ function Findings({
 }) {
   const { admin } = useEdge();
   const [data, put] = useState<Detail>(),
-    [error, warn] = useState(""),
+    [error, warn] = useError(),
     [retry, again] = useState(0),
     [review, flag] = useState(false);
   useEffect(() => {
@@ -243,7 +262,7 @@ function Findings({
         if (!ctl.signal.aborted) put(v);
       })
       .catch((e) => {
-        if (!ctl.signal.aborted) warn(errText(e));
+        if (!ctl.signal.aborted) warn(e);
       });
     return () => ctl.abort();
   }, [row.id, retry]);
@@ -257,14 +276,14 @@ function Findings({
       icon={<Fingerprint />}
       title={
         <>
-          语义归因{" "}
+          {msg("语义归因")}{" "}
           <small>
-            {row.category} · {row.ip || "未知来源"}
+            {categoryName(row.category)} · {row.ip || msg("未知来源")}
           </small>
         </>
       }
       actions={
-        <SelectionActions steps={steps} closeLabel="收起研判详情">
+        <SelectionActions steps={steps} closeLabel={msg("收起研判详情")}>
           <BanIP ip={row.ip} source="secvec" reason={row.category} />
           {admin && (
             <Button
@@ -274,7 +293,7 @@ function Findings({
               onClick={() => flag(true)}
             >
               <Flag />
-              标注误报
+              {msg("标注误报")}
             </Button>
           )}
         </SelectionActions>
@@ -283,7 +302,7 @@ function Findings({
       {error ? (
         <Note error={error} retry={() => again((n) => n + 1)} />
       ) : !data ? (
-        <div className="ce-tools ce-muted">正在读取归因证据…</div>
+        <div className="ce-tools ce-muted">{msg("正在读取归因证据…")}</div>
       ) : (
         <div className="ce-proof">
           <div className="ce-proof-trace ce-stack">
@@ -300,9 +319,9 @@ function Findings({
             <RequestPacket packet={data.packet} obs={obs} />
             <div className="ce-reading">
               <div className="ce-line">
-                <strong>判定解读</strong>
+                <strong>{msg("判定解读")}</strong>
                 <small>
-                  {[v?.cwe, v?.attackTacticCn, v?.attackId]
+                  {[v?.cwe, categoryName(v?.attackTacticCn), v?.attackId]
                     .filter(Boolean)
                     .join(" · ")}
                 </small>
@@ -316,24 +335,28 @@ function Findings({
                     }
                     className="ce-link ce-spacer"
                   >
-                    查看 IP 记录
+                    {msg("查看 IP 记录")}
                   </a>
                 )}
               </div>
               <p>
                 {explain ||
-                  "结合请求来源、参数用途和业务日志核对这次命中。模型分类本身不能证明攻击成功。"}
+                  msg(
+                    "结合请求来源、参数用途和业务日志核对这次命中。模型分类本身不能证明攻击成功。",
+                  )}
               </p>
               {obs && (
                 <div className="ce-line ce-outcome">
                   <Credibility />
                   <Tier value={v?.tier || row.tier} />
-                  <span>实际动作</span>
+                  <span>{msg("实际动作")}</span>
                   <b>{label(data.event.result.action)}</b>
                 </div>
               )}
               {obs && !obs.result.coverage.complete && (
-                <Note>本次分析未完全覆盖输入，建议结合上下文复核。</Note>
+                <Note>
+                  {msg("本次分析未完全覆盖输入，建议结合上下文复核。")}
+                </Note>
               )}
             </div>
           </div>
@@ -403,7 +426,9 @@ function RequestCell({ row }: { row: Hit }) {
               <code dir="ltr">{readable}</code>
             </span>
           )}
-          {row.hasPacket && <FileCode2 size={13} aria-label="可查看报文" />}
+          {row.hasPacket && (
+            <FileCode2 size={13} aria-label={msg("可查看报文")} />
+          )}
         </button>
       </TooltipTrigger>
       <TooltipContent
@@ -421,7 +446,7 @@ function RequestCell({ row }: { row: Hit }) {
             <span>
               <b>
                 {location?.toUpperCase()}{" "}
-                {request?.localized ? "Payload" : "命中字段"}
+                {request?.localized ? "Payload" : msg("命中字段")}
               </b>
               <code dir="ltr">{readable}</code>
             </span>
@@ -441,7 +466,8 @@ const AlertRow = memo(function AlertRow({
   selected: boolean;
   pick: (id: string) => void;
 }) {
-  const [verdict, tone] = verdicts[row.http];
+  useLocale();
+  const [verdict, tone] = verdicts()[row.http];
   return (
     <tr
       aria-selected={selected}
@@ -457,7 +483,7 @@ const AlertRow = memo(function AlertRow({
     >
       <td>{date(row.stamp * 1000)}</td>
       <td title={[row.cwe, row.rule].filter(Boolean).join(" · ")}>
-        <strong>{row.category}</strong>
+        <strong>{categoryName(row.category)}</strong>
       </td>
       <td className="ce-request-ip" title={row.ip}>
         {row.ip || "—"}
@@ -473,14 +499,14 @@ const AlertRow = memo(function AlertRow({
       </td>
       <td>
         {row.action === "block" || row.action === "blocked" ? (
-          <Status tone="success">已拦截</Status>
+          <Status tone="success">{msg("已拦截")}</Status>
         ) : (
           label(row.action)
         )}
       </td>
       <td>
         <button className="ce-link" aria-expanded={selected}>
-          {selected ? "收起" : "研判"}
+          {selected ? msg("收起") : msg("研判")}
         </button>
       </td>
     </tr>
@@ -498,20 +524,20 @@ export function Semantic({
     { active, trap } = current(s);
   if (!active || trap)
     return (
-      <Panel title="语义命中" icon={<ScanLine />}>
+      <Panel title={msg("语义命中")} icon={<ScanLine />}>
         <Empty
           kind="scanner"
-          title={active ? "当前为独立蜜罐" : "尚未接入网站"}
+          title={active ? msg("当前为独立蜜罐") : msg("尚未接入网站")}
           description={
             active
-              ? "隔离的蜜罐会话不经过 WAF。可查看访问记录或离线测试请求。"
-              : "网站接入后，这里会显示 SecVec 命中记录和字段证据。"
+              ? msg("隔离的蜜罐会话不经过 WAF。可查看访问记录或离线测试请求。")
+              : msg("网站接入后，这里会显示 SecVec 命中记录和字段证据。")
           }
         >
           <Action to={active ? "trap/sessions" : "site"}>
-            {active ? "访问记录" : "网站接入"}
+            {active ? msg("访问记录") : msg("网站接入")}
           </Action>
-          <Action to="secvec/test">离线测试</Action>
+          <Action to="secvec/test">{msg("离线测试")}</Action>
         </Empty>
       </Panel>
     );
@@ -519,7 +545,7 @@ export function Semantic({
     <AlertTable
       path={path.startsWith("/") && path.length <= 96 ? path : ""}
       initial={
-        range && Object.hasOwn(periods, range) ? (range as Period) : "24h"
+        range && Object.hasOwn(periods(), range) ? (range as Period) : "24h"
       }
     />
   );
@@ -594,11 +620,13 @@ function AlertTable({ initial, path }: { initial: Period; path: string }) {
         icon={<ScanLine />}
         title={
           <>
-            语义命中 <b>{num(stats?.total)}</b>
+            {msg("语义命中 ")}
+            <b>{num(stats?.total)}</b>
             {stats && (
               <small>
-                已拦截 {num(stats.blocked)}{" "}
-                <span>· {num(stats.sources)} 个来源 IP</span>
+                {msg("已拦截 ")}
+                {num(stats.blocked)}{" "}
+                <span>· {msg("{0} 个来源 IP", num(stats.sources))}</span>
               </small>
             )}
           </>
@@ -610,37 +638,40 @@ function AlertTable({ initial, path }: { initial: Period; path: string }) {
                 variant={withPacket ? "default" : "outline"}
                 size="sm"
                 aria-pressed={withPacket}
-                aria-label="只看有报文的命中"
-                title={withPacket ? "显示所有命中" : "只看有报文的命中"}
+                aria-label={msg("只看有报文的命中")}
+                title={
+                  withPacket ? msg("显示所有命中") : msg("只看有报文的命中")
+                }
                 onClick={() => onlyPackets((v) => !v)}
                 className="ce-available"
               >
-                有报文 {stats ? num(stats.packets || 0) : "—"}
+                {msg("有报文 ")}
+                {stats ? num(stats.packets || 0) : "—"}
               </Button>
             )}
             <Input
               type="search"
-              aria-label="搜索语义命中"
+              aria-label={msg("搜索语义命中")}
               placeholder={
-                admin ? "IP、路径、Payload…" : "IP、路径、类型或规则"
+                admin ? msg("IP、路径、Payload…") : msg("IP、路径、类型或规则")
               }
               value={term}
               onChange={(e) => type(e.target.value)}
               maxLength={96}
             />
             <NativeSelect
-              aria-label="攻击类型"
+              aria-label={msg("攻击类型")}
               value={category}
               onChange={(e) => filter(e.target.value)}
             >
-              <option value="">全部攻击类型</option>
+              <option value="">{msg("全部攻击类型")}</option>
               {category &&
                 !stats?.categories.some((g) => g.name === category) && (
-                  <option>{category}</option>
+                  <option value={category}>{categoryName(category)}</option>
                 )}
               {stats?.categories.map((g) => (
                 <option key={g.name} value={g.name}>
-                  {g.name} · {num(g.hits)}
+                  {categoryName(g.name)} · {num(g.hits)}
                 </option>
               ))}
             </NativeSelect>
@@ -649,8 +680,8 @@ function AlertTable({ initial, path }: { initial: Period; path: string }) {
               variant="ghost"
               size="sm"
               disabled={busy}
-              title="返回最新命中"
-              aria-label="返回最新命中"
+              title={msg("返回最新命中")}
+              aria-label={msg("返回最新命中")}
               onClick={refresh}
             >
               <RefreshCw />
@@ -660,48 +691,52 @@ function AlertTable({ initial, path }: { initial: Period; path: string }) {
       >
         <SplitScroll
           state={scroll}
-          name="语义命中列表"
-          unit="条命中"
+          name={msg("语义命中列表")}
+          unit={msg("条命中")}
           empty={
             <Empty
               kind="scanner"
               title={
                 search || category || withPacket
-                  ? "没有符合条件的命中"
-                  : "当前时段没有语义命中"
+                  ? msg("没有符合条件的命中")
+                  : msg("当前时段没有语义命中")
               }
               description={
                 path && search === path
-                  ? "正在查找本次请求。若由 IP 名单或自定义规则提前拦截，请到安全分析核对。"
-                  : "可扩大时间范围。自定义规则命中请查看安全分析，离线测试不写入此列表。"
+                  ? msg(
+                      "正在查找本次请求。若由 IP 名单或自定义规则提前拦截，请到安全分析核对。",
+                    )
+                  : msg(
+                      "可扩大时间范围。自定义规则命中请查看安全分析，离线测试不写入此列表。",
+                    )
               }
             >
               {search || category || withPacket ? (
                 <Button variant="outline" onClick={reset}>
-                  清除筛选
+                  {msg("清除筛选")}
                 </Button>
               ) : (
-                <Action to="secvec/test">离线测试</Action>
+                <Action to="secvec/test">{msg("离线测试")}</Action>
               )}
             </Empty>
           }
         >
-          <table aria-label="语义告警">
+          <table aria-label={msg("语义告警")}>
             <thead>
               <tr>
-                <th>命中时间</th>
-                <th>攻击类型</th>
-                <th>来源 IP</th>
+                <th>{msg("命中时间")}</th>
+                <th>{msg("攻击类型")}</th>
+                <th>{msg("来源 IP")}</th>
                 <th>
-                  请求
+                  {msg("请求")}
                   {admin && <span className="ce-request-hint"> / Payload</span>}
                 </th>
-                <th className="ce-optional">HTTP 研判</th>
+                <th className="ce-optional">{msg("HTTP 研判")}</th>
                 <th>
                   <Credibility />
                 </th>
-                <th>实际动作</th>
-                <th>详情</th>
+                <th>{msg("实际动作")}</th>
+                <th>{msg("详情")}</th>
               </tr>
             </thead>
             <tbody>

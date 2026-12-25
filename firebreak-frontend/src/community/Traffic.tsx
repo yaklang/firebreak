@@ -1,10 +1,11 @@
+import { locale, msg } from "@/i18n";
 import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { Panel } from "@/components/density";
 import { num, type Interval } from "./api";
 
 function stamp(at: number) {
-  return new Date(at * 1000).toLocaleTimeString("zh-CN", { hour12: false });
+  return new Date(at * 1000).toLocaleTimeString(locale(), { hour12: false });
 }
 export function Traffic({ points }: { points: Interval[] }) {
   const [index, set] = useState<number>();
@@ -26,29 +27,37 @@ export function Traffic({ points }: { points: Interval[] }) {
   }
   return (
     <Panel
-      title="入口流量"
+      title={msg("入口流量")}
       icon={<ChartNoAxesCombined />}
-      actions={<small>每 15 秒 · 最长 15 分钟 · 对数压缩</small>}
+      actions={<small>{msg("每 15 秒 · 最长 15 分钟 · 对数压缩")}</small>}
     >
       {!points.length ? (
         <small>
-          正在采集当前入口计数。完成首个区间后显示趋势，重新接入后重新计时。
+          {msg(
+            "正在采集当前入口计数。完成首个区间后显示趋势，重新接入后重新计时。",
+          )}
         </small>
       ) : (
         <>
           <div className="ce-line ce-legend">
             <small>
-              {hover ? stamp(hover.end) + " 前 15 秒" : "已采集区间合计"}
+              {hover
+                ? stamp(hover.end) + msg(" 前 15 秒")
+                : msg("已采集区间合计")}
             </small>
             <span>
-              请求 <b>{num(hover?.requests ?? sum)}</b>
+              {msg("请求 ")}
+              <b>{num(hover?.requests ?? sum)}</b>
             </span>
             <span>
-              阻断 <b>{num(hover?.blocked ?? blocks)}</b>
+              {msg("阻断 ")}
+              <b>{num(hover?.blocked ?? blocks)}</b>
             </span>
             <span className="ce-spacer" />
             <small>
-              峰值 {num(Math.max(...points.map((r) => r.requests)))} 次 / 15 秒
+              {msg("峰值 ")}
+              {num(Math.max(...points.map((r) => r.requests)))}
+              {msg(" 次 / 15 秒")}
             </small>
           </div>
           <svg
@@ -56,9 +65,11 @@ export function Traffic({ points }: { points: Interval[] }) {
             className="ce-chart"
             preserveAspectRatio="none"
             role="img"
-            aria-label={
-              "当前窗口内共 " + sum + " 个请求，阻断 " + blocks + " 次"
-            }
+            aria-label={msg(
+              "当前窗口内共 {0} 个请求，阻断 {1} 次",
+              sum,
+              blocks,
+            )}
             onPointerLeave={() => set(undefined)}
           >
             {[2, 34, 66].map((y) => (
@@ -104,12 +115,12 @@ export function Traffic({ points }: { points: Interval[] }) {
                 onPointerMove={() => set(i)}
               >
                 <title>
-                  {stamp(p.end) +
-                    " 前 15 秒，请求 " +
-                    num(p.requests) +
-                    " 次，阻断 " +
-                    num(p.blocked) +
-                    " 次"}
+                  {msg(
+                    "{0} 前 15 秒，请求 {1} 次，阻断 {2} 次",
+                    stamp(p.end),
+                    num(p.requests),
+                    num(p.blocked),
+                  )}
                 </title>
               </rect>
             ))}

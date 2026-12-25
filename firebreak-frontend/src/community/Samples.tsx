@@ -1,3 +1,5 @@
+import { categoryName } from "@/i18n/labels";
+import { msg, perLocale } from "@/i18n";
 import { Tier, Credibility } from "./Credibility";
 import { useEffect, useState } from "react";
 import { ClipboardCopy, FileQuestion, Flag } from "lucide-react";
@@ -14,20 +16,20 @@ import { LiveTrace } from "@/detection/secvec/LiveTrace";
 import { api, date, label, type EventRow } from "./api";
 import { Action, Empty, KV, Note, useEdge, useTask } from "./ui";
 
-const kindNames = {
-  detection: "检测命中",
-  honeypot: "蜜罐访问",
-  config: "配置变更",
-};
-const causes = {
-  unknown: "未确认",
-  not_captured: "未采集",
-  skipped: "跳过检测",
-  truncated: "采样截断",
-  no_match: "已检测，未命中",
-  observe: "仅观察",
-  unreported: "未上报",
-};
+const kindNames = perLocale(() => ({
+  detection: msg("检测命中"),
+  honeypot: msg("蜜罐访问"),
+  config: msg("配置变更"),
+}));
+const causes = perLocale(() => ({
+  unknown: msg("未确认"),
+  not_captured: msg("未采集"),
+  skipped: msg("跳过检测"),
+  truncated: msg("采样截断"),
+  no_match: msg("已检测，未命中"),
+  observe: msg("仅观察"),
+  unreported: msg("未上报"),
+}));
 export function Review({ row, close }: { row?: EventRow; close: () => void }) {
   const task = useTask(),
     [coverage, set] = useState("unknown"),
@@ -44,8 +46,8 @@ export function Review({ row, close }: { row?: EventRow; close: () => void }) {
   }, []);
   return (
     <DetailDrawer
-      title={row ? "标注误报" : "标注漏报"}
-      description="只保存本机反馈。摘要不含 IP、域名、报文或凭据。"
+      title={row ? msg("标注误报") : msg("标注漏报")}
+      description={msg("只保存本机反馈。摘要不含 IP、域名、报文或凭据。")}
       onClose={close}
     >
       {preview ? (
@@ -55,12 +57,12 @@ export function Review({ row, close }: { row?: EventRow; close: () => void }) {
             onClick={() =>
               void task.run(async () => {
                 await navigator.clipboard.writeText(preview);
-                toast("已复制反馈摘要");
+                toast(msg("已复制反馈摘要"));
               })
             }
           >
             <ClipboardCopy />
-            复制摘要
+            {msg("复制摘要")}
           </Button>
           {portal && (
             <a
@@ -69,7 +71,7 @@ export function Review({ row, close }: { row?: EventRow; close: () => void }) {
               rel="noopener noreferrer"
               className="ce-link"
             >
-              前往社区，手动提交摘要 ↗
+              {msg("前往社区，手动提交摘要 ↗")}
             </a>
           )}
         </>
@@ -78,18 +80,18 @@ export function Review({ row, close }: { row?: EventRow; close: () => void }) {
           {row ? (
             <KV
               items={[
-                ["命中规则", row.result.evidence.rule],
-                ["研判时间", date(row.time)],
+                [msg("命中规则"), row.result.evidence.rule],
+                [msg("研判时间"), date(row.time)],
               ]}
             />
           ) : (
             <label>
-              检测覆盖
+              {msg("检测覆盖")}
               <NativeSelect
                 value={coverage}
                 onChange={(e) => set(e.target.value)}
               >
-                {Object.entries(causes).map(([k, v]) => (
+                {Object.entries(causes()).map(([k, v]) => (
                   <option value={k} key={k}>
                     {v}
                   </option>
@@ -111,7 +113,7 @@ export function Review({ row, close }: { row?: EventRow; close: () => void }) {
               })
             }
           >
-            保存并预览摘要
+            {msg("保存并预览摘要")}
           </Button>
         </>
       )}
@@ -134,14 +136,19 @@ export function EventEvidence({
       <div className="ce-event-decision">
         <KV
           items={[
-            ["实际动作", label(v.action)],
+            [msg("实际动作"), label(v.action)],
             ...(v.suggested
-              ? ([[sv ? "拦截模式预判" : "规则建议", label(v.suggested)]] as [
-                  string,
-                  string,
-                ][])
+              ? ([
+                  [
+                    sv ? msg("拦截模式预判") : msg("规则建议"),
+                    label(v.suggested),
+                  ],
+                ] as [string, string][])
               : []),
-            ["命中对象", ev.rule || row.session?.id || kindNames[row.kind]],
+            [
+              msg("命中对象"),
+              ev.rule || row.session?.id || kindNames()[row.kind],
+            ],
           ]}
         />
       </div>
@@ -149,11 +156,11 @@ export function EventEvidence({
         <>
           <section className="ce-semantic-read fb-density">
             <div className="ce-line">
-              <strong>SecVec 解读</strong>
-              {sv.classCn && <span>{sv.classCn}</span>}
+              <strong>{msg("SecVec 解读")}</strong>
+              {sv.classCn && <span>{categoryName(sv.classCn)}</span>}
               <Credibility /> <Tier value={sv.tier} />
               <small className="ce-spacer">
-                {[sv.cwe, sv.attackTacticCn, sv.attackId]
+                {[sv.cwe, categoryName(sv.attackTacticCn), sv.attackId]
                   .filter(Boolean)
                   .join(" · ")}
               </small>
@@ -166,7 +173,7 @@ export function EventEvidence({
               showRaw={!inlineLog}
             />
           ) : (
-            <Note>该事件仅保留语义摘要，未记录字段归因。</Note>
+            <Note>{msg("该事件仅保留语义摘要，未记录字段归因。")}</Note>
           )}
         </>
       )}
@@ -180,21 +187,22 @@ function Detail({ row, close }: { row: EventRow; close: () => void }) {
   return (
     <DetailDrawer
       className="ce-wide"
-      title={sv?.classCn || kindNames[row.kind]}
+      title={categoryName(sv?.classCn) || kindNames()[row.kind]}
       description={date(row.time) + " · " + row.id}
       onClose={close}
     >
       <EventEvidence row={row} />
       {row.kind === "honeypot" && (
         <Note>
-          本机按来源与 UTC
-          日期生成匿名标识，重启或重建蜜罐后变更。访问本身不能证明攻击。
+          {msg(
+            "本机按来源与 UTC 日期生成匿名标识，重启或重建蜜罐后变更。访问本身不能证明攻击。",
+          )}
         </Note>
       )}
       {row.kind === "detection" && admin && (
         <Button variant="outline" onClick={() => set(true)}>
           <Flag />
-          标注误报
+          {msg("标注误报")}
         </Button>
       )}
       {review && <Review row={row} close={() => set(false)} />}
@@ -226,6 +234,7 @@ export function EventList({
         r.session?.id,
         r.result.evidence.rule,
         r.result.secvec?.classCn,
+        categoryName(r.result.secvec?.classCn),
         r.result.secvec?.cwe,
       ]
         .join(" ")
@@ -240,8 +249,10 @@ export function EventList({
       {(observe || trap) && (
         <div className="ce-line ce-tools">
           <Input
-            placeholder={trap ? "搜索匿名会话" : "搜索类别、规则 ID 或 CWE"}
-            aria-label="搜索记录"
+            placeholder={
+              trap ? msg("搜索匿名会话") : msg("搜索类别、规则 ID 或 CWE")
+            }
+            aria-label={msg("搜索记录")}
             value={query}
             onChange={(e) => {
               jump(1);
@@ -250,20 +261,24 @@ export function EventList({
           />
           {observe && (
             <NativeSelect
-              aria-label="检测类型"
+              aria-label={msg("检测类型")}
               value={filter}
               onChange={(e) => {
                 jump(1);
                 choose(e.target.value);
               }}
             >
-              <option value="">所有检测</option>
+              <option value="">{msg("所有检测")}</option>
               <option value="secvec">SecVec</option>
-              <option value="vector">含字段指纹</option>
-              <option value="rules">规则记录</option>
+              <option value="vector">{msg("含字段指纹")}</option>
+              <option value="rules">{msg("规则记录")}</option>
             </NativeSelect>
           )}
-          <small>本机最近 60 条事件中匹配 {match.length} 条</small>
+          <small>
+            {msg("本机最近 60 条事件中匹配 ")}
+            {match.length}
+            {msg(" 条")}
+          </small>
         </div>
       )}
       {!match.length ? (
@@ -271,17 +286,19 @@ export function EventList({
           kind={trap ? "honeypot" : "scanner"}
           title={
             rows.length
-              ? "没有匹配的记录"
+              ? msg("没有匹配的记录")
               : trap
-                ? "尚无蜜罐访问"
-                : "当前记录窗口暂无事件"
+                ? msg("尚无蜜罐访问")
+                : msg("当前记录窗口暂无事件")
           }
           description={
             rows.length
-              ? "调整关键词或清除筛选。"
+              ? msg("调整关键词或清除筛选。")
               : trap
-                ? "开启独立蜜罐或诱导路径后，符合条件的访问会出现在这里。"
-                : "事件由本机业务入口产生。可先离线验证规则，测试不写入事件。"
+                ? msg("开启独立蜜罐或诱导路径后，符合条件的访问会出现在这里。")
+                : msg(
+                    "事件由本机业务入口产生。可先离线验证规则，测试不写入事件。",
+                  )
           }
         >
           {rows.length ? (
@@ -292,12 +309,12 @@ export function EventList({
                 search("");
               }}
             >
-              清除筛选
+              {msg("清除筛选")}
             </Button>
           ) : trap ? (
-            <Action to="trap">查看布防</Action>
+            <Action to="trap">{msg("查看布防")}</Action>
           ) : (
-            <Action to="secvec/test">WAF 测试</Action>
+            <Action to="secvec/test">{msg("WAF 测试")}</Action>
           )}
         </Empty>
       ) : (
@@ -305,18 +322,18 @@ export function EventList({
           <table>
             <thead>
               <tr>
-                <th>时间</th>
-                <th>{trap ? "匿名会话" : "事件 / 规则"}</th>
+                <th>{msg("时间")}</th>
+                <th>{trap ? msg("匿名会话") : msg("事件 / 规则")}</th>
                 {!trap && (
                   <>
-                    <th className="ce-optional">类型</th>
+                    <th className="ce-optional">{msg("类型")}</th>
                     <th className="ce-optional">
                       <Credibility />
                     </th>
                   </>
                 )}
-                <th>动作</th>
-                <th>操作</th>
+                <th>{msg("动作")}</th>
+                <th>{msg("操作")}</th>
               </tr>
             </thead>
             <tbody>
@@ -324,10 +341,10 @@ export function EventList({
                 const r = row.result,
                   sv = r.secvec,
                   name =
-                    sv?.classCn ||
+                    categoryName(sv?.classCn) ||
                     r.evidence.rule ||
                     row.session?.id ||
-                    kindNames[row.kind];
+                    kindNames()[row.kind];
                 return (
                   <tr key={row.id} onClick={openRowDetail}>
                     <td>
@@ -343,7 +360,7 @@ export function EventList({
                             ? "SecVec"
                             : row.kind === "detection"
                               ? "FireTpl"
-                              : kindNames[row.kind]}
+                              : kindNames()[row.kind]}
                         </td>
                         <td className="ce-optional">
                           <Tier value={sv?.tier} />
@@ -369,7 +386,7 @@ export function EventList({
                         className="ce-link"
                         onClick={() => select(row)}
                       >
-                        详情
+                        {msg("详情")}
                       </button>
                     </td>
                   </tr>
@@ -397,7 +414,7 @@ export function Miss() {
     <>
       <Button variant="outline" onClick={() => toggle(true)}>
         <FileQuestion />
-        标注漏报
+        {msg("标注漏报")}
       </Button>
       {visible && <Review close={() => toggle(false)} />}
     </>

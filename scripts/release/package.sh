@@ -21,7 +21,8 @@ echo "$version"
 [[ $version == "FireBreak $tag · SecVec v"* ]]
 install -m 0644 scripts/release/firebreak-ce.service "$stage/"
 docs=(LICENSE README.md README.zh-CN.md firebreak-frontend/static/mark.svg
-      docs/images/ce-overview.webp docs/images/ce-traps.webp)
+      docs/images/ce-overview.webp docs/images/ce-traps.webp
+      docs/images/ce-overview-en.webp docs/images/ce-traps-en.webp)
 for file in "${docs[@]}"; do
   install -D -m 0644 "$file" "$stage/$file"
 done

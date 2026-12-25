@@ -25,6 +25,7 @@ import (
 	"github.com/yaklang/firebreak/edge"
 	gateway "github.com/yaklang/firebreak/internal/admission"
 	"github.com/yaklang/firebreak/internal/aihub"
+	"github.com/yaklang/firebreak/internal/uilang"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -524,13 +525,13 @@ func (s *server) routes(ui http.Handler) http.Handler {
 		case "GET patrol":
 			result, err = s.reports()
 		case "POST patrol":
-			result, err = s.inspect(ctx)
+			result, err = s.inspect(ctx, uilang.Request(r.Header.Get("Accept-Language")))
 		case "POST ask":
 			var q struct{ Messages []aihub.Message }
 			if !decode(w, r, &q) {
 				return
 			}
-			result, err = s.answer(ctx, q.Messages)
+			result, err = s.answer(ctx, q.Messages, uilang.Request(r.Header.Get("Accept-Language")))
 		default:
 			http.NotFound(w, r)
 			return

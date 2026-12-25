@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/yaklang/firebreak/internal/uilang"
 )
 
 //go:embed page.html brand.html block-seal.svg
@@ -20,6 +22,7 @@ var assets embed.FS
 var page = template.Must(template.ParseFS(assets, "page.html", "brand.html", "block-seal.svg"))
 
 type pageState struct {
+	uilang.Language
 	Blocked, Passed bool
 	Code            string
 }
@@ -28,17 +31,22 @@ type pageBytes struct {
 	plain, gzip []byte
 }
 
-// Only the status code varies. Never cache request data or compress on every denial.
-var pages [200]struct {
+// Cache only the bounded pairs of status code and supported language.
+// Request headers and other visitor data must never become cache keys.
+var pages [2][200]struct {
 	once sync.Once
 	data pageBytes
 }
 
-func rendered(code int) pageBytes {
-	entry := &pages[code-400]
+func rendered(code int, lang uilang.Language) pageBytes {
+	var slot int
+	if lang == uilang.English {
+		slot = 1
+	}
+	entry := &pages[slot][code-400]
 	entry.once.Do(func() {
 		var plain, compressed bytes.Buffer
-		if err := page.ExecuteTemplate(&plain, "page.html", pageState{Blocked: true, Code: strconv.Itoa(code)}); err != nil {
+		if err := page.ExecuteTemplate(&plain, "page.html", pageState{Language: lang, Blocked: true, Code: strconv.Itoa(code)}); err != nil {
 			panic(err) // Static embedded template with a three-digit status.
 		}
 		zw := gzip.NewWriter(&compressed)
@@ -141,20 +149,23 @@ func acceptsGzip(r *http.Request) bool {
 func representation(r *http.Request, code int, f format, h http.Header) []byte {
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("X-Content-Type-Options", "nosniff")
-	h.Add("Vary", "Accept, Accept-Encoding")
+	h.Add("Vary", "Accept, Accept-Encoding, Accept-Language")
+	lang := uilang.Request(r.Header.Get("Accept-Language"))
+	h.Set("Content-Language", string(lang))
+	message := lang.Text("FireBreak 万径 · 止戈已拦截本次请求", "FireBreak blocked this request.")
 	h.Del("Content-Encoding")
 	if f == textMessage {
 		h.Set("Content-Type", "text/plain; charset=utf-8")
-		return []byte(strconv.Itoa(code) + " " + http.StatusText(code) + "\nFireBreak 万径 · 止戈已拦截本次请求\n")
+		return []byte(strconv.Itoa(code) + " " + http.StatusText(code) + "\n" + message + "\n")
 	}
 	if f == jsonMessage {
 		h.Set("Content-Type", "application/json; charset=utf-8")
-		return []byte(`{"error":"request_blocked","message":"FireBreak 万径 · 止戈已拦截本次请求","status":` + strconv.Itoa(code) + "}")
+		return []byte(`{"error":"request_blocked","message":` + strconv.Quote(message) + `,"status":` + strconv.Itoa(code) + "}")
 	}
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
-	data := rendered(code)
+	data := rendered(code, lang)
 	if acceptsGzip(r) {
 		h.Set("Content-Encoding", "gzip")
 		return data.gzip
@@ -231,5 +242,7 @@ func Preview(w http.ResponseWriter, passed bool) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-	_ = page.ExecuteTemplate(w, "page.html", pageState{Passed: passed})
+	lang := uilang.Process()
+	w.Header().Set("Content-Language", string(lang))
+	_ = page.ExecuteTemplate(w, "page.html", pageState{Language: lang, Passed: passed})
 }

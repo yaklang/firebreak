@@ -86,6 +86,11 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(25px, 1fr) auto 44px;
   min-height: 24px;
 }
+.ce-distribution .fb-panel-body a > span:first-child:lang(en) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
 .ce-distribution .fb-meter {
   min-width: 0;
   width: 100%;

@@ -1,3 +1,4 @@
+import { locale, msg } from "@/i18n";
 import {
   createContext,
   useContext,
@@ -159,7 +160,8 @@ function ColorControls({ inline }: { inline: boolean }) {
     "--primary-fill"
   ].toUpperCase();
   const id = inline ? "settings-tint" : "appearance-tint";
-  const name = selected?.name ?? "自定义";
+  const english = locale() === "en";
+  const name = (english ? selected?.english : selected?.name) ?? msg("自定义");
   useEffect(() => {
     setDraft(undefined);
     fail(false);
@@ -180,12 +182,12 @@ function ColorControls({ inline }: { inline: boolean }) {
       <div className="appearance-current">
         <div>
           <strong>{name}</strong>
-          {selected && <span lang="en">{selected.english}</span>}
+          {!english && selected && <span lang="en">{selected.english}</span>}
         </div>
         <button
           type="button"
-          aria-label={"复制当前色值 " + applied}
-          title="复制实际主题色"
+          aria-label={msg("复制当前色值 ") + applied}
+          title={msg("复制实际主题色")}
           onClick={async (event) => {
             const code = event.currentTarget.querySelector("code");
             try {
@@ -197,11 +199,15 @@ function ColorControls({ inline }: { inline: boolean }) {
             }
           }}
         >
-          <code aria-live="polite">{copied ? "已复制" : applied}</code>
+          <code aria-live="polite">{copied ? msg("已复制") : applied}</code>
           {copied ? <Check size={13} /> : <Copy size={13} />}
         </button>
       </div>
-      <div className="appearance-presets" role="group" aria-label="主题配色">
+      <div
+        className="appearance-presets"
+        role="group"
+        aria-label={msg("主题配色")}
+      >
         {palettePresets.map((item) => {
           const active = item.color === appearance.color;
           const scale = paletteScale(item.color);
@@ -209,7 +215,7 @@ function ColorControls({ inline }: { inline: boolean }) {
             <button
               type="button"
               key={item.color}
-              aria-label={item.name}
+              aria-label={english ? item.english : item.name}
               title={
                 item.english +
                 " · " +
@@ -226,8 +232,10 @@ function ColorControls({ inline }: { inline: boolean }) {
                 ))}
               </span>
               <span className="appearance-name">
-                {item.name}
-                {item.color === DEFAULT_APPEARANCE.color && <small>默认</small>}
+                {english ? item.english : item.name}
+                {item.color === DEFAULT_APPEARANCE.color && (
+                  <small>{msg("默认")}</small>
+                )}
                 {active && <Check size={14} />}
               </span>
             </button>
@@ -235,16 +243,18 @@ function ColorControls({ inline }: { inline: boolean }) {
         })}
       </div>
       <div className="appearance-custom">
-        <span>自定义颜色</span>
+        <span>{msg("自定义颜色")}</span>
         <div>
           <label
             className="appearance-pick"
             style={{ background: appearance.color }}
-            title="打开取色器"
+            title={msg("打开取色器")}
           >
             <Pipette size={14} />
             <input
-              aria-label={inline ? "页面自定义主题色" : "自定义主题色"}
+              aria-label={
+                inline ? msg("页面自定义主题色") : msg("自定义主题色")
+              }
               type="color"
               value={appearance.color}
               onChange={(e) => choose(e.target.value)}
@@ -255,7 +265,7 @@ function ColorControls({ inline }: { inline: boolean }) {
             className="appearance-hex"
             spellCheck={false}
             maxLength={7}
-            aria-label="十六进制颜色"
+            aria-label={msg("十六进制颜色")}
             aria-invalid={error}
             value={draft ?? appearance.color.toUpperCase()}
             onChange={(e) => {
@@ -278,9 +288,12 @@ function ColorControls({ inline }: { inline: boolean }) {
           />
         </div>
       </div>
-      {error && <p role="alert">此颜色不可用，请选择其他六位十六进制色值。</p>}
+      {error && (
+        <p role="alert">{msg("此颜色不可用，请选择其他六位十六进制色值。")}</p>
+      )}
       <label className="appearance-tint" htmlFor={id}>
-        背景色彩浓度 <span>{appearance.tint}%</span>
+        {msg("背景色彩浓度 ")}
+        <span>{appearance.tint}%</span>
       </label>
       <input
         id={id}
@@ -302,20 +315,24 @@ function ComponentControls() {
   return (
     <div className="studio-console appearance-dimensions">
       <Options
-        label="信息密度"
-        items={{ compact: "紧凑", standard: "标准", relaxed: "宽松" }}
+        label={msg("信息密度")}
+        items={{
+          compact: msg("紧凑"),
+          standard: msg("标准"),
+          relaxed: msg("宽松"),
+        }}
         value={kit.mode}
         set={kit.change}
       />
       <div className="studio-section">
-        <strong>轮廓与反馈</strong>
+        <strong>{msg("轮廓与反馈")}</strong>
         <button
           type="button"
           aria-pressed={kit.skin.square}
           onClick={() => kit.edit({ square: !kit.skin.square })}
         >
           {kit.skin.square ? <Square size={14} /> : <Radius size={14} />}
-          直角模式
+          {msg("直角模式")}
         </button>
       </div>
       <Effects kit={kit} />
@@ -332,14 +349,18 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
       className={inline ? "appearance-editor is-inline" : "appearance-editor"}
     >
       {!inline && (
-        <div className="appearance-modes" role="group" aria-label="外观选项">
+        <div
+          className="appearance-modes"
+          role="group"
+          aria-label={msg("外观选项")}
+        >
           <button
             type="button"
             aria-pressed={tab === "color"}
             onClick={() => select("color")}
           >
             <SwatchBook size={15} />
-            主题配色
+            {msg("主题配色")}
           </button>
           <button
             type="button"
@@ -347,7 +368,7 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
             onClick={() => select("component")}
           >
             <SlidersHorizontal size={14} />
-            组件与间距
+            {msg("组件与间距")}
           </button>
         </div>
       )}
@@ -357,7 +378,7 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
             {inline && (
               <h3>
                 <SwatchBook size={16} />
-                主题配色
+                {msg("主题配色")}
               </h3>
             )}
             <ColorControls inline={inline} />
@@ -368,7 +389,7 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
             {inline && (
               <h3>
                 <SlidersHorizontal size={16} />
-                组件与间距
+                {msg("组件与间距")}
               </h3>
             )}
             <ComponentControls />
@@ -377,7 +398,9 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
       </div>
       <div className="appearance-footer">
         <span>
-          {persisted ? "自动保存到当前浏览器" : "无法本地存储，仅本页生效"}
+          {persisted
+            ? msg("自动保存到当前浏览器")
+            : msg("无法本地存储，仅本页生效")}
         </span>
         <Button
           type="button"
@@ -390,7 +413,7 @@ export function AppearanceControls({ inline = false }: { inline?: boolean }) {
           }}
         >
           <RotateCcw size={14} />
-          {inline ? "恢复默认外观" : "恢复默认"}
+          {inline ? msg("恢复默认外观") : msg("恢复默认")}
         </Button>
       </div>
     </div>
@@ -401,17 +424,19 @@ export function ThemeToggle() {
   const { theme, change } = useTheme();
   return (
     <div className="appearance-controls">
-      <div className="theme-toggle" role="group" aria-label="界面主题">
+      <div className="theme-toggle" role="group" aria-label={msg("界面主题")}>
         {(["light", "dark"] as const).map((mode) => (
           <Button
             key={mode}
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={mode === "light" ? "切换为明色" : "切换为暗色"}
+            aria-label={
+              mode === "light" ? msg("切换为明色") : msg("切换为暗色")
+            }
             aria-pressed={theme === mode}
             onClick={() => change(mode)}
-            title={mode === "light" ? "亮色主题" : "暗色主题"}
+            title={mode === "light" ? msg("亮色主题") : msg("暗色主题")}
           >
             {mode === "light" ? <Sun size={16} /> : <Moon size={16} />}
           </Button>
@@ -424,8 +449,8 @@ export function ThemeToggle() {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="外观设置"
-            title="外观设置"
+            aria-label={msg("外观设置")}
+            title={msg("外观设置")}
           >
             <Palette size={17} />
           </Button>
@@ -436,16 +461,16 @@ export function ThemeToggle() {
             align="end"
             sideOffset={10}
             collisionPadding={12}
-            aria-label="外观设置"
+            aria-label={msg("外观设置")}
           >
             <div className="appearance-title">
-              <strong>外观设置</strong>
+              <strong>{msg("外观设置")}</strong>
               <Popover.Close asChild>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="关闭外观设置"
+                  aria-label={msg("关闭外观设置")}
                 >
                   <X size={16} />
                 </Button>

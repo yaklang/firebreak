@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { useState } from "react";
 import { FlaskConical, Play, ShieldBan } from "lucide-react";
 import {
@@ -10,6 +11,7 @@ import {
 import { api, type TrapPolicy, type Mount } from "./api";
 import {
   triggerTitle,
+  templateName,
   clueTitle,
   importantClue,
   highSeverity,
@@ -17,6 +19,7 @@ import {
   duration,
   request,
   signals,
+  trialSignals,
   type Clue,
   type Template,
   type Outcome,
@@ -34,7 +37,7 @@ export function PolicyFields({ value, onChange }: PolicyProps) {
     <div className="ce-stack ce-trigger">
       <div className="ce-line">
         <Toggle
-          label="敏感线索立即封禁"
+          label={msg("敏感线索立即封禁")}
           checked={!!value}
           onCheckedChange={(on) =>
             onChange(
@@ -52,7 +55,7 @@ export function PolicyFields({ value, onChange }: PolicyProps) {
         <span className="ce-spacer" />
         {value ? (
           <NativeSelect
-            aria-label="自动封禁时长"
+            aria-label={msg("自动封禁时长")}
             value={value.minutes}
             onChange={(e) =>
               onChange({ ...value, minutes: Number(e.target.value) })
@@ -67,14 +70,14 @@ export function PolicyFields({ value, onChange }: PolicyProps) {
             ))}
           </NativeSelect>
         ) : (
-          <Status>仅记录</Status>
+          <Status>{msg("仅记录")}</Status>
         )}
       </div>
       {value && (
         <>
           <div
             role="group"
-            aria-label="触发封禁的线索"
+            aria-label={msg("触发封禁的线索")}
             className="ce-line ce-signal-options"
           >
             {triggers.map((v) => (
@@ -96,14 +99,17 @@ export function PolicyFields({ value, onChange }: PolicyProps) {
             ))}
           </div>
           {!value.signals.length ? (
-            <Note error="至少选择一种触发线索" />
+            <Note error={msg("至少选择一种触发线索")} />
           ) : (
             <small>
               {byReport
-                ? "命中任一勾选项时封禁，高风险指脚本标记 severity 为 high 或 critical。"
-                : "兼容规则需要脚本上报认证尝试并命中所选字段。"}
-              本次请求返回 403，当前来源 IP
-              加入本站黑名单。白名单和回环地址豁免。
+                ? msg(
+                    "命中任一勾选项时封禁，高风险指脚本标记 severity 为 high 或 critical。",
+                  )
+                : msg("兼容规则需要脚本上报认证尝试并命中所选字段。")}{" "}
+              {msg(
+                "本次请求返回 403，当前来源 IP 加入本站黑名单。白名单和回环地址豁免。",
+              )}
             </small>
           )}
         </>
@@ -143,7 +149,7 @@ export function Reports({ reports }: { reports: Clue[] }) {
           </article>
         );
       })}
-      {!reports.length && <small>本次访问没有 Yak 上报。</small>}
+      {!reports.length && <small>{msg("本次访问没有 Yak 上报。")}</small>}
     </div>
   );
 }
@@ -152,7 +158,7 @@ type TrialProps = { source?: string; policy?: TrapPolicy; preview?: Outcome };
 export function Trial({ source, policy, preview }: TrialProps) {
   const task = useTask();
   const [method, setMethod] = useState(preview ? "GET" : "POST");
-  const [hint, choose] = useState(preview ? "" : "口令字段");
+  const [hint, choose] = useState(preview ? "" : signals[0]);
   const [last, show] = useState<{ signature: string; result: Outcome }>();
   const signature = JSON.stringify([method, hint, source]);
   const result =
@@ -187,14 +193,14 @@ export function Trial({ source, policy, preview }: TrialProps) {
   return (
     <Panel
       icon={<FlaskConical />}
-      title={source ? "离线试跑" : "诱导响应"}
+      title={source ? msg("离线试跑") : msg("诱导响应")}
       className="ce-trial"
-      actions={<small>{source ? "不写入捕获与名单" : "GET"}</small>}
+      actions={<small>{source ? msg("不写入捕获与名单") : "GET"}</small>}
     >
       {source && (
         <div className="ce-line ce-trial-form">
           <NativeSelect
-            aria-label="试跑方法"
+            aria-label={msg("试跑方法")}
             value={method}
             onChange={(e) => {
               setMethod(e.target.value);
@@ -208,16 +214,18 @@ export function Trial({ source, policy, preview }: TrialProps) {
             )}
           </NativeSelect>
           <NativeSelect
-            aria-label="模拟线索"
+            aria-label={msg("模拟线索")}
             value={hint}
             onChange={(e) => {
               choose(e.target.value);
               task.clear();
             }}
           >
-            <option value="">无敏感字段</option>
-            {[...signals, "账号字段、口令字段", "令牌字段、认证头"].map((v) => (
-              <option key={v}>{v}</option>
+            <option value="">{msg("无敏感字段")}</option>
+            {trialSignals.map((v) => (
+              <option key={v} value={v}>
+                {v.split("、").map(triggerTitle).join(msg("、"))}
+              </option>
             ))}
           </NativeSelect>
           <Button
@@ -227,7 +235,7 @@ export function Trial({ source, policy, preview }: TrialProps) {
             disabled={task.busy || !source.trim()}
           >
             <Play />
-            {task.busy ? "试跑中" : "试跑"}
+            {task.busy ? msg("试跑中") : msg("试跑")}
           </Button>
         </div>
       )}
@@ -244,7 +252,8 @@ export function Trial({ source, policy, preview }: TrialProps) {
             </Status>
             {matches ? (
               <strong className="ce-warn">
-                将封禁 {duration(matches.minutes)}
+                {msg("将封禁 ")}
+                {duration(matches.minutes)}
               </strong>
             ) : (
               <small>{result.mime.split(";")[0]}</small>
@@ -253,26 +262,28 @@ export function Trial({ source, policy, preview }: TrialProps) {
           <Reports reports={result.reports} />
           <pre className="ce-trap-wire ce-json-reply">
             {method === "HEAD"
-              ? "只返回响应头"
+              ? msg("只返回响应头")
               : matches
                 ? "Forbidden"
-                : result.reply || "无响应正文"}
+                : result.reply || msg("无响应正文")}
           </pre>
           {source && (
             <small>
               {matches
-                ? "模拟非豁免来源，封禁将覆盖脚本响应。"
+                ? msg("模拟非豁免来源，封禁将覆盖脚本响应。")
                 : eligible
                   ? policy
-                    ? "本次线索未勾选，不触发封禁。"
-                    : "脚本已上报重点线索，挂载时可设置自动封禁。"
-                  : "本次没有可触发封禁的上报。"}
+                    ? msg("本次线索未勾选，不触发封禁。")
+                    : msg("脚本已上报重点线索，挂载时可设置自动封禁。")
+                  : msg("本次没有可触发封禁的上报。")}
             </small>
           )}
         </div>
       ) : (
         !task.error && (
-          <small>选择模拟场景后点击试跑，查看响应和脚本上报的线索。</small>
+          <small>
+            {msg("选择模拟场景后点击试跑，查看响应和脚本上报的线索。")}
+          </small>
         )
       )}
     </Panel>
@@ -295,7 +306,9 @@ export function MountedPolicy({
       await request(s, mount, "policy", policy);
       await reload();
       toast(
-        policy ? "已启用敏感线索封禁" : "已改为仅记录，已生效的名单保留至到期",
+        policy
+          ? msg("已启用敏感线索封禁")
+          : msg("已改为仅记录，已生效的名单保留至到期"),
       );
     });
   }
@@ -303,15 +316,17 @@ export function MountedPolicy({
     <div className={template?.bundle ? "ce-stack" : "ce-mount-setup"}>
       <Panel
         icon={<ShieldBan />}
-        title="封禁联动"
-        actions={<small>{template?.name}</small>}
+        title={msg("封禁联动")}
+        actions={<small>{template && templateName(template)}</small>}
       >
         {admin ? (
           <>
             <PolicyFields value={policy} onChange={set} />
             {!policy && (
               <small>
-                当前仅记录交互和脚本上报。开启后由本站黑名单统一管理，关闭联动不会解除已生效的封禁。
+                {msg(
+                  "当前仅记录交互和脚本上报。开启后由本站黑名单统一管理，关闭联动不会解除已生效的封禁。",
+                )}
               </small>
             )}
             <Note error={task.error} />
@@ -320,7 +335,7 @@ export function MountedPolicy({
                 disabled={!dirty || task.busy || policy?.signals.length === 0}
                 onClick={save}
               >
-                {dirty && policy ? "确认启用封禁" : "保存设置"}
+                {dirty && policy ? msg("确认启用封禁") : msg("保存设置")}
               </Button>
               {dirty ? (
                 <Button
@@ -330,11 +345,11 @@ export function MountedPolicy({
                     task.clear();
                   }}
                 >
-                  取消修改
+                  {msg("取消修改")}
                 </Button>
               ) : (
                 <a className="ce-link" href="#access">
-                  查看黑白名单
+                  {msg("查看黑白名单")}
                 </a>
               )}
             </div>
@@ -342,10 +357,10 @@ export function MountedPolicy({
         ) : (
           <p>
             {policy
-              ? policy.signals.map(triggerTitle).join("、") +
-                " · 封禁 " +
+              ? policy.signals.map(triggerTitle).join(msg("、")) +
+                msg(" · 封禁 ") +
                 duration(policy.minutes)
-              : "仅记录"}
+              : msg("仅记录")}
           </p>
         )}
       </Panel>

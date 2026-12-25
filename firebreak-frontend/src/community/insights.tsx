@@ -1,16 +1,18 @@
+import { useError } from "./useError";
+import { locale, msg, perLocale } from "@/i18n";
 import { useEffect, useState } from "react";
 import { NativeSelect } from "@/components/density";
 import { sourceRegionName } from "@/traffic-regions";
-import { api, current, errText, num } from "./api";
+import { api, current, num } from "./api";
 import { Note, useEdge } from "./ui";
 
-export const periods = {
-  "15m": "近 15 分钟",
-  "1h": "近 1 小时",
-  "24h": "近 24 小时",
-  "7d": "近 7 天",
-};
-export type Period = keyof typeof periods;
+export const periods = perLocale(() => ({
+  "15m": msg("近 15 分钟"),
+  "1h": msg("近 1 小时"),
+  "24h": msg("近 24 小时"),
+  "7d": msg("近 7 天"),
+}));
+export type Period = keyof ReturnType<typeof periods>;
 export type Bucket = {
   start: number;
   requests: number;
@@ -97,7 +99,7 @@ export function useAnalysis(query: Query) {
   const { host, active } = current(s);
   const key = JSON.stringify({ ...query });
   const [value, put] = useState<{ key: string; data: Analysis }>();
-  const [error, warn] = useState("");
+  const [error, warn] = useError();
   const [retry, again] = useState(0);
   useEffect(() => {
     if (!active) return;
@@ -109,7 +111,7 @@ export function useAnalysis(query: Query) {
         if (!signal.aborted && data.site === host) put({ key, data });
       })
       .catch((e) => {
-        if (!signal.aborted) warn(errText(e));
+        if (!signal.aborted) warn(e);
       });
     return () => controller.abort();
   }, [key, host, active, at, retry]);
@@ -120,7 +122,7 @@ export function useAnalysis(query: Query) {
   const notice = error ? (
     <Note error={error} retry={() => again((v) => v + 1)} />
   ) : !data ? (
-    <small>正在读取本机记录…</small>
+    <small>{msg("正在读取本机记录…")}</small>
   ) : (
     <AnalysisNotice data={data} />
   );
@@ -128,13 +130,13 @@ export function useAnalysis(query: Query) {
 }
 export function AnalysisNotice({ data }: { data: Analysis }) {
   return !data.connected ? (
-    <Note>当前 Edge 版本缺少来源采集接口，请更新本机组件。</Note>
+    <Note>{msg("当前 Edge 版本缺少来源采集接口，请更新本机组件。")}</Note>
   ) : data.dropped || data.limited ? (
     <Note>
       {data.dropped
-        ? "本进程有 " + num(data.dropped) + " 条统计记录未写入。"
+        ? msg("本进程有 {0} 条统计记录未写入。", num(data.dropped))
         : ""}
-      {data.limited ? "当前范围仅统计最近 10,000 条命中。" : ""}
+      {data.limited ? msg("当前范围仅统计最近 10,000 条命中。") : ""}
     </Note>
   ) : null;
 }
@@ -147,11 +149,11 @@ export function Range({
 }) {
   return (
     <NativeSelect
-      aria-label="时间范围"
+      aria-label={msg("时间范围")}
       value={value}
       onChange={(e) => change(e.target.value as Period)}
     >
-      {Object.entries(periods).map(([v, label]) => (
+      {Object.entries(periods()).map(([v, label]) => (
         <option key={v} value={v}>
           {label}
         </option>
@@ -161,9 +163,9 @@ export function Range({
 }
 export const geoName = (row: { country: string; city: string }) =>
   row.country === "LOCAL"
-    ? "本机 / 内网"
+    ? msg("本机 / 内网")
     : row.country === "UNKNOWN"
-      ? "未定位"
+      ? msg("未定位")
       : [sourceRegionName(row.country), row.city].filter(Boolean).join(" · ");
 export function GeoCredit() {
   return (
@@ -171,7 +173,7 @@ export function GeoCredit() {
       href="https://db-ip.com"
       target="_blank"
       rel="noreferrer"
-      title="离线 GeoIP 近似位置，不能确定个人位置"
+      title={msg("离线 GeoIP 近似位置，不能确定个人位置")}
     >
       IP Geolocation by DB-IP
     </a>
@@ -188,7 +190,7 @@ export function Trend({
   if (!points.length) return null;
   const span = points.length > 1 ? points[1].start - points[0].start : 60;
   const tick = (t: number) =>
-    new Date(t * 1000).toLocaleString("zh-CN", {
+    new Date(t * 1000).toLocaleString(locale(), {
       ...(span >= 1800 ? { month: "2-digit", day: "2-digit" } : {}),
       hour: "2-digit",
       minute: "2-digit",
@@ -197,7 +199,11 @@ export function Trend({
   const lines = (
     attacks ? ["hits", "blocked"] : ["requests", "hits", "blocked"]
   ) as ("requests" | "hits" | "blocked")[];
-  const titles = { requests: "访问", hits: "检测命中", blocked: "阻断命中" };
+  const titles = {
+    requests: msg("访问"),
+    hits: msg("检测命中"),
+    blocked: msg("阻断命中"),
+  };
   const colors = {
     requests: "var(--primary)",
     hits: "var(--attack)",
@@ -222,15 +228,15 @@ export function Trend({
         <small className="ce-spacer">
           {point
             ? tick(point.start)
-            : "每 " +
-              (span >= 3600 ? span / 3600 + " 小时" : span / 60 + " 分钟") +
-              " · 对数压缩"}
+            : (span >= 3600
+                ? msg("每 {0} 小时", span / 3600)
+                : msg("每 {0} 分钟", span / 60)) + msg(" · 对数压缩")}
         </small>
       </div>
       <svg
         className="ce-plot"
         role="img"
-        aria-label={attacks ? "IP 攻击趋势" : "访问与命中趋势"}
+        aria-label={attacks ? msg("IP 攻击趋势") : msg("访问与命中趋势")}
         viewBox="0 0 720 106"
         preserveAspectRatio="none"
         onPointerLeave={() => focus(undefined)}

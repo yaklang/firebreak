@@ -1,13 +1,19 @@
+import { msg } from "@/i18n";
 import { countryName, type geographyProjection } from "./map-geography";
 
 type Projectable = {
   id: string;
-  source: { longitude: number; latitude: number; city?: string; country: string };
+  source: {
+    longitude: number;
+    latitude: number;
+    city?: string;
+    country: string;
+  };
 };
 type Project = ReturnType<typeof geographyProjection>["project"];
 
 export const placeLabel = ({ source }: Projectable) =>
-  source.city || countryName(source.country) || "未知地区";
+  source.city || countryName(source.country) || msg("未知地区");
 
 // Prefer the most active cities. Reserve space around every visible pin and
 // omit a label when a dense group would obscure adjacent locations.

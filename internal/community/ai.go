@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/yaklang/firebreak/internal/aihub"
+	"github.com/yaklang/firebreak/internal/uilang"
 )
 
 const localProfile = "local-edge"
@@ -130,13 +131,13 @@ func (s *server) reports() ([]report, error) {
 
 // Only coarse counters can leave the machine automatically. Never put raw event
 // fields, site names, rule text or capture bodies into a model prompt.
-func (s *server) summary(ctx context.Context) (string, error) {
+func (s *server) summary(ctx context.Context, lang uilang.Language) (string, error) {
 	st := s.App.Status()
 	st.Queue += len(s.decoys.events)
 	st.Dropped += s.decoys.dropped.Load()
 	mode := st.Policy.Mode
 	if mode == "" {
-		mode = "未接入"
+		mode = lang.Text("未接入", "not connected")
 	}
 	enforce := st.Policy.Enforce
 	if p := s.plan(ctx); p != nil {
@@ -164,10 +165,13 @@ func (s *server) summary(ctx context.Context) (string, error) {
 			}
 		}
 	}
-	return fmt.Sprintf("当前接入=%s，启用 WAF 拦截=%t，当前网关累计请求=%d，本进程已加载自定义规则=%d、阻断=%d、拟阻断=%d、落盘队列=%d、丢弃=%d。最近 %d 条本机历史事件中检测命中 %d 条，其中高危及以上 %d 条、语义线索 %d 条，另有蜜罐访问 %d 条。历史可跨接入配置，事件数不等于请求数。", mode, enforce, st.Stats.Requests, len(resp.Rules), resp.Blocked, resp.WouldBlock, st.Queue, st.Dropped, len(events), detected, high, semantic, trap), nil
+	return fmt.Sprintf(lang.Text(
+		"当前接入=%s，启用 WAF 拦截=%t，当前网关累计请求=%d，本进程已加载自定义规则=%d、阻断=%d、拟阻断=%d、落盘队列=%d、丢弃=%d。最近 %d 条本机历史事件中检测命中 %d 条，其中高危及以上 %d 条、语义线索 %d 条，另有蜜罐访问 %d 条。历史可跨接入配置，事件数不等于请求数。",
+		"Connection=%s, WAF enforcement=%t, gateway requests=%d, custom rules loaded=%d, blocked=%d, would block=%d, queued=%d, dropped=%d. The latest %d local events include %d detections (%d high or critical, %d semantic) and %d honeypot visits. History can span configurations. Event counts are not request counts.",
+	), mode, enforce, st.Stats.Requests, len(resp.Rules), resp.Blocked, resp.WouldBlock, st.Queue, st.Dropped, len(events), detected, high, semantic, trap), nil
 }
 
-func (s *server) answer(ctx context.Context, messages []aihub.Message) (report, error) {
+func (s *server) answer(ctx context.Context, messages []aihub.Message, lang uilang.Language) (report, error) {
 	if len(messages) == 0 || len(messages) > 12 || messages[len(messages)-1].Role != "user" {
 		return report{}, errors.New("需要一个问题，最多保留六轮对话")
 	}
@@ -188,11 +192,14 @@ func (s *server) answer(ctx context.Context, messages []aihub.Message) (report, 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	facts, err := s.summary(ctx)
+	facts, err := s.summary(ctx, lang)
 	if err != nil {
 		return report{}, err
 	}
-	msgs := []aihub.Message{{Role: "system", Content: "你是 FireBreak 社区版的单站只读巡检助手。只依据本机统计和用户提供的内容回答。严禁声称已执行配置操作。WAF 拦截模式下，SecVec 会拦截达到门槛的高可信攻击。仅观察模式记录拟拦截。自定义 FireTpl 规则按启用状态和动作执行。以事件实际动作为准。用简洁中文说明证据、局限和可操作的建议。当前本机概况：" + facts}}
+	msgs := []aihub.Message{{Role: "system", Content: lang.Text(
+		"你是 FireBreak 社区版的单站只读巡检助手。只依据本机统计和用户提供的内容回答。严禁声称已执行配置操作。WAF 拦截模式下，SecVec 会拦截达到门槛的高可信攻击。仅观察模式记录拟拦截。自定义 FireTpl 规则按启用状态和动作执行。以事件实际动作为准。用简洁中文说明证据、局限和可操作的建议。当前本机概况：",
+		"You are the read-only assistant for a single FireBreak Community Edition site. Use only local summary statistics and user-provided information. Never claim to have made configuration changes. In WAF enforcement mode, SecVec blocks high-confidence attacks that reach the threshold. Observe mode records what would be blocked. Custom FireTpl rules follow their enabled state and action. Use the actual event action as evidence. Respond in concise English with evidence, limitations and practical recommendations. Local summary: ",
+	) + facts}}
 	// Same Yaklang ReAct loop as the console. No Core tools, remote operations or arbitrary actions.
 	result, err := s.ai.Assist(ctx, "intelligent", append(msgs, messages...), nil)
 	if err != nil || strings.TrimSpace(result.Text) == "" {
@@ -201,7 +208,7 @@ func (s *server) answer(ctx context.Context, messages []aihub.Message) (report, 
 	return report{Created: time.Now().Unix(), OK: true, Text: result.Text, Tokens: result.Tokens, Model: result.Model}, nil
 }
 
-func (s *server) inspect(ctx context.Context) (report, error) {
+func (s *server) inspect(ctx context.Context, lang uilang.Language) (report, error) {
 	select {
 	case s.jobs <- struct{}{}:
 		defer func() { <-s.jobs }()
@@ -215,7 +222,10 @@ func (s *server) inspect(ctx context.Context) (report, error) {
 	if cfg.Model == "" {
 		return report{}, errors.New("请先配置 AI 模型")
 	}
-	r, err := s.answer(ctx, []aihub.Message{{Role: "user", Content: "检查接入状态、检测覆盖、诱捕活动和存储压力，先给结论，再列出最值得核对的证据与下一步。没有样本时不要推断安全。"}})
+	r, err := s.answer(ctx, []aihub.Message{{Role: "user", Content: lang.Text(
+		"检查接入状态、检测覆盖、诱捕活动和存储压力，先给结论，再列出最值得核对的证据与下一步。没有样本时不要推断安全。",
+		"Review connectivity, detection coverage, honeypot activity and storage pressure. Lead with your conclusion, then list the most useful evidence to verify and next steps. Do not infer safety from missing samples.",
+	)}}, lang)
 	if err != nil {
 		r = report{Created: time.Now().Unix(), Model: cfg.Model, Text: err.Error()}
 	}
@@ -250,7 +260,7 @@ func (s *server) ticker(ctx context.Context) {
 				timer.Stop()
 			}
 		case <-tick:
-			_, _ = s.inspect(ctx)
+			_, _ = s.inspect(ctx, uilang.Process())
 		}
 	}
 }

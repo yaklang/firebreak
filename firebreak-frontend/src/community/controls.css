@@ -457,7 +457,10 @@
   margin: 0;
 }
 .ce-mounts .ce-ellipsis {
-  max-width: 162px;
+  max-width: clamp(160px, 16vw, 260px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 .ce-yak-reports {
   display: grid;

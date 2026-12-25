@@ -1,3 +1,5 @@
+import { diagnostic } from "@/i18n/diagnostics";
+import { msg, perLocale } from "@/i18n";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -35,18 +37,33 @@ import {
 } from "./ui";
 import { Dashboard } from "./Dashboard";
 
-const options = {
-  nginx: ["Nginx 自动接入", "检测本机配置，保留原域名和证书。", "nginx"],
-  waf: ["手动接入 WAF", "指定业务上游，由 Edge 转发请求。", "waf"],
-  honeypot: ["独立蜜罐", "隔离整个入口，无需配置上游。", "honeypot"],
-} as const;
-type Method = keyof typeof options;
+const options = perLocale(
+  () =>
+    ({
+      nginx: [
+        msg("Nginx 自动接入"),
+        msg("检测本机配置，保留原域名和证书。"),
+        "nginx",
+      ],
+      waf: [
+        msg("手动接入 WAF"),
+        msg("指定业务上游，由 Edge 转发请求。"),
+        "waf",
+      ],
+      honeypot: [
+        msg("独立蜜罐"),
+        msg("隔离整个入口，无需配置上游。"),
+        "honeypot",
+      ],
+    }) as const,
+);
+type Method = keyof ReturnType<typeof options>;
 function Path({ mode, active = false }: { mode: Method; active?: boolean }) {
   return (
     <div className={"ce-path" + (active ? " connected" : "")}>
       <div>
         <IconDevice kind="internet" />
-        <b>客户端</b>
+        <b>{msg("客户端")}</b>
       </div>
       <span />
       <div>
@@ -62,10 +79,10 @@ function Path({ mode, active = false }: { mode: Method; active?: boolean }) {
         />
         <b>
           {mode === "honeypot"
-            ? "隔离响应"
+            ? msg("隔离响应")
             : mode === "nginx"
               ? "Edge"
-              : "业务服务"}
+              : msg("业务服务")}
         </b>
       </div>
       {mode === "nginx" && (
@@ -73,7 +90,7 @@ function Path({ mode, active = false }: { mode: Method; active?: boolean }) {
           <span />
           <div>
             <IconDevice kind="web" />
-            <b>原站</b>
+            <b>{msg("原站")}</b>
           </div>
         </>
       )}
@@ -83,45 +100,51 @@ function Path({ mode, active = false }: { mode: Method; active?: boolean }) {
 function Ruler({ index }: { index: number }) {
   return (
     <ol className="ce-steps">
-      {["选择入口", "设置网站", "验证配置", "确认接入"].map((v, i) => (
-        <li
-          key={v}
-          data-at={index === i ? "here" : i < index ? "past" : "later"}
-          aria-current={index === i ? "step" : undefined}
-        >
-          <b>{index > i ? <Check size={14} /> : i + 1}</b>
-          {v}
-        </li>
-      ))}
+      {[msg("选择入口"), msg("设置网站"), msg("验证配置"), msg("确认接入")].map(
+        (v, i) => (
+          <li
+            key={v}
+            data-at={index === i ? "here" : i < index ? "past" : "later"}
+            aria-current={index === i ? "step" : undefined}
+          >
+            <b>{index > i ? <Check size={14} /> : i + 1}</b>
+            {v}
+          </li>
+        ),
+      )}
     </ol>
   );
 }
 function Profile({ mode, enforce }: { mode: Method; enforce: boolean }) {
   const { s } = useEdge();
   return (
-    <Panel title="接入路径" icon={<Globe2 />}>
+    <Panel title={msg("接入路径")} icon={<Globe2 />}>
       <Path mode={mode} />
       <KV
         items={[
-          ["运行方式", options[mode][0]],
-          ["业务入口", mode === "nginx" ? "原站监听端口" : s.listen],
+          [msg("运行方式"), options()[mode][0]],
+          [msg("业务入口"), mode === "nginx" ? msg("原站监听端口") : s.listen],
           [
-            "策略",
+            msg("策略"),
             mode === "honeypot"
-              ? "隔离响应"
+              ? msg("隔离响应")
               : (s.plan ? s.plan.protectionMode === "enforce" : enforce)
-                ? "拦截模式"
-                : "仅观察",
+                ? msg("拦截模式")
+                : msg("仅观察"),
           ],
-          ["管理端", location.host],
+          [msg("管理端"), location.host],
         ]}
       />
       <p className="ce-muted">
         {mode === "nginx"
-          ? "生成计划和预检均保留原站配置。确认上线时才会替换配置、重载并验证回源。"
+          ? msg(
+              "生成计划和预检均保留原站配置。确认上线时才会替换配置、重载并验证回源。",
+            )
           : mode === "waf"
-            ? "接入后，将反向代理指向业务入口，并保留原始 Host。管理端仅限本机访问。"
-            : "仅返回内置维护响应。只保存匿名会话摘要，不执行请求内容。"}
+            ? msg(
+                "接入后，将反向代理指向业务入口，并保留原始 Host。管理端仅限本机访问。",
+              )
+            : msg("仅返回内置维护响应。只保存匿名会话摘要，不执行请求内容。")}
       </p>
     </Panel>
   );
@@ -131,17 +154,17 @@ function Verify({ plan }: { plan: Plan }) {
     <>
       <KV
         items={[
-          ["网站", plan.domain],
+          [msg("网站"), plan.domain],
           [
-            "原站入口",
+            msg("原站入口"),
             plan.entries
               .map((e) => (e.tls ? "HTTPS " : "HTTP ") + e.port)
               .join(" · "),
           ],
-          ["Edge 端口", plan.edgePort || "日志观察"],
+          [msg("Edge 端口"), plan.edgePort || msg("日志观察")],
           [
-            "防护策略",
-            plan.protectionMode === "enforce" ? "拦截模式" : "仅观察",
+            msg("防护策略"),
+            plan.protectionMode === "enforce" ? msg("拦截模式") : msg("仅观察"),
           ],
         ]}
       />
@@ -153,8 +176,8 @@ function Verify({ plan }: { plan: Plan }) {
             ) : (
               <TriangleAlert className="ce-warn" size={16} />
             )}
-            <strong>{c.title}</strong>
-            <span>{c.detail}</span>
+            <strong>{diagnostic(c.title)}</strong>
+            <span>{diagnostic(c.detail)}</span>
           </div>
         ))}
       </div>
@@ -206,13 +229,13 @@ function Setup({ initial }: { initial: Method }) {
       if (result.error) throw Error(result.error);
       if (action === "activate" || action === "manual") {
         location.hash = "site";
-        toast("已接入 " + domain);
+        toast(msg("已接入 ") + domain);
       }
       if (action === "rollback") {
         pick(undefined);
         list(undefined);
         go(0);
-        toast("原计划已结束");
+        toast(msg("原计划已结束"));
       }
     });
   }
@@ -255,21 +278,21 @@ function Setup({ initial }: { initial: Method }) {
   return (
     <>
       <Heading
-        title="网站接入"
+        title={msg("网站接入")}
         tag={
           <Status tone={p ? "warning" : "neutral"}>
-            {p ? "计划待处理" : "未接入"}
+            {p ? msg("计划待处理") : msg("未接入")}
           </Status>
         }
       >
-        <Action to="secvec/test">离线测试 WAF</Action>
+        <Action to="secvec/test">{msg("离线测试 WAF")}</Action>
       </Heading>
       <Ruler index={!p && step === 1 && checking ? 2 : step} />
       <div className="ce-split">
         <div className="ce-stack">
           {!p && step === 0 && (
             <div className="ce-options">
-              {(Object.keys(options) as Method[]).map((k) => (
+              {(Object.keys(options()) as Method[]).map((k) => (
                 <button
                   key={k}
                   aria-pressed={k === mode}
@@ -282,15 +305,15 @@ function Setup({ initial }: { initial: Method }) {
                   }}
                 >
                   <div className="ce-line">
-                    <IconDevice kind={options[k][2]} />
-                    <strong>{options[k][0]}</strong>
+                    <IconDevice kind={options()[k][2]} />
+                    <strong>{options()[k][0]}</strong>
                     {k === mode ? (
                       <CircleCheck size={16} />
                     ) : (
                       <ChevronRight size={16} />
                     )}
                   </div>
-                  <p>{options[k][1]}</p>
+                  <p>{options()[k][1]}</p>
                 </button>
               ))}
             </div>
@@ -298,12 +321,12 @@ function Setup({ initial }: { initial: Method }) {
           <Panel
             title={
               p
-                ? "Nginx 接入计划"
+                ? msg("Nginx 接入计划")
                 : step === 0
-                  ? "本机网站"
+                  ? msg("本机网站")
                   : step === 3
-                    ? "确认配置"
-                    : options[mode][0]
+                    ? msg("确认配置")
+                    : options()[mode][0]
             }
             icon={<ServerCog />}
             actions={
@@ -311,32 +334,32 @@ function Setup({ initial }: { initial: Method }) {
               step !== 0 && (
                 <Button variant="ghost" onClick={back} disabled={checking}>
                   <ArrowLeft />
-                  更换接入方式
+                  {msg("更换接入方式")}
                 </Button>
               )
             }
           >
             <Note error={task.error} />
             {!admin ? (
-              <p>请联系本机管理员完成接入。</p>
+              <p>{msg("请联系本机管理员完成接入。")}</p>
             ) : p ? (
               <>
                 <Verify plan={p} />
                 {p.state === "prepared" && (
                   <Button disabled={checking} onClick={() => send("check")}>
                     <MonitorCheck />
-                    运行配置预检
+                    {msg("运行配置预检")}
                   </Button>
                 )}
                 {p.state === "checked" && (
                   <Confirm
                     key={p.id + p.updatedAt}
                     busy={checking}
-                    label="确认上线"
+                    label={msg("确认上线")}
                     summary={
-                      "确认替换 " +
+                      msg("确认替换 ") +
                       p.domain +
-                      " 的 Nginx 配置并重载，验证失败时尝试恢复。"
+                      msg(" 的 Nginx 配置并重载，验证失败时尝试恢复。")
                     }
                     onConfirm={() => send("activate")}
                   />
@@ -344,9 +367,13 @@ function Setup({ initial }: { initial: Method }) {
                 {p.state === "recovery_required" ? (
                   <Confirm
                     danger
-                    label="恢复原配置"
+                    label={msg("恢复原配置")}
                     busy={checking}
-                    summary={"确认恢复 " + p.domain + " 的原始配置并重载 Nginx"}
+                    summary={
+                      msg("确认恢复 ") +
+                      p.domain +
+                      msg(" 的原始配置并重载 Nginx")
+                    }
                     onConfirm={() => send("rollback")}
                   />
                 ) : (
@@ -355,7 +382,7 @@ function Setup({ initial }: { initial: Method }) {
                     onClick={() => send("rollback")}
                     disabled={checking}
                   >
-                    取消接入计划
+                    {msg("取消接入计划")}
                   </Button>
                 )}
               </>
@@ -364,8 +391,8 @@ function Setup({ initial }: { initial: Method }) {
                 {sites?.length ? (
                   <div className="ce-line">
                     <Input
-                      aria-label="搜索域名"
-                      placeholder="搜索域名或服务"
+                      aria-label={msg("搜索域名")}
+                      placeholder={msg("搜索域名或服务")}
                       value={query}
                       onChange={(e) => search(e.target.value)}
                     />
@@ -375,7 +402,7 @@ function Setup({ initial }: { initial: Method }) {
                       onClick={find}
                     >
                       <RefreshCw />
-                      重新检测
+                      {msg("重新检测")}
                     </Button>
                   </div>
                 ) : null}
@@ -384,25 +411,27 @@ function Setup({ initial }: { initial: Method }) {
                     kind="scanner"
                     title={
                       checking
-                        ? "正在读取本机服务…"
+                        ? msg("正在读取本机服务…")
                         : sites
-                          ? "未发现可用的网站配置"
-                          : "检测 Nginx 与监听端口"
+                          ? msg("未发现可用的网站配置")
+                          : msg("检测 Nginx 与监听端口")
                     }
                     description={
                       sites
-                        ? "检查 Nginx 是否运行，或选择手动接入。"
-                        : "读取本机配置和监听状态。检测不会写入配置或重载服务。"
+                        ? msg("检查 Nginx 是否运行，或选择手动接入。")
+                        : msg(
+                            "读取本机配置和监听状态。检测不会写入配置或重载服务。",
+                          )
                     }
                   >
                     <Button onClick={find} disabled={!canScan || checking}>
                       <ScanSearch />
-                      {sites ? "重新检测" : "开始检测"}
+                      {sites ? msg("重新检测") : msg("开始检测")}
                     </Button>
                   </Empty>
                 ) : !filtered?.length ? (
                   <Button variant="outline" onClick={() => search("")}>
-                    没有匹配网站，清除筛选
+                    {msg("没有匹配网站，清除筛选")}
                   </Button>
                 ) : (
                   <div className="ce-sites">
@@ -431,7 +460,7 @@ function Setup({ initial }: { initial: Method }) {
                             </small>
                           </div>
                           <Status tone={supported ? "success" : "neutral"}>
-                            {supported ? "可预检" : "手动配置"}
+                            {supported ? msg("可预检") : msg("手动配置")}
                           </Status>
                           <ChevronRight size={16} />
                         </button>
@@ -451,14 +480,14 @@ function Setup({ initial }: { initial: Method }) {
                 {mode === "nginx" && candidate ? (
                   <KV
                     items={[
-                      ["域名", candidate.domain],
-                      ["配置文件", candidate.config],
-                      ["监听端口", candidate.ports.join(" / ")],
+                      [msg("域名"), candidate.domain],
+                      [msg("配置文件"), candidate.config],
+                      [msg("监听端口"), candidate.ports.join(" / ")],
                     ]}
                   />
                 ) : (
                   <label>
-                    网站域名或 IP
+                    {msg("网站域名或 IP")}
                     <Input
                       disabled={checking}
                       value={host}
@@ -466,12 +495,14 @@ function Setup({ initial }: { initial: Method }) {
                       placeholder="www.example.com"
                       required
                     />
-                    <small>单个域名或 IP，不含协议、路径或通配符。</small>
+                    <small>
+                      {msg("单个域名或 IP，不含协议、路径或通配符。")}
+                    </small>
                   </label>
                 )}
                 {mode === "waf" && (
                   <label>
-                    业务上游
+                    {msg("业务上游")}
                     <Input
                       type="url"
                       disabled={checking}
@@ -481,31 +512,35 @@ function Setup({ initial }: { initial: Method }) {
                       onChange={(e) => setOrigin(e.target.value)}
                     />
                     <small>
-                      下一步会使用上面的域名向该地址发送 HEAD 请求。
+                      {msg("下一步会使用上面的域名向该地址发送 HEAD 请求。")}
                     </small>
                   </label>
                 )}
                 {mode !== "honeypot" && (
                   <>
                     <Toggle
-                      label="拦截高可信攻击"
+                      label={msg("拦截高可信攻击")}
                       disabled={checking}
                       checked={enforce}
                       onCheckedChange={toggle}
                     />
                     <Note>
                       {enforce
-                        ? "SecVec 在回源前拦截高可信攻击。自定义规则需手动启用。"
-                        : "仅观察并记录命中，SecVec 和自定义规则均不拦截。"}
+                        ? msg(
+                            "SecVec 在回源前拦截高可信攻击。自定义规则需手动启用。",
+                          )
+                        : msg(
+                            "仅观察并记录命中，SecVec 和自定义规则均不拦截。",
+                          )}
                     </Note>
                   </>
                 )}
                 <Button disabled={!domain || checking}>
                   {mode === "nginx"
-                    ? "生成接入计划"
+                    ? msg("生成接入计划")
                     : mode === "waf"
-                      ? "验证上游"
-                      : "核对蜜罐入口"}
+                      ? msg("验证上游")
+                      : msg("核对蜜罐入口")}
                   <ArrowRight />
                 </Button>
               </form>
@@ -513,33 +548,35 @@ function Setup({ initial }: { initial: Method }) {
               <>
                 <KV
                   items={[
-                    ["域名", domain],
+                    [msg("域名"), domain],
                     [
-                      "运行模式",
+                      msg("运行模式"),
                       mode === "waf"
                         ? enforce
-                          ? "拦截模式"
-                          : "仅观察"
-                        : "独立蜜罐",
+                          ? msg("拦截模式")
+                          : msg("仅观察")
+                        : msg("独立蜜罐"),
                     ],
-                    ["业务入口", s.listen],
+                    [msg("业务入口"), s.listen],
                     ...(mode === "waf"
                       ? ([
-                          ["业务上游", origin],
-                          ["HEAD 响应", "HTTP " + probe?.status],
+                          [msg("业务上游"), origin],
+                          [msg("HEAD 响应"), "HTTP " + probe?.status],
                         ] as [string, string][])
                       : []),
                   ]}
                 />
                 {!!probe?.status && probe.status >= 400 && (
                   <Note>
-                    已连接到上游，根路径返回非成功状态，请确认符合业务预期。
+                    {msg(
+                      "已连接到上游，根路径返回非成功状态，请确认符合业务预期。",
+                    )}
                   </Note>
                 )}
                 <Confirm
                   busy={checking}
-                  label="应用配置"
-                  summary={"确认仅接入 " + domain}
+                  label={msg("应用配置")}
+                  summary={msg("确认仅接入 ") + domain}
                   onConfirm={() => send("manual")}
                 />
                 <Button
@@ -547,7 +584,7 @@ function Setup({ initial }: { initial: Method }) {
                   disabled={checking}
                   onClick={() => go(1)}
                 >
-                  返回设置
+                  {msg("返回设置")}
                 </Button>
               </>
             )}
@@ -574,17 +611,19 @@ function ProxyGuide() {
   ].join("\n");
   return (
     <details className="ce-guide">
-      <summary>Nginx 反向代理示例</summary>
+      <summary>{msg("Nginx 反向代理示例")}</summary>
       <p>
-        适用于 Nginx 和 Edge
-        同机部署。将以下指令合并到目标域名已有的服务配置，保留证书与业务必要指令。请勿重复定义同一路由。如需区分访客
-        IP，请仅在专用回环入口启用 <code>--local-proxy</code> 并由 Nginx
-        覆盖来源头。
+        {msg(
+          "适用于 Nginx 和 Edge 同机部署。将以下指令合并到目标域名已有的服务配置，保留证书与业务必要指令。请勿重复定义同一路由。如需区分访客 IP，请仅在专用回环入口启用 ",
+        )}
+        <code>--local-proxy</code>
+        {msg(" 并由 Nginx 覆盖来源头。")}
       </p>
       <pre>{snippet}</pre>
       <small>
-        确认业务上游不会重新指回当前入口。先备份并运行 <code>nginx -t</code>
-        ，验证通过后再重载，观察入口请求是否增长。
+        {msg("确认业务上游不会重新指回当前入口。先备份并运行 ")}
+        <code>nginx -t</code>
+        {msg("，验证通过后再重载，观察入口请求是否增长。")}
       </small>
       <Note error={task.error} />
       <Button
@@ -592,12 +631,12 @@ function ProxyGuide() {
         onClick={() =>
           void task.run(async () => {
             await navigator.clipboard.writeText(snippet);
-            toast("已复制 Nginx 配置示例");
+            toast(msg("已复制 Nginx 配置示例"));
           })
         }
       >
         <ClipboardCopy />
-        复制示例
+        {msg("复制示例")}
       </Button>
     </details>
   );
@@ -635,25 +674,29 @@ function Manage({ close }: { close: () => void }) {
       reload();
       if (res.error) throw Error(res.error);
       close();
-      toast(remove ? "网站已移除" : "配置已更新");
+      toast(remove ? msg("网站已移除") : msg("配置已更新"));
     });
   return (
-    <DetailDrawer title="网站接入管理" description={host} onClose={close}>
+    <DetailDrawer
+      title={msg("网站接入管理")}
+      description={host}
+      onClose={close}
+    >
       {p ? (
         <Verify plan={p} />
       ) : (
         <KV
           items={[
-            ["网站", host],
-            ["业务入口", s.listen],
-            ["版本", "v" + policy.revision],
+            [msg("网站"), host],
+            [msg("业务入口"), s.listen],
+            [msg("版本"), "v" + policy.revision],
           ]}
         />
       )}
       {!p && !remove && <ProxyGuide />}
       {!p && !trap && !remove && (
         <label>
-          业务上游
+          {msg("业务上游")}
           <Input
             type="url"
             value={origin}
@@ -664,18 +707,20 @@ function Manage({ close }: { close: () => void }) {
       {!remove && !trap && (
         <>
           <Toggle
-            label="拦截高可信攻击"
+            label={msg("拦截高可信攻击")}
             checked={mode}
             disabled={task.busy || p?.observation === "nginx-log"}
             onCheckedChange={toggle}
           />
           <Note>
             {p?.observation === "nginx-log"
-              ? "当前入口仅支持 Nginx 日志观察。"
+              ? msg("当前入口仅支持 Nginx 日志观察。")
               : mode
-                ? "SecVec 拦截高可信攻击，已启用的自定义规则按各自动作执行。"
-                : "仅观察并记录命中，SecVec 和自定义规则均不拦截。"}{" "}
-            手动 IP 封禁独立生效。
+                ? msg(
+                    "SecVec 拦截高可信攻击，已启用的自定义规则按各自动作执行。",
+                  )
+                : msg("仅观察并记录命中，SecVec 和自定义规则均不拦截。")}{" "}
+            {msg("手动 IP 封禁独立生效。")}
           </Note>
         </>
       )}
@@ -684,14 +729,16 @@ function Manage({ close }: { close: () => void }) {
         <Confirm
           key={JSON.stringify([origin, mode, remove])}
           danger={remove}
-          label={remove ? (p ? "恢复并移除" : "移除网站") : "应用变更"}
+          label={
+            remove ? (p ? msg("恢复并移除") : msg("移除网站")) : msg("应用变更")
+          }
           busy={task.busy}
           summary={
             remove
               ? p
-                ? "恢复原配置并重载 Nginx，结束本机接入"
-                : "停止处理本站请求，保留本机事件记录"
-              : "确认更新 " + host + " 的防护配置"
+                ? msg("恢复原配置并重载 Nginx，结束本机接入")
+                : msg("停止处理本站请求，保留本机事件记录")
+              : msg("确认更新 {0} 的防护配置", host)
           }
           onConfirm={update}
         />
@@ -701,7 +748,7 @@ function Manage({ close }: { close: () => void }) {
         disabled={task.busy}
         onClick={() => setRemove(!remove)}
       >
-        {remove ? "取消移除" : "移除网站…"}
+        {remove ? msg("取消移除") : msg("移除网站…")}
       </Button>
     </DetailDrawer>
   );

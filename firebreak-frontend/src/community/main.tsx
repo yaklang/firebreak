@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { setNonce } from "get-nonce";
 import { Component, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,10 +32,10 @@ class ConsoleBoundary extends Component<{ children: ReactNode }> {
     if (!this.state.failed) return this.props.children;
     return (
       <div id="ce-start" role="alert">
-        <strong>万径 · 止戈</strong>
-        <p>控制台暂时无法显示，请重新加载当前页面。</p>
+        <strong>{msg("万径 · 止戈")}</strong>
+        <p>{msg("控制台暂时无法显示，请重新加载当前页面。")}</p>
         <button type="button" onClick={() => location.reload()}>
-          重新加载
+          {msg("重新加载")}
         </button>
       </div>
     );

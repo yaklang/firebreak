@@ -1,3 +1,5 @@
+import { categoryName, chartCategory } from "@/i18n/labels";
+import { locale, msg } from "@/i18n";
 import { ProtectionMode } from "./ProtectionMode";
 import { lazy, Suspense, useState } from "react";
 import {
@@ -45,53 +47,61 @@ function Tasks({
   };
   const items: { title: string; detail: string; to?: string }[] = [];
   if (admin && (s.plan?.error || s.plan?.protection === "no_rules"))
-    items.push({ title: "核对接入配置", detail: "配置异常" });
+    items.push({ title: msg("核对接入配置"), detail: msg("配置异常") });
   if (s.edge.dropped || data?.dropped)
     items.push({
-      title: "检查本机记录丢弃",
-      detail: num((s.edge.dropped || 0) + (data?.dropped || 0)) + " 条",
+      title: msg("检查本机记录丢弃"),
+      detail: msg("{0} 条", num((s.edge.dropped || 0) + (data?.dropped || 0))),
       to: "#runtime",
     });
   if (data?.hits)
     items.push({
-      title: "复核检测命中",
-      detail: num(data.hits) + " 条",
+      title: msg("复核检测命中"),
+      detail: msg("{0} 条", num(data.hits)),
       to: "#analysis/logs?period=" + period,
     });
   if (data?.semantic)
     items.push({
-      title: "查看 SecVec 归因",
-      detail: num(data.semantic) + " 条",
+      title: msg("查看 SecVec 归因"),
+      detail: msg("{0} 条", num(data.semantic)),
       to: "#secvec/overview?period=" + period,
     });
   if (!s.edge.stats.requests && !data?.requests && admin)
-    items.push({ title: "确认网站入口流量", detail: "尚无访问" });
+    items.push({ title: msg("确认网站入口流量"), detail: msg("尚无访问") });
   const traps = events.filter((e) => e.kind === "honeypot").length;
   if (traps)
     items.push({
-      title: "查看蜜罐访问",
-      detail: "近期 " + num(traps) + " 条",
+      title: msg("查看蜜罐访问"),
+      detail: msg("近期 {0} 条", num(traps)),
       to: "#trap/sessions",
     });
   if (s.edge.stats.failed || s.edge.stats.skipped)
     items.push({
-      title: "核对采样覆盖",
-      detail: "存在未评估请求",
+      title: msg("核对采样覆盖"),
+      detail: msg("存在未评估请求"),
       to: "#runtime",
     });
   if (admin && !s.ai)
-    items.push({ title: "配置 AI 巡检", detail: "可选", to: "#settings/ai" });
+    items.push({
+      title: msg("配置 AI 巡检"),
+      detail: msg("可选"),
+      to: "#settings/ai",
+    });
   else if (admin && !s.minutes)
-    items.push({ title: "设置巡检周期", detail: "当前手动", to: "#patrol" });
+    items.push({
+      title: msg("设置巡检周期"),
+      detail: msg("当前手动"),
+      to: "#patrol",
+    });
   if (!trap && !items.length && admin)
     items.push({
-      title: "验证检测效果",
-      detail: "离线测试",
+      title: msg("验证检测效果"),
+      detail: msg("离线测试"),
       to: "#secvec/test",
     });
   return (
     <Panel
-      title="待办事项"
+      title={msg("待办事项")}
       className="ce-tasks"
       icon={<ListChecks />}
       actions={<span className="ce-label">{items.length}</span>}
@@ -99,7 +109,8 @@ function Tasks({
     >
       {!items.length && (
         <div className="ce-quiet">
-          <CheckCheck size={16} /> 暂无待办
+          <CheckCheck size={16} />
+          {msg(" 暂无待办")}
         </div>
       )}
       {items.map((o) => {
@@ -128,12 +139,12 @@ function Distribution({ data, period }: { data?: Analysis; period: Period }) {
   const rows = data?.categories || [];
   return (
     <Panel
-      title="攻击分布"
+      title={msg("攻击分布")}
       className="ce-distribution"
       icon={<ChartPie />}
       actions={
         <a href={"#analysis/logs?period=" + period} className="ce-link">
-          原始日志 ↗
+          {msg("原始日志 ↗")}
         </a>
       }
     >
@@ -141,15 +152,15 @@ function Distribution({ data, period }: { data?: Analysis; period: Period }) {
         <div className="ce-quiet">
           <ShieldCheck size={24} />
           <div>
-            <strong>暂无检测命中</strong>
-            <small>出现命中后按攻击方式统计</small>
+            <strong>{msg("暂无检测命中")}</strong>
+            <small>{msg("出现命中后按攻击方式统计")}</small>
           </div>
         </div>
       ) : (
         rows.slice(0, 5).map((row) => (
           <a
             key={row.name}
-            title={row.name + " · 查看命中日志"}
+            title={categoryName(row.name) + msg(" · 查看命中日志")}
             href={
               "#analysis/logs?period=" +
               period +
@@ -157,9 +168,9 @@ function Distribution({ data, period }: { data?: Analysis; period: Period }) {
               encodeURIComponent(row.name)
             }
           >
-            <span>{row.name}</span>
+            <span>{chartCategory(row.name)}</span>
             <Meter
-              label={row.name}
+              label={categoryName(row.name)}
               value={row.hits}
               max={data!.hits}
               tone="info"
@@ -188,13 +199,13 @@ export function Dashboard({ manage }: { manage: () => void }) {
   return (
     <>
       <Heading
-        title="防御态势"
+        title={msg("防御态势")}
         tag={
           <>
             {issue ? (
-              <Status tone="warning">配置需核对</Status>
+              <Status tone="warning">{msg("配置需核对")}</Status>
             ) : trap ? (
-              <Status tone="success">独立蜜罐</Status>
+              <Status tone="success">{msg("独立蜜罐")}</Status>
             ) : (
               <ProtectionMode />
             )}
@@ -205,52 +216,64 @@ export function Dashboard({ manage }: { manage: () => void }) {
         }
       >
         <small className="ce-optional">
-          {new Date(at).toLocaleTimeString()} 更新
+          {msg("{0} 更新", new Date(at).toLocaleTimeString(locale()))}
         </small>
         <Range value={period} change={range} />
         {admin && (
           <Button variant="outline" onClick={manage}>
             <ServerCog />
-            接入管理
+            {msg("接入管理")}
           </Button>
         )}
         <Action to="secvec/test" primary>
-          测试 WAF
+          {msg("测试 WAF")}
         </Action>
       </Heading>
       {s.plan?.error && <Note error={s.plan.error} />}
       {s.plan?.observation === "nginx-log" && (
-        <Note>当前使用 Nginx 日志旁路观察，保留客户端证书校验。</Note>
+        <Note>{msg("当前使用 Nginx 日志旁路观察，保留客户端证书校验。")}</Note>
       )}
       {notice}
       <Metrics
         items={[
-          ["访问请求", num(data?.requests), "GeoIP 已定位 " + num(located)],
           [
-            "检测命中",
-            num(data?.hits),
-            num(data?.categories.length) + " 种攻击方式",
+            msg("访问请求"),
+            num(data?.requests),
+            msg("GeoIP 已定位 {0}", num(located)),
           ],
-          ["来源 IP", num(data?.sourceCount), "检测命中 · 去重"],
           [
-            "阻断命中",
+            msg("检测命中"),
+            num(data?.hits),
+            msg("{0} 种攻击方式", num(data?.categories.length)),
+          ],
+          [msg("来源 IP 数"), num(data?.sourceCount), msg("检测命中 · 去重")],
+          [
+            msg("阻断命中"),
             num(data?.blocked),
             data?.hits
-              ? "占命中 " + ((data.blocked / data.hits) * 100).toFixed(1) + "%"
-              : "按实际动作统计",
+              ? msg(
+                  "占命中 {0}%",
+                  ((data.blocked / data.hits) * 100).toFixed(1),
+                )
+              : msg("按实际动作统计"),
           ],
           [
-            "SecVec 命中",
+            msg("SecVec 命中"),
             num(data?.semantic),
             data?.hits
-              ? "占命中 " + ((data.semantic / data.hits) * 100).toFixed(1) + "%"
-              : "语义研判",
+              ? msg(
+                  "占命中 {0}%",
+                  ((data.semantic / data.hits) * 100).toFixed(1),
+                )
+              : msg("语义研判"),
           ],
         ]}
       />
       <div className="ce-board">
         <Suspense
-          fallback={<div className="ce-map-loading">正在加载本地地图…</div>}
+          fallback={
+            <div className="ce-map-loading">{msg("正在加载本地地图…")}</div>
+          }
         >
           <LocalMap key={host} data={data} host={host} />
         </Suspense>
@@ -259,64 +282,64 @@ export function Dashboard({ manage }: { manage: () => void }) {
           <Distribution data={data} period={period} />
         </div>
         <Panel
-          title="访问趋势"
+          title={msg("访问趋势")}
           icon={<ChartNoAxesCombined />}
           actions={
             <a className="ce-link" href={"#analysis/ip?period=" + period}>
-              按 IP 分析 ↗
+              {msg("按 IP 分析 ↗")}
             </a>
           }
         >
           {data && <Trend points={data.trend} />}
         </Panel>
         <Panel
-          title="网关状态"
+          title={msg("网关状态")}
           icon={<Activity />}
           actions={
             <span className="ce-label">
-              {s.plan ? "Nginx" : trap ? "蜜罐模式" : "WAF 模式"}
+              {s.plan ? "Nginx" : trap ? msg("蜜罐模式") : msg("WAF 模式")}
             </span>
           }
         >
           <KV
             items={[
               [
-                "业务入口",
+                msg("业务入口"),
                 s.plan
                   ? s.plan.entries.map((e) => e.port).join(" / ")
                   : s.listen,
               ],
               [
-                "检测策略",
+                msg("检测策略"),
                 trap ? (
-                  "独立蜜罐"
+                  msg("独立蜜罐")
                 ) : (
                   <a className="ce-link" href="#secvec">
-                    {s.engine?.enabled ? "SecVec" : "引擎未启用"}
-                    {s.rules ? " · " + s.rules + " 条自定义规则" : ""}
+                    {s.engine?.enabled ? "SecVec" : msg("引擎未启用")}
+                    {s.rules ? " · " + msg("{0} 条自定义规则", s.rules) : ""}
                   </a>
                 ),
               ],
               [
-                "诱导蜜罐",
+                msg("诱导蜜罐"),
                 <a className="ce-link" href="#trap">
                   {s.mounts?.length
-                    ? "已挂载 " + s.mounts.length + " / 3"
+                    ? msg("已挂载 ") + s.mounts.length + " / 3"
                     : trap
-                      ? "独立运行"
+                      ? msg("独立运行")
                       : decoy
-                        ? "路径已启用"
-                        : "未启用"}
+                        ? msg("路径已启用")
+                        : msg("未启用")}
                 </a>,
               ],
               [
-                "AI 值守",
+                msg("AI 值守"),
                 <a className="ce-link" href="#patrol">
                   {!s.ai
-                    ? "待配置"
+                    ? msg("待配置")
                     : s.minutes
-                      ? "每 " + s.minutes + " 分钟"
-                      : "手动巡检"}
+                      ? msg("每 {0} 分钟", s.minutes)
+                      : msg("手动巡检")}
                 </a>,
               ],
             ]}
@@ -325,40 +348,44 @@ export function Dashboard({ manage }: { manage: () => void }) {
       </div>
       <details className="ce-runtime" id="ce-runtime">
         <summary>
-          运行检查{" "}
+          {msg("运行检查")}{" "}
           <small>
-            事件队列 {num(s.edge.queue)} · 本进程已存 {num(s.edge.stored)} 条 ·
-            丢弃 {num(s.edge.dropped)}
+            {msg("事件队列 ")}
+            {num(s.edge.queue)}
+            {msg(" · 本进程已存 ")}
+            {num(s.edge.stored)}
+            {msg(" 条 · 丢弃 ")}
+            {num(s.edge.dropped)}
           </small>
         </summary>
         <div className="ce-stack">
           <KV
             items={[
-              ["网关累计", num(stats.requests) + " 次访问"],
+              [msg("网关累计"), msg("{0} 次访问", num(stats.requests))],
               [
-                "本次运行",
-                "引擎评估 " +
+                msg("本次运行"),
+                msg("引擎评估 ") +
                   num(s.engine?.totalEvaluated || 0) +
-                  " · 实际阻断 " +
+                  msg(" · 实际阻断 ") +
                   num(stats.blocked),
               ],
               [
-                "观察采样",
-                "截断 " +
+                msg("观察采样"),
+                msg("截断 ") +
                   num(stats.partial) +
-                  " · 跳过 " +
+                  msg(" · 跳过 ") +
                   num(stats.skipped) +
-                  " · 异常 " +
+                  msg(" · 异常 ") +
                   num(stats.failed),
               ],
-              ["观察拟阻断", num(s.wouldBlock) + " 次 · 本进程"],
+              [msg("观察拟阻断"), num(s.wouldBlock) + msg(" 次 · 本进程")],
               [
-                "业务上游",
+                msg("业务上游"),
                 trap
-                  ? "不转发业务"
+                  ? msg("不转发业务")
                   : s.plan
-                    ? "Nginx 托管"
-                    : s.edge.policy.origin || "手动接入",
+                    ? msg("Nginx 托管")
+                    : s.edge.policy.origin || msg("手动接入"),
               ],
             ]}
           />
@@ -368,9 +395,11 @@ export function Dashboard({ manage }: { manage: () => void }) {
         </div>
       </details>
       <Panel
-        title="近期事件"
+        title={msg("近期事件")}
         actions={
-          <Action to={"secvec/overview?period=" + period}>语义引擎研判</Action>
+          <Action to={"secvec/overview?period=" + period}>
+            {msg("语义引擎研判")}
+          </Action>
         }
         flush
       >

@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"os"
 	"strings"
+
+	"github.com/yaklang/firebreak/internal/uilang"
 )
 
 //go:generate npm ci --no-audit --no-fund
@@ -36,7 +38,7 @@ func Handler() (http.Handler, error) {
 	js, _ := fs.Glob(root, "assets/console-*.js")
 	css, _ := fs.Glob(root, "assets/style-*.css")
 	if len(js) != 1 || len(css) != 1 {
-		return nil, errors.New("社区版前端未构建或存在多个入口，请在仓库根目录运行 make build 后重新启动")
+		return nil, errors.New(uilang.Process().Text("社区版前端未构建或存在多个入口，请在仓库根目录运行 make build 后重新启动", "Missing or ambiguous console assets. Run make build at the repository root, then restart."))
 	}
 	index, err := fs.ReadFile(root, "index.html")
 	if err != nil {

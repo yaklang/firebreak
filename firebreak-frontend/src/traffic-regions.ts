@@ -1,23 +1,26 @@
+import { locale, msg, perLocale } from "@/i18n";
 /** Display groups are separate from the region codes reported by IP telemetry. */
 export const chinaRegions = ["CN", "HK", "MO", "TW"];
 export const chinaChoices = ["CN", "CN-MAINLAND", "CN-HMT"];
-const regionNames = new Intl.DisplayNames(["zh-CN"], { type: "region" });
+const regionNames = perLocale(
+  () => new Intl.DisplayNames([locale()], { type: "region" }),
+);
 export function sourceRegionName(code: string) {
   const localized: Record<string, string> = {
-    CN: "中国大陆",
-    HK: "中国香港",
-    MO: "中国澳门",
-    TW: "中国台湾",
+    CN: msg("中国大陆"),
+    HK: msg("中国香港"),
+    MO: msg("中国澳门"),
+    TW: msg("中国台湾"),
   };
   return (
     localized[code] ||
-    (/^[A-Z]{2}$/.test(code) ? regionNames.of(code) || code : code)
+    (/^[A-Z]{2}$/.test(code) ? regionNames().of(code) || code : code)
   );
 }
 export function trafficRegionName(code: string) {
-  if (code === "CN") return "中国（全部）";
-  if (code === "CN-MAINLAND") return "中国大陆";
-  if (code === "CN-HMT") return "中国港澳台";
+  if (code === "CN") return msg("中国（全部）");
+  if (code === "CN-MAINLAND") return msg("中国大陆");
+  if (code === "CN-HMT") return msg("中国港澳台");
   return sourceRegionName(code);
 }
 export function expandTrafficRegions(
@@ -46,7 +49,9 @@ export function trafficRegionLabel(selection: string | readonly string[]) {
     typeof selection === "string"
       ? selection.split(",").filter(Boolean)
       : selection;
-  return codes.length ? codes.map(trafficRegionName).join("、") : "全球";
+  return codes.length
+    ? codes.map(trafficRegionName).join(msg("、"))
+    : msg("全球");
 }
 export function regionSelected(selection: readonly string[], choice: string) {
   const selected = new Set(expandTrafficRegions(selection));

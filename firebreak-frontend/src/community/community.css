@@ -252,7 +252,7 @@ a:focus-visible {
   font: 500 12px/15px var(--font-sans);
   letter-spacing: 0.025em;
 }
-.ce-wordmark > .brand-name-zh {
+.ce-wordmark > :is(.brand-name-zh, .brand-name-en) {
   color: var(--brand-wordmark);
   font-size: 24px;
   line-height: 27px;
@@ -328,6 +328,17 @@ a:focus-visible {
   backdrop-filter: blur(14px);
   z-index: 15;
   white-space: nowrap;
+}
+.ce-language[data-slot="button"] {
+  flex: none;
+  gap: 5px;
+  padding-inline: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.ce-language[data-slot="button"]:hover {
+  color: var(--foreground);
 }
 .ce-user,
 .ce-crumb {
@@ -902,6 +913,10 @@ a:focus-visible {
   .ce-shell:not(.ce-fold) {
     --ce-nav: 226px;
   }
+  .ce-menu-body:lang(en) nav a {
+    padding-inline: 5px;
+    gap: 6px;
+  }
   .ce-split {
     grid-template-columns: minmax(0, 1.65fr) minmax(294px, 1fr);
   }
@@ -996,7 +1011,18 @@ a:focus-visible {
     width: 32px;
     padding: 0;
   }
+  .ce-header .ce-language {
+    min-width: 32px;
+    padding-inline: 4px;
+  }
+  .ce-header .ce-language svg {
+    display: none;
+  }
   .ce-header .ce-user {
+    flex: none;
+    width: 28px;
+    min-height: 32px;
+    justify-content: center;
     padding: 0;
     border: 0;
   }
@@ -1150,6 +1176,18 @@ a:focus-visible {
   white-space: pre-wrap;
 }
 @media (max-width: 495px) {
+  .ce-header .appearance-trigger {
+    display: none;
+  }
+  .ce-header {
+    gap: 3px;
+  }
+  .ce-header strong {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
   .ce-header .theme-toggle button[aria-pressed="true"] {
     display: none;
   }

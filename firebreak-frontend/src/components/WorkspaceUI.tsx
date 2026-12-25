@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { useId, type ReactNode } from "react";
 import { Dialog } from "radix-ui";
 import { Search, X, CheckCircle2, Info, Inbox } from "lucide-react";
@@ -69,7 +70,7 @@ export function StatePill({
 export function WorkspaceSearch({
   value,
   onChange,
-  label = "搜索名称或路径",
+  label = msg("搜索名称或路径"),
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -94,7 +95,7 @@ export interface WorkspaceEmptyStep {
 }
 
 export function WorkspaceEmpty({
-  title = "没有符合条件的记录",
+  title = msg("没有符合条件的记录"),
   icon,
   tone = "neutral",
   compact = false,
@@ -120,7 +121,7 @@ export function WorkspaceEmpty({
         {icon ?? <Inbox size={22} />}
       </div>
       <h3>{title}</h3>
-      <p>{children || "尝试调整筛选条件，或创建第一条记录。"}</p>
+      <p>{children || msg("尝试调整筛选条件，或创建第一条记录。")}</p>
       {steps && steps.length > 0 && (
         <div className="workspace-empty-steps">
           {steps.map((step, index) => (
@@ -161,7 +162,7 @@ export function WorkspaceNotice({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="关闭提示"
+          aria-label={msg("关闭提示")}
           onClick={onClose}
         >
           <X size={16} />
@@ -199,7 +200,11 @@ export function WorkspaceModal({
               <Dialog.Description>{description}</Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="关闭窗口">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={msg("关闭窗口")}
+              >
                 <X size={18} />
               </Button>
             </Dialog.Close>
@@ -237,8 +242,10 @@ export function WorkspaceFooter({
 }) {
   return (
     <div className="workspace-foot">
-      <span>{count === undefined ? "演示数据" : `共 ${count} 条记录`}</span>
-      <span>{children || "模拟数据 · 当前会话内生效 · 刷新后重置"}</span>
+      <span>
+        {count === undefined ? msg("演示数据") : msg("共 {0} 条记录", count)}
+      </span>
+      <span>{children || msg("模拟数据 · 当前会话内生效 · 刷新后重置")}</span>
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { useError } from "./useError";
+import { diagnostic } from "@/i18n/diagnostics";
+import { MessageError, locale, msg, perLocale } from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -22,23 +25,29 @@ import {
   Status,
 } from "@/components/density";
 import { inspectHoneypotPackage, shortPackageHash } from "@/honeypot-package";
+import authoringEN from "../../docs/honeypot-ai-authoring.en.md?raw";
+import developmentEN from "../../docs/honeypot-development.en.md?raw";
 import authoring from "../../docs/honeypot-ai-authoring.md?raw";
 import development from "../../docs/honeypot-development.md?raw";
-import { api, errText } from "./api";
+import { api } from "./api";
 import { Note, useEdge, useTask } from "./ui";
-import type { Pack } from "./traps";
+import { templateName, type Pack } from "./traps";
 
-const skill = [
-  "---",
-  "name: firebreak-honeypot-authoring",
-  "description: Build and verify local FireBreak Yak honeypot archives using synthetic examples.",
-  "---",
-  "",
-  authoring,
-  "",
-  "## 社区版交付",
-  "目标为单网站。仅使用合成样本和无表单页面，禁止外部请求和采集真实凭据。通过 report 上报 kind、notes 和标量 fields，标明行为、资源和前一步。公开投放点只签发链接。不要自行安装、信任脚本或修改站点。提供 ZIP 后由本机管理员在「诱导蜜罐 → 部署管理」核对。",
-].join("\n");
+const skill = perLocale(() =>
+  [
+    "---",
+    "name: firebreak-honeypot-authoring",
+    "description: Build and verify local FireBreak Yak honeypot archives using synthetic examples.",
+    "---",
+    "",
+    locale() === "en" ? authoringEN : authoring,
+    "",
+    msg("## 社区版交付"),
+    msg(
+      "目标为单网站。仅使用合成样本和无表单页面，禁止外部请求和采集真实凭据。通过 report 上报 kind、notes 和标量 fields，标明行为、资源和前一步。公开投放点只签发链接。不要自行安装、信任脚本或修改站点。提供 ZIP 后由本机管理员在「诱导蜜罐 → 部署管理」核对。",
+    ),
+  ].join("\n"),
+);
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob),
     a = document.createElement("a");
@@ -53,13 +62,13 @@ function Guide({ full = false }: { full?: boolean }) {
   const { ask, toast } = useEdge();
   const [doc, show] = useState(full ? "ai" : "");
   const docs: Record<string, string> = {
-    ai: authoring,
-    skill,
-    manual: development,
+    ai: locale() === "en" ? authoringEN : authoring,
+    skill: skill(),
+    manual: locale() === "en" ? developmentEN : development,
   };
   return (
     <Panel
-      title="AI 编写与接口约定"
+      title={msg("AI 编写与接口约定")}
       icon={<BookOpen />}
       actions={<small>firebreak.honeypot.v1</small>}
     >
@@ -69,14 +78,14 @@ function Guide({ full = false }: { full?: boolean }) {
           size="sm"
           onClick={() => show(doc === "manual" ? "" : "manual")}
         >
-          开发手册
+          {msg("开发手册")}
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => show(doc === "ai" ? "" : "ai")}
         >
-          AI 编写教程
+          {msg("AI 编写教程")}
         </Button>
         <Button
           variant="outline"
@@ -90,42 +99,46 @@ function Guide({ full = false }: { full?: boolean }) {
           size="sm"
           onClick={() =>
             ask(
-              "请帮我设计 FireBreak 单站点蜜罐。先询问我要模拟的业务场景，再给出开发建议。仅使用合成数据。\n" +
-                skill,
+              msg(
+                "请帮我设计 FireBreak 单站点蜜罐。先询问我要模拟的业务场景，再给出开发建议。仅使用合成数据。\n",
+              ) + skill(),
             )
           }
         >
-          <Bot />请 AI 协助
+          <Bot />
+          {msg("请 AI 协助")}
         </Button>
       </div>
       <div className="ce-contract">
         <code>honeypotEntry(token, ctx)</code>
-        <span>返回带令牌的同站入口，宿主写入 HTML 注释或 Header。</span>
+        <span>
+          {msg("返回带令牌的同站入口，宿主写入 HTML 注释或 Header。")}
+        </span>
         <code>honeypotRouter(token, req, w, report, ctx)</code>
-        <span>路由请求，通过 w 返回内容，用 report 记录线索。</span>
+        <span>{msg("路由请求，通过 w 返回内容，用 report 记录线索。")}</span>
         <code>report(&#123;kind, notes, fields&#125;)</code>
         <span>
-          每次最多 8 条。用 notes 说明行为，fields 可带 16
-          个标量。异常行为、认证尝试和 severity 为 high 或 critical
-          的事件进入重点线索。
+          {msg(
+            "每次最多 8 条。用 notes 说明行为，fields 可带 16 个标量。异常行为、认证尝试和 severity 为 high 或 critical 的事件进入重点线索。",
+          )}
         </span>
         <code>ctx.Asset · ctx.Session · ctx.SetSession</code>
-        <span>读取已登记的资源，串联多次访问。</span>
+        <span>{msg("读取已登记的资源，串联多次访问。")}</span>
       </div>
       <pre className="ce-trap-wire">
-        {
-          'report({"kind":"anomaly","notes":"探测受限目录","fields":{"endpoint":req["path"],"prev_stage":ctx.Session("stage")}})'
-        }
+        {msg(
+          'report({"kind":"anomaly","notes":"探测受限目录","fields":{"endpoint":req["path"],"prev_stage":ctx.Session("stage")}})',
+        )}
       </pre>
       {doc && (
         <>
           <div className="ce-line">
             <b>
               {doc === "manual"
-                ? "开发手册"
+                ? msg("开发手册")
                 : doc === "skill"
                   ? "SKILL.md"
-                  : "AI 编写教程"}
+                  : msg("AI 编写教程")}
             </b>
             <span className="ce-spacer" />
             <Button
@@ -134,14 +147,14 @@ function Guide({ full = false }: { full?: boolean }) {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(docs[doc]);
-                  toast("已复制文档");
+                  toast(msg("已复制文档"));
                 } catch {
-                  toast("请选中文本手动复制");
+                  toast(msg("请选中文本手动复制"));
                 }
               }}
             >
               <ClipboardCopy />
-              复制
+              {msg("复制")}
             </Button>
             <Button
               size="sm"
@@ -158,7 +171,7 @@ function Guide({ full = false }: { full?: boolean }) {
               }
             >
               <Download />
-              下载
+              {msg("下载")}
             </Button>
           </div>
           <pre className="ce-guide-text">{docs[doc]}</pre>
@@ -203,7 +216,7 @@ function duplicate(tree: Tree) {
   const m = JSON.parse(asText(copy.get("meta.json")!)!);
   const id = "local-" + crypto.randomUUID().slice(0, 8);
   m.id = id;
-  m.name += " 副本";
+  m.name += msg(" 副本");
   m.router.basePath = "/.well-known/fb-" + id;
   m.decoys?.forEach((v: { path: string }, i: number) => {
     v.path = "/.well-known/" + id + "-" + i + ".txt";
@@ -264,48 +277,53 @@ function ManifestFields({
   return (
     <details className="ce-manifest">
       <summary>
-        快速设置包属性 <small>同步写入 meta.json</small>
+        {msg("快速设置包属性 ")}
+        <small>{msg("同步写入 meta.json")}</small>
       </summary>
       <div className="ce-manifest-grid">
-        {input("name", "蜜罐名称", spec.name)}
-        {input("id", "包 ID", spec.id)}
-        {input("version", "版本", spec.version)}
-        {input("router.basePath", "路由前缀", spec.router.basePath)}
-        {input("entry.pathScope", "响应路径", spec.entry.pathScope)}
+        {input("name", msg("蜜罐名称"), spec.name)}
+        {input("id", msg("包 ID"), spec.id)}
+        {input("version", msg("版本"), spec.version)}
+        {input("router.basePath", msg("路由前缀"), spec.router.basePath)}
+        {input("entry.pathScope", msg("响应路径"), spec.entry.pathScope)}
         <label>
-          匹配方式
+          {msg("匹配方式")}
           <NativeSelect
             disabled={busy}
             value={spec.entry.match || "prefix"}
             onChange={(e) => update("entry.match", e.target.value)}
           >
-            <option value="prefix">路径前缀</option>
-            <option value="exact">精确匹配</option>
+            <option value="prefix">{msg("路径前缀")}</option>
+            <option value="exact">{msg("精确匹配")}</option>
           </NativeSelect>
         </label>
         <label>
-          默认入口
+          {msg("默认入口")}
           <NativeSelect
             disabled={busy}
             value={spec.entry.mode}
             onChange={(e) => update("entry.mode", e.target.value)}
           >
-            <option value="html-comment">HTML 注释</option>
-            <option value="header">响应头 Header</option>
+            <option value="html-comment">{msg("HTML 注释")}</option>
+            <option value="header">{msg("响应头 Header")}</option>
           </NativeSelect>
         </label>
         {spec.entry.mode === "header" && (
           <>
-            {input("entry.headerName", "响应头名称", spec.entry.headerName)}
+            {input(
+              "entry.headerName",
+              msg("响应头名称"),
+              spec.entry.headerName,
+            )}
             <label>
-              响应类型
+              {msg("响应类型")}
               <NativeSelect
                 disabled={busy}
                 value={spec.entry.injectOn || "html"}
                 onChange={(e) => update("entry.injectOn", e.target.value)}
               >
-                <option value="html">仅 HTML</option>
-                <option value="all2xx">2xx 响应</option>
+                <option value="html">{msg("仅 HTML")}</option>
+                <option value="all2xx">{msg("2xx 响应")}</option>
               </NativeSelect>
             </label>
           </>
@@ -333,7 +351,7 @@ export function PackageStudio({
   const [validation, result] = useState<Validation>();
   const [selected, pick] = useState("meta.json");
   const [loading, pending] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useError();
   const [newPath, type] = useState("");
   const generation = useRef(0);
   const upload = useRef<HTMLInputElement>(null);
@@ -356,7 +374,7 @@ export function PackageStudio({
     const info = await inspectHoneypotPackage(f, (v) => (entries = new Map(v)));
     const detail = await api<Inspection>("package?action=inspect", f);
     if (detail.package.bundle.hash !== info.hash)
-      throw Error("本地与网关解析的包指纹不一致，请重新打包");
+      throw new MessageError("本地与网关解析的包指纹不一致，请重新打包");
     return { tree: entries!, detail };
   }
   async function load(input: File | Pack) {
@@ -387,14 +405,14 @@ export function PackageStudio({
         !(input instanceof File) &&
         input.bundle.hash !== x.detail.package.bundle.hash
       )
-        throw Error("安装包已变化，请刷新");
+        throw new MessageError("安装包已变化，请刷新");
       write(x.tree);
       hold(f);
       show(x.detail);
       result(undefined);
       pick("meta.json");
     } catch (e) {
-      if (seq === generation.current) fail(errText(e));
+      if (seq === generation.current) fail(e);
     } finally {
       if (seq === generation.current) pending(false);
     }
@@ -422,7 +440,7 @@ export function PackageStudio({
       result(report);
       if (install && report.valid) {
         refresh();
-        toast("已安装 " + detail.package.name + "，尚未挂载");
+        toast(msg("已安装 ") + detail.package.name + msg("，尚未挂载"));
         location.hash = "trap/deploy";
       }
     });
@@ -441,7 +459,7 @@ export function PackageStudio({
           name.includes("//") ||
           next.has(name))
       )
-        throw Error("请填写不重复的资源文件名，如 index.html");
+        throw new MessageError("请填写不重复的资源文件名，如 index.html");
       const meta = JSON.parse(asText(next.get("meta.json")!)!);
       if (add) next.set(name, encode(""));
       else next.delete(name);
@@ -458,7 +476,10 @@ export function PackageStudio({
   return (
     <>
       <Panel
-        title={bundled?.name || (tree ? "自定义蜜罐包" : "蜜罐开发套件")}
+        title={
+          (bundled && templateName(bundled)) ||
+          (tree ? msg("自定义蜜罐包") : msg("蜜罐开发套件"))
+        }
         icon={<FileArchive />}
         actions={
           <div className="ce-line">
@@ -477,7 +498,7 @@ export function PackageStudio({
                 }
               >
                 <Download />
-                下载 ZIP
+                {msg("下载 ZIP")}
               </Button>
             )}
             <Button
@@ -487,7 +508,7 @@ export function PackageStudio({
               onClick={() => upload.current?.click()}
             >
               <Upload />
-              选择 ZIP
+              {msg("选择 ZIP")}
             </Button>
           </div>
         }
@@ -497,7 +518,7 @@ export function PackageStudio({
           type="file"
           hidden
           accept=".zip,.fbh"
-          aria-label="选择蜜罐安装包"
+          aria-label={msg("选择蜜罐安装包")}
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) void load(f);
@@ -517,13 +538,15 @@ export function PackageStudio({
               onDragOver={(e) => e.preventDefault()}
             >
               <FolderOpen />
-              <b>拖入蜜罐包，或点击选择文件</b>
+              <b>{msg("拖入蜜罐包，或点击选择文件")}</b>
               <small>
-                ZIP / FBH · 最大 8 MiB · 上传后先检查文件与接口，再验证剧本
+                {msg(
+                  "ZIP / FBH · 最大 8 MiB · 上传后先检查文件与接口，再验证剧本",
+                )}
               </small>
             </button>
             <div className="ce-line">
-              <small>从内置包开始</small>
+              <small>{msg("从内置包开始")}</small>
               {all
                 .filter((x) => x.builtin)
                 .map((x) => (
@@ -534,13 +557,13 @@ export function PackageStudio({
                     key={x.id}
                     onClick={() => void load(x)}
                   >
-                    {x.name}
+                    {templateName(x)}
                   </Button>
                 ))}
             </div>
           </div>
         )}
-        {loading && <small>正在读取安装包…</small>}
+        {loading && <small>{msg("正在读取安装包…")}</small>}
         <Note error={error || task.error} />
         {tree && (
           <>
@@ -552,11 +575,14 @@ export function PackageStudio({
                     {shortPackageHash(bundled.bundle.hash)}
                   </code>
                   <small>
-                    {tree.size} 个文件 · {bundled.bundle.tests} 个包内用例
+                    {tree.size}
+                    {msg(" 个文件 · ")}
+                    {bundled.bundle.tests}
+                    {msg(" 个包内用例")}
                   </small>
                 </>
               ) : (
-                <Status tone="warning">已编辑 · 等待校验</Status>
+                <Status tone="warning">{msg("已编辑 · 等待校验")}</Status>
               )}
               <span className="ce-spacer" />
               <Button
@@ -571,7 +597,7 @@ export function PackageStudio({
                 }
               >
                 <FilePlus />
-                另存副本
+                {msg("另存副本")}
               </Button>
               <Button
                 variant="outline"
@@ -580,7 +606,7 @@ export function PackageStudio({
                 onClick={() => doValidate()}
               >
                 <FlaskConical />
-                {busy ? "校验中…" : "验证剧本"}
+                {busy ? msg("校验中…") : msg("验证剧本")}
               </Button>
               {!identical && (
                 <Button
@@ -589,7 +615,7 @@ export function PackageStudio({
                   onClick={() => doValidate(true)}
                 >
                   <PackageCheck />
-                  {existing ? "更新本机包" : "安装到本机"}
+                  {existing ? msg("更新本机包") : msg("安装到本机")}
                 </Button>
               )}
             </div>
@@ -617,7 +643,7 @@ export function PackageStudio({
                   ))}
                 <div className="ce-line">
                   <Input
-                    aria-label="新资源文件名"
+                    aria-label={msg("新资源文件名")}
                     value={newPath}
                     placeholder="index.html"
                     onChange={(e) => type(e.target.value)}
@@ -625,7 +651,7 @@ export function PackageStudio({
                   <Button
                     size="icon-sm"
                     variant="outline"
-                    aria-label="添加资源"
+                    aria-label={msg("添加资源")}
                     disabled={busy || !newPath.trim()}
                     onClick={() => asset(true)}
                   >
@@ -642,7 +668,7 @@ export function PackageStudio({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="移除资源"
+                      aria-label={msg("移除资源")}
                       disabled={busy}
                       onClick={() => asset(false)}
                     >
@@ -656,32 +682,38 @@ export function PackageStudio({
                     value={text}
                     disabled={busy}
                     spellCheck={false}
-                    aria-label={"编辑 " + selected}
+                    aria-label={msg("编辑 ") + selected}
                     onChange={(e) =>
                       edit(new Map(tree).set(selected, encode(e.target.value)))
                     }
                   />
                 ) : (
-                  <Note>二进制资源保留原始字节，仅支持导出。</Note>
+                  <Note>{msg("二进制资源保留原始字节，仅支持导出。")}</Note>
                 )}
               </div>
             </div>
             <small>
               {existing?.builtin
-                ? "内置包只读，点击「另存副本」会生成独立的 ID 与路径。"
+                ? msg("内置包只读，点击「另存副本」会生成独立的 ID 与路径。")
                 : inUse
-                  ? "此版本正在使用，请先卸载或另存副本。"
+                  ? msg("此版本正在使用，请先卸载或另存副本。")
                   : existing
-                    ? "更新同一 ID 将替换本机现有版本。"
-                    : "修改 meta.json 可设置路径、Header、令牌与测试用例。修改内容后请重新验证。"}
+                    ? msg("更新同一 ID 将替换本机现有版本。")
+                    : msg(
+                        "修改 meta.json 可设置路径、Header、令牌与测试用例。修改内容后请重新验证。",
+                      )}
             </small>
             {inspect && !inspect.trusted && (
               <div className="ce-pack-note">
-                <b>新脚本尚未获得本机信任</b>
+                <b>{msg("新脚本尚未获得本机信任")}</b>
                 <p>
-                  请先审阅 Yak 代码。确认可信后，将以下脚本 SHA-256 单独写入
-                  Edge 数据目录下的 <code>trusted-honeypots.sha256</code>
-                  ，然后重新验证。每行一个指纹，未信任时仅能查看、编辑与导出。
+                  {msg(
+                    "请先审阅 Yak 代码。确认可信后，将以下脚本 SHA-256 单独写入 Edge 数据目录下的 ",
+                  )}
+                  <code>trusted-honeypots.sha256</code>
+                  {msg(
+                    "，然后重新验证。每行一个指纹，未信任时仅能查看、编辑与导出。",
+                  )}
                 </p>
                 <code>{inspect.scriptHash}</code>
               </div>
@@ -690,27 +722,30 @@ export function PackageStudio({
               <div className="ce-stack">
                 <div className="ce-line">
                   <Status tone={validation.valid ? "success" : "danger"}>
-                    {validation.valid ? "验证通过" : "验证失败"}
+                    {validation.valid ? msg("验证通过") : msg("验证失败")}
                   </Status>
                   <small>
-                    运行时检查{" "}
+                    {msg("运行时检查")}{" "}
                     {validation.runtime?.filter((v) => v.pass).length || 0} /{" "}
                     {validation.runtime?.length || 0}
                   </small>
                 </div>
                 {validation.errors?.map((e, i) => (
-                  <Note key={i} error={e.code + " · " + e.message} />
+                  <Note
+                    key={i}
+                    error={e.code + " · " + diagnostic(e.message)}
+                  />
                 ))}
                 <div className="ce-pack-tags">
                   {validation.runtime?.map((r, i) => (
                     <span
                       key={i}
-                      title={r.detail}
+                      title={r.detail && diagnostic(r.detail)}
                       className={r.pass ? "" : "ce-warn"}
                     >
                       {r.pass ? <CheckCircle2 size={13} /> : "× "}
                       {r.name}
-                      {!r.pass ? " · " + r.detail : ""}
+                      {!r.pass ? " · " + diagnostic(r.detail || "") : ""}
                     </span>
                   ))}
                 </div>

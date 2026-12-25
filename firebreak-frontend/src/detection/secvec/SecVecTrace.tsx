@@ -1,3 +1,4 @@
+import { locale, msg, perLocale } from "@/i18n";
 import { useId } from "react";
 import { ArrowRight, ScanLine, ShieldCheck } from "lucide-react";
 import { Status } from "@/components/density";
@@ -69,7 +70,7 @@ export const fieldLabel = (field: FieldTrace) =>
   " · " +
   field.label;
 
-const count = (v: number) => v.toLocaleString("zh-CN");
+const count = (v: number) => v.toLocaleString(locale());
 
 function WireLocation({
   bytes,
@@ -85,7 +86,7 @@ function WireLocation({
   return (
     <div className="svc-wire">
       <span>
-        <ScanLine size={14} /> {attributed ? "归因字段" : "保留字段"}
+        <ScanLine size={14} /> {attributed ? msg("归因字段") : msg("保留字段")}
         <code>#{field.rank}</code>
       </span>
       <strong>{fieldLabel(field)}</strong>
@@ -95,13 +96,13 @@ function WireLocation({
             className="svc-ruler"
             role="img"
             aria-label={
-              "原始输入共 " +
+              msg("原始输入共 ") +
               bytes +
-              " 字节，字段从 " +
+              msg(" 字节，字段从 ") +
               field.start +
-              " 到 " +
+              msg(" 到 ") +
               field.end +
-              "，不含结束位置"
+              msg("，不含结束位置")
             }
           >
             <i
@@ -119,7 +120,7 @@ function WireLocation({
           </small>
         </>
       ) : (
-        <small>未返回字节区间</small>
+        <small>{msg("未返回字节区间")}</small>
       )}
     </div>
   );
@@ -140,11 +141,15 @@ function Signal({
     <div
       className="svc-signal"
       data-missing={!available}
-      title={available ? "模型分值，不能换算成攻击概率" : "本次未计算该分值"}
+      title={
+        available
+          ? msg("模型分值，不能换算成攻击概率")
+          : msg("本次未计算该分值")
+      }
     >
       <span>{name}</span>
-      {available && high && <small>强信号</small>}
-      <b>{available ? score.toFixed(5) : "未计分"}</b>
+      {available && high && <small>{msg("强信号")}</small>}
+      <b>{available ? score.toFixed(5) : msg("未计分")}</b>
       <div aria-hidden>
         <i style={{ width: available ? score * 100 + "%" : "0%" }} />
       </div>
@@ -240,17 +245,17 @@ function VectorGlyph() {
   );
 }
 
-export const actionLabels: Record<string, string> = {
-  ALLOW: "通过",
-  OBSERVE: "观察",
-  REVIEW: "复核",
-  WOULD_BLOCK: "拟阻断",
-};
+export const actionLabels = perLocale<Record<string, string>>(() => ({
+  ALLOW: msg("通过"),
+  OBSERVE: msg("观察"),
+  REVIEW: msg("复核"),
+  WOULD_BLOCK: msg("拟阻断"),
+}));
 
 export function SecVecTrace({
   field,
   observation,
-  actual = "离线未执行",
+  actual = msg("离线未执行"),
 }: {
   actual?: string;
   field?: FieldTrace;
@@ -266,9 +271,13 @@ export function SecVecTrace({
   const valueScored = shadow.scored && shadow.value_tested;
   const name =
     result.family === "AtkCMDi"
-      ? "命令注入"
+      ? msg("命令注入")
       : result.family ||
-        (result.review ? "需要复核" : result.alert ? "未确定家族" : "未告警");
+        (result.review
+          ? msg("需要复核")
+          : result.alert
+            ? msg("未确定家族")
+            : msg("未告警"));
   return (
     <div className="svc-trace">
       <div className="svc-lanes">
@@ -281,25 +290,26 @@ export function SecVecTrace({
         ) : (
           <div className="svc-wire">
             <span>
-              <ScanLine size={14} /> 整请求
+              <ScanLine size={14} />
+              {msg(" 整请求")}
             </span>
             <strong>{count(coverage.input_bytes)} B</strong>
             <small>
               {evidence.localized
-                ? "证据区间 " + evidence.start + "–" + evidence.end
-                : "未归因到具体字段"}
+                ? msg("证据区间 ") + evidence.start + "–" + evidence.end
+                : msg("未归因到具体字段")}
             </small>
           </div>
         )}
         <Branch scored={shadow.scored} tested={valueScored} />
         <div className="svc-models">
           <Signal
-            name="请求分"
+            name={msg("请求分")}
             high={shadow.request_high}
             score={shadow.scored ? shadow.request_score : undefined}
           />
           <Signal
-            name="字段值分"
+            name={msg("字段值分")}
             high={shadow.value_high}
             score={valueScored ? shadow.value_score : undefined}
           />
@@ -314,52 +324,53 @@ export function SecVecTrace({
               }
             >
               {result.alert
-                ? "原生告警"
+                ? msg("原生告警")
                 : result.review
-                  ? "原生复核"
-                  : "原生检测"}
+                  ? msg("原生复核")
+                  : msg("原生检测")}
             </Status>
             <strong>{name}</strong>
             <small>
               {result.family ||
-                (coverage.complete ? "无攻击归因" : "检测未完成")}
+                (coverage.complete ? msg("无攻击归因") : msg("检测未完成"))}
             </small>
           </div>
         </div>
       </div>
       <div className="svc-decisions" aria-live="polite">
         <span>
-          检测覆盖
+          {msg("检测覆盖")}
           <b data-warn={!coverage.complete}>
-            {coverage.complete ? "完整" : "未完成"}
+            {coverage.complete ? msg("完整") : msg("未完成")}
           </b>
         </span>
         <span>
-          默认建议
+          {msg("默认建议")}
           <b>
             {recommend.block
-              ? "阻断"
+              ? msg("阻断")
               : recommend.review
-                ? "复核"
+                ? msg("复核")
                 : recommend.alert
-                  ? "告警"
-                  : "无处置"}
+                  ? msg("告警")
+                  : msg("无处置")}
           </b>
         </span>
         <span>
-          旁路建议
+          {msg("旁路建议")}
           <b
             data-warn={
               shadow.action === "REVIEW" || shadow.action === "WOULD_BLOCK"
             }
           >
-            {actionLabels[shadow.action] ?? "未知"}
+            {actionLabels()[shadow.action] ?? msg("未知")}
           </b>
           <code>{shadow.action}</code>
         </span>
         <span>
           <ShieldCheck size={14} />
-          实际动作<b>{actual}</b>
+          {msg("实际动作")}
+          <b>{actual}</b>
         </span>
       </div>
     </div>
@@ -373,42 +384,46 @@ export function SecVecCoverage({
 }) {
   const { coverage: c } = observation.result;
   const { fields, selected = 0, deselected = 0, omitted = 0 } = c;
-  if (fields === undefined) return <span>未提供字段计数</span>;
+  if (fields === undefined) return <span>{msg("未提供字段计数")}</span>;
   return (
     <div className="svc-cover">
       <div className="svc-cover-head">
-        <strong>字段覆盖</strong>
+        <strong>{msg("字段覆盖")}</strong>
         <span>{count(c.input_bytes)} B</span>
       </div>
       <div className="svc-stats">
         <span>
-          参与筛选<b>{count(fields)}</b>
+          {msg("参与筛选")}
+          <b>{count(fields)}</b>
         </span>
         <ArrowRight size={14} />
         <span>
-          已保留<b>{count(selected)}</b>
+          {msg("已保留")}
+          <b>{count(selected)}</b>
         </span>
         <span>
-          未入选<b>{count(deselected)}</b>
+          {msg("未入选")}
+          <b>{count(deselected)}</b>
         </span>
         <span>
-          已遗漏<b data-warn={omitted > 0}>{count(omitted)}</b>
+          {msg("已遗漏")}
+          <b data-warn={omitted > 0}>{count(omitted)}</b>
         </span>
       </div>
       <p>
         {omitted
-          ? "未入选的字段已参与筛选。超出限额的 " +
+          ? msg("未入选的字段已参与筛选。超出限额的 ") +
             count(omitted) +
-            " 个字段没有生成向量。"
+            msg(" 个字段没有生成向量。")
           : !c.complete
-            ? "采集完整性未确认，不能将此次结果计为完整检测。"
+            ? msg("采集完整性未确认，不能将此次结果计为完整检测。")
             : deselected
-              ? "未入选的字段也参与了筛选，不计入遗漏。"
+              ? msg("未入选的字段也参与了筛选，不计入遗漏。")
               : observation.result.evidence.field
                 ? observation.result.evidence.localized
-                  ? "已定位到字段内的证据片段。"
-                  : "已定位到整个字段值，未进一步定位到子串。"
-                : "全部字段完成检测，未返回攻击归因。"}
+                  ? msg("已定位到字段内的证据片段。")
+                  : msg("已定位到整个字段值，未进一步定位到子串。")
+                : msg("全部字段完成检测，未返回攻击归因。")}
       </p>
     </div>
   );

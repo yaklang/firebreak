@@ -1,9 +1,17 @@
+import { msg, perLocale } from "@/i18n";
+import { builtInLabel } from "@/i18n/labels";
 import type { DeviceKind } from "@/device-kinds";
 import type { DecoyPath, Mount, Plan, Snapshot, TrapPolicy } from "./api";
 import { api, current } from "./api";
 
 export const prefix = "/.well-known/firebreak-decoy/";
+// These legacy values are part of the API and stored policy, in every locale.
 export const signals = ["口令字段", "令牌字段", "账号字段", "认证头"];
+export const trialSignals = [
+  ...signals,
+  "账号字段、口令字段",
+  "令牌字段、认证头",
+];
 export type Clue = {
   kind: string;
   notes?: string;
@@ -65,43 +73,50 @@ export const devices: Record<string, DeviceKind> = {
   release: "ci",
 };
 export const reportTriggers = ["anomaly", "credential", "high"];
-export const clueLabel: Record<string, string> = {
-  custom: "自定义",
-  credential: "认证尝试",
-  anomaly: "异常行为",
-  high: "高风险上报",
-  download: "资源读取",
-  beacon: "回访",
-  vpn_tunnel_up: "隧道建立",
-  vpn_probe: "内网探测",
-};
+export const clueLabel = perLocale<Record<string, string>>(() => ({
+  [signals[0]]: msg("口令字段"),
+  [signals[1]]: msg("令牌字段"),
+  [signals[2]]: msg("账号字段"),
+  [signals[3]]: msg("认证头"),
+  custom: msg("自定义"),
+  credential: msg("认证尝试"),
+  anomaly: msg("异常行为"),
+  high: msg("高风险上报"),
+  download: msg("资源读取"),
+  beacon: msg("回访"),
+  vpn_tunnel_up: msg("隧道建立"),
+  vpn_probe: msg("内网探测"),
+}));
 export function triggerTitle(kind: string) {
-  return Object.hasOwn(clueLabel, kind) ? clueLabel[kind] : kind;
+  return Object.hasOwn(clueLabel(), kind) ? clueLabel()[kind] : kind;
 }
 
-const actions = new Map([
-  ["unauthenticated_config_export", "尝试未授权导出配置"],
-  ["token_reused_across_ips", "跨 IP 复用入口"],
-  ["job_poll", "轮询诊断任务"],
-  ["api_probe", "调用诊断接口"],
-  ["cmd_probe", "命令探测"],
-  ["sqli_probe", "SQL 注入探测"],
-  ["ssrf_probe", "内网地址探测"],
-  ["lfi_probe", "文件读取探测"],
-  ["/openapi.json", "读取 OpenAPI 文档"],
-  ["/swagger.json", "读取 Swagger 文档"],
-  ["/api/v1/debug/env", "读取调试环境"],
-  ["/api/v1/config/export", "导出网关配置"],
-  ["/.env", "读取 .env 配置"],
-  ["/.git/config", "读取 Git 配置"],
-  ["/api/internal/bootstrap", "读取运维初始化清单"],
-  ["/latest/meta-data/iam/security-credentials", "探测云元数据"],
-]);
+const actions = perLocale(
+  () =>
+    new Map([
+      ["unauthenticated_config_export", msg("尝试未授权导出配置")],
+      ["token_reused_across_ips", msg("跨 IP 复用入口")],
+      ["job_poll", msg("轮询诊断任务")],
+      ["api_probe", msg("调用诊断接口")],
+      ["cmd_probe", msg("命令探测")],
+      ["sqli_probe", msg("SQL 注入探测")],
+      ["ssrf_probe", msg("内网地址探测")],
+      ["lfi_probe", msg("文件读取探测")],
+      ["/openapi.json", msg("读取 OpenAPI 文档")],
+      ["/swagger.json", msg("读取 Swagger 文档")],
+      ["/api/v1/debug/env", msg("读取调试环境")],
+      ["/api/v1/config/export", msg("导出网关配置")],
+      ["/.env", msg("读取 .env 配置")],
+      ["/.git/config", msg("读取 Git 配置")],
+      ["/api/internal/bootstrap", msg("读取运维初始化清单")],
+      ["/latest/meta-data/iam/security-credentials", msg("探测云元数据")],
+    ]),
+);
 
 export function clueTitle(r: Clue) {
   const f = r.fields;
   return (
-    (f && actions.get(f.reason || f.probe_type || f.artifact)) ||
+    (f && actions().get(f.reason || f.probe_type || f.artifact)) ||
     r.notes ||
     f?.stage ||
     f?.asset ||
@@ -117,9 +132,9 @@ export function importantClue(r: Clue) {
 }
 
 export function duration(minutes: number) {
-  if (minutes % 1440 === 0) return minutes / 1440 + " 天";
-  if (minutes % 60 === 0) return minutes / 60 + " 小时";
-  return minutes + " 分钟";
+  if (minutes % 1440 === 0) return msg("{0} 天", minutes / 1440);
+  if (minutes % 60 === 0) return msg("{0} 小时", minutes / 60);
+  return msg("{0} 分钟", minutes);
 }
 export function request(
   s: Snapshot,
@@ -144,22 +159,36 @@ export function request(
     updated: m.bundle?.updated,
   });
 }
+export function templateName(t: Template, name = t.name) {
+  return t.builtin ? builtInLabel(name) : name;
+}
+export function templateSummary(t: Template) {
+  return t.builtin ? builtInLabel(t.description) : t.description;
+}
 export function titleOf(all: Template[], kind: string, name?: string) {
-  return name || all.find((t) => t.id === kind)?.name || "已移除的蜜罐";
+  const item = all.find((t) => t.id === kind);
+  return item
+    ? templateName(item, name || item.name)
+    : name || msg("已移除的蜜罐");
 }
 export const isBlocked = (value?: string) =>
   value === "banned" || value === "covered";
-export const verdict: Record<string, string> = {
-  banned: "已自动封禁",
-  covered: "已有封禁",
-  allow: "白名单豁免",
-  local: "本机或特殊地址豁免",
-  failed: "写入封禁失败",
-  changed: "配置已变更，未封禁",
-  error: "脚本异常，已隔离",
-};
+export const verdict = perLocale<Record<string, string>>(() => ({
+  banned: msg("已自动封禁"),
+  covered: msg("已有封禁"),
+  allow: msg("白名单豁免"),
+  local: msg("本机或特殊地址豁免"),
+  failed: msg("写入封禁失败"),
+  changed: msg("配置已变更，未封禁"),
+  error: msg("脚本异常，已隔离"),
+}));
 
-type VerificationTarget = { label: string; url?: string; command: string };
+type VerificationTarget = {
+  id: string;
+  label: string;
+  url?: string;
+  command: string;
+};
 
 // The management origin, Edge listener and public website can all be different.
 // Prefer the website over private listener addresses on operator workstations.
@@ -187,7 +216,9 @@ export function verificationTargets(
     const url = `${scheme}://${host}${extra}${suffix}`;
     if (!targets.some((t) => t.url === url))
       targets.push({
-        label: "网站 " + scheme.toUpperCase() + (extra ? " · " + port : ""),
+        id: scheme + extra,
+        label:
+          msg("网站 ") + scheme.toUpperCase() + (extra ? " · " + port : ""),
         url,
         command: `curl -i "${url}"`,
       });
@@ -217,7 +248,8 @@ export function verificationTargets(
     // --local-proxy requires exactly one client address on loopback.
     const client = loopback.test(address) ? ' -H "X-Real-IP: 127.0.0.1"' : "";
     targets.push({
-      label: "Edge 本机",
+      id: "local",
+      label: msg("Edge 本机"),
       command: `curl -i --noproxy "*" -H "Host: ${host}"${client} "http://${local}${suffix}"`,
     });
   }

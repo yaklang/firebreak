@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { useRef, type ReactNode, type MouseEvent } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
@@ -155,7 +156,7 @@ export function DetailDrawer({
                 variant="ghost"
                 size="icon-sm"
                 data-dialog-dismiss
-                aria-label={closeLabel || `关闭${title}`}
+                aria-label={closeLabel || msg("关闭{0}", title)}
               >
                 <X size={18} />
               </Button>

@@ -1,3 +1,4 @@
+import { MessageError, msg } from "@/i18n";
 import type { FileEntry } from "@zip.js/zip.js";
 
 const MiB = 1024 * 1024;
@@ -18,7 +19,11 @@ export type HoneypotPackage = {
   category: string;
   size: string;
   routing?: {
-    entry: { mode: "html-comment" | "header"; headerName?: string; pathScope: string };
+    entry: {
+      mode: "html-comment" | "header";
+      headerName?: string;
+      pathScope: string;
+    };
     router: { basePath: string; trigger: { sources: string[] } };
   };
   archive?: {
@@ -48,7 +53,7 @@ function checkPath(name: string) {
     /[\\:\x00-\x1f\x7f]/u.test(name) ||
     name.split("/").some((part) => !part || part === "." || part === "..")
   ) {
-    throw new Error(`ZIP 包含不安全路径：${name}`);
+    throw new MessageError("ZIP 包含不安全路径：{0}", name);
   }
 }
 
@@ -56,7 +61,10 @@ function sizeLimit(name: string) {
   if (name === "meta.json") return MiB;
   if (scriptNames.includes(name)) return 256 * 1024;
   if (name === "README.md" || name.startsWith("assets/")) return maxAssetBytes;
-  throw new Error(`安装包根目录包含未知文件：${name}。请用开发节点打包。`);
+  throw new MessageError(
+    "安装包根目录包含未知文件：{0}。请用开发节点打包。",
+    name,
+  );
 }
 
 async function readFile(entry: FileEntry) {
@@ -67,17 +75,20 @@ async function readFile(entry: FileEntry) {
       new WritableStream<Uint8Array>({
         write(chunk) {
           if (offset + chunk.length > bytes.length)
-            throw new Error("ZIP 解压大小超限");
+            throw new MessageError("ZIP 解压大小超限");
           bytes.set(chunk, offset);
           offset += chunk.length;
         },
       }),
     );
   } catch {
-    throw new Error(`无法校验 ${entry.filename} 的内容，请重新生成安装包。`);
+    throw new MessageError(
+      "无法校验 {0} 的内容，请重新生成安装包。",
+      entry.filename,
+    );
   }
   if (offset !== bytes.length)
-    throw new Error(`文件大小与 ZIP 目录不一致：${entry.filename}`);
+    throw new MessageError("文件大小与 ZIP 目录不一致：{0}", entry.filename);
   return bytes;
 }
 
@@ -135,9 +146,9 @@ export async function inspectHoneypotPackage(
   onFiles?: (files: ReadonlyMap<string, Uint8Array>) => void,
 ): Promise<HoneypotPackage> {
   if (!/\.(zip|fbh)$/i.test(file.name))
-    throw new Error("请选择 .zip 或 .fbh 安装包。");
+    throw new MessageError("请选择 .zip 或 .fbh 安装包。");
   if (!file.size || file.size > maxHoneypotArchiveBytes)
-    throw new Error("安装包大小须在 1 字节至 8 MiB 之间。");
+    throw new MessageError("安装包大小须在 1 字节至 8 MiB 之间。");
   const { BlobReader, ZipReader } = await import("@zip.js/zip.js");
   const reader = new ZipReader(new BlobReader(file), {
     checkCrc32: true,
@@ -154,24 +165,29 @@ export async function inspectHoneypotPackage(
         : entry.filename;
       checkPath(name);
       if (entry.encrypted || ((entry.unixMode ?? 0) & 0o170000) === 0o120000)
-        throw new Error(`安装包包含加密条目或符号链接：${name}`);
+        throw new MessageError("安装包包含加密条目或符号链接：{0}", name);
       if (entry.directory) {
         if (name !== "assets" && !name.startsWith("assets/"))
-          throw new Error("meta.json 与 Yak 脚本须直接位于 ZIP 根目录。");
+          throw new MessageError(
+            "meta.json 与 Yak 脚本须直接位于 ZIP 根目录。",
+          );
         continue;
       }
-      if (files.has(name)) throw new Error(`安装包含有重复文件：${name}`);
+      if (files.has(name))
+        throw new MessageError("安装包含有重复文件：{0}", name);
       if (
         !Number.isSafeInteger(entry.uncompressedSize) ||
         entry.uncompressedSize < 0 ||
         entry.uncompressedSize > sizeLimit(name)
       )
-        throw new Error(`解压后的文件超过大小限制：${name}`);
+        throw new MessageError("解压后的文件超过大小限制：{0}", name);
       total += entry.uncompressedSize;
-      if (total > maxContentBytes) throw new Error("安装包解压后超过 16 MiB。");
+      if (total > maxContentBytes)
+        throw new MessageError("安装包解压后超过 16 MiB。");
       if (name.startsWith("assets/")) {
         assets.push(name);
-        if (assets.length > 64) throw new Error("安装包最多包含 64 个资源。");
+        if (assets.length > 64)
+          throw new MessageError("安装包最多包含 64 个资源。");
       }
       files.set(name, await readFile(entry));
     }
@@ -180,10 +196,10 @@ export async function inspectHoneypotPackage(
   }
 
   const metaBytes = files.get("meta.json");
-  if (!metaBytes?.length) throw new Error("ZIP 根目录缺少 meta.json。");
+  if (!metaBytes?.length) throw new MessageError("ZIP 根目录缺少 meta.json。");
   const scripts = scriptNames.filter((name) => files.has(name));
   if (scripts.length !== 1 || !files.get(scripts[0])?.length)
-    throw new Error(
+    throw new MessageError(
       "ZIP 根目录须包含一个非空的 honeypot.yak 或 honeypot.yakc。",
     );
 
@@ -193,15 +209,15 @@ export async function inspectHoneypotPackage(
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(metaBytes)),
     );
   } catch {
-    throw new Error("meta.json 须为有效的 UTF-8 JSON。");
+    throw new MessageError("meta.json 须为有效的 UTF-8 JSON。");
   }
   const id = textField(meta.id);
   const name = textField(meta.name).trim();
   const version = textField(meta.version);
   if (meta.schema !== "firebreak.honeypot.v1")
-    throw new Error("meta.json 的 schema 须为 firebreak.honeypot.v1。");
+    throw new MessageError("meta.json 的 schema 须为 firebreak.honeypot.v1。");
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(id))
-    throw new Error(
+    throw new MessageError(
       "meta.json 的 id 应使用小写字母、数字、点、下划线或连字符。",
     );
   if (
@@ -209,7 +225,7 @@ export async function inspectHoneypotPackage(
     encoder.encode(name).length > 160 ||
     !/^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$/.test(version)
   )
-    throw new Error("请检查 meta.json 的 name 和 version。");
+    throw new MessageError("请检查 meta.json 的 name 和 version。");
   const listed = meta.assets == null ? [] : meta.assets;
   if (
     !Array.isArray(listed) ||
@@ -217,11 +233,11 @@ export async function inspectHoneypotPackage(
     new Set(listed).size !== assets.length ||
     listed.some((value) => !assets.includes(value))
   ) {
-    throw new Error("meta.assets 与 ZIP 中的资源文件不一致。");
+    throw new MessageError("meta.assets 与 ZIP 中的资源文件不一致。");
   }
   const entry = record(meta.entry);
   if (entry.mode !== "html-comment" && entry.mode !== "header")
-    throw new Error("entry.mode 须为 html-comment 或 header。");
+    throw new MessageError("entry.mode 须为 html-comment 或 header。");
   const router = record(meta.router);
   const trigger = record(router.trigger);
   if (
@@ -229,11 +245,11 @@ export async function inspectHoneypotPackage(
     !trigger.sources.length ||
     trigger.sources.some((source) => source !== "path" && source !== "header")
   ) {
-    throw new Error("router.trigger.sources 仅支持 path 和 header。");
+    throw new MessageError("router.trigger.sources 仅支持 path 和 header。");
   }
   const category = textField(record(meta.vulnerability).type);
   if (!category || !textField(router.basePath))
-    throw new Error("请检查漏洞类型和 router.basePath。");
+    throw new MessageError("请检查漏洞类型和 router.basePath。");
   const hash = await contentHash(files, scripts[0], assets);
   onFiles?.(files);
   return {
@@ -241,7 +257,7 @@ export async function inspectHoneypotPackage(
     name,
     version,
     hash,
-    entry: entry.mode === "header" ? "响应头" : "HTML 注释",
+    entry: entry.mode === "header" ? msg("响应头") : msg("HTML 注释"),
     entryDetail: textField(entry.headerName) || textField(entry.pathScope),
     trigger: [...new Set(trigger.sources)]
       .map((source) => (source === "path" ? "Path" : "Header"))
@@ -254,7 +270,10 @@ export async function inspectHoneypotPackage(
         headerName: textField(entry.headerName) || undefined,
         pathScope: textField(entry.pathScope) || "/",
       },
-      router: { basePath: textField(router.basePath), trigger: { sources: [...new Set(trigger.sources)] } },
+      router: {
+        basePath: textField(router.basePath),
+        trigger: { sources: [...new Set(trigger.sources)] },
+      },
     },
     archive: {
       filename: file.name,

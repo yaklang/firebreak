@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-112 -112 224 224" width="224" height="224" role="img" aria-labelledby="seal-title">
-  <title id="seal-title">万径 · 止戈防护雷达</title>
+  <title id="seal-title">{{.Text "万径 · 止戈防护雷达" "FireBreak protection radar"}}</title>
   <style>
     @media (prefers-reduced-motion: no-preference) {
       .sweep { animation: acquire 1.4s cubic-bezier(.2,.7,.2,1) }

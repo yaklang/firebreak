@@ -1,3 +1,6 @@
+import { useError } from "./useError";
+import { diagnostic } from "@/i18n/diagnostics";
+import { locale, msg } from "@/i18n";
 import {
   createContext,
   useContext,
@@ -16,7 +19,7 @@ import {
 } from "@/components/density";
 import { IsoDevice } from "@/iso-devices";
 import type { DeviceKind } from "@/device-kinds";
-import { api, errText, type Snapshot, type EventRow } from "./api";
+import { api, type Snapshot, type EventRow } from "./api";
 export type Workspace = {
   s: Snapshot;
   events: EventRow[];
@@ -29,12 +32,12 @@ export type Workspace = {
 export const Context = createContext<Workspace | null>(null);
 export function useEdge() {
   const edge = useContext(Context);
-  if (!edge) throw Error("本机会话不可用");
+  if (!edge) throw Error(msg("本机会话不可用"));
   return edge;
 }
 export function useTask() {
   const [busy, pending] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useError();
   const lock = useRef(false);
   const run = async (fn: () => Promise<void>) => {
     if (lock.current) return;
@@ -44,7 +47,7 @@ export function useTask() {
     try {
       await fn();
     } catch (e) {
-      setError(errText(e));
+      setError(e);
     } finally {
       pending(false);
       lock.current = false;
@@ -54,7 +57,7 @@ export function useTask() {
 }
 export function useLoad<T>(url: string, revision = 0) {
   const [data, set] = useState<T>(),
-    [error, fail] = useState(""),
+    [error, fail] = useError(),
     [key, refetch] = useState(0);
   useEffect(() => {
     const ctl = new AbortController();
@@ -66,7 +69,7 @@ export function useLoad<T>(url: string, revision = 0) {
         }
       })
       .catch((e) => {
-        if (!ctl.signal.aborted) fail(errText(e));
+        if (!ctl.signal.aborted) fail(e);
       });
     return () => ctl.abort();
   }, [key, url, revision]);
@@ -76,15 +79,17 @@ export function useLoad<T>(url: string, revision = 0) {
     notice: error ? (
       <Note error={error} retry={() => refetch((v) => v + 1)} />
     ) : !data ? (
-      <p className="ce-loading">正在读取本机数据…</p>
+      <p className="ce-loading">{msg("正在读取本机数据…")}</p>
     ) : null,
   };
 }
 export function CommunityWordmark() {
   return (
     <span className="ce-wordmark">
-      <span className="brand-name-zh">万径 · 止戈</span>
-      <span>FireBreak CE - 社区版</span>
+      <span className={locale() === "en" ? "brand-name-en" : "brand-name-zh"}>
+        {msg("万径 · 止戈")}
+      </span>
+      <span>{msg("FireBreak CE - 社区版")}</span>
     </span>
   );
 }
@@ -124,10 +129,10 @@ export function Note({
       role={error ? "alert" : "note"}
     >
       <Info size={15} />
-      <div>{error || children}</div>
+      <div>{error ? diagnostic(error) : children}</div>
       {retry && (
         <Button size="sm" variant="outline" onClick={retry}>
-          重试
+          {msg("重试")}
         </Button>
       )}
     </div>

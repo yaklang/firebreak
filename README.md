@@ -18,9 +18,9 @@
   <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
-[![FireBreak CE dashboard showing traffic, detection counts and gateway actions for a demo site](./docs/images/ce-overview.webp)](https://firebreak.yaklang.com/ce/)
+[![FireBreak CE dashboard showing traffic, detection counts and gateway actions for a demo site](./docs/images/ce-overview-en.webp)](https://firebreak.yaklang.com/ce/)
 
-*The local console with simulated traffic. The interface is currently in Chinese. The steps below include the labels you’ll see on screen.*
+*Overview in English with simulated traffic. The console is also available in [Simplified Chinese](./README.zh-CN.md).*
 
 FireBreak brings HTTP inspection, deception and incident review together on one host. Run it in front of a live site, add decoys on isolated paths, or dedicate the entire listener to a honeypot. The gateway, detection engine and local console ship in one binary.
 
@@ -69,7 +69,7 @@ python3 -m http.server 13000 --bind 127.0.0.1 --directory "$origin_dir"
 curl -fsS -H 'Host: demo.test' http://127.0.0.1:28080/
 ```
 
-You should see **`FireBreak origin OK`**. After [signing in](#open-the-console), check **防御态势** (Overview). A normal request increases the request count without necessarily producing an alert. When you finish, press `Ctrl+C` in both server terminals.
+You should see **`FireBreak origin OK`**. After [signing in](#open-the-console), check **Overview**. A normal request increases the request count without necessarily producing an alert. When you finish, press `Ctrl+C` in both server terminals.
 
 ### Run a standalone honeypot
 
@@ -91,9 +91,13 @@ On a fresh instance, you should see **`{"service":"documentation","status":"main
 
 ### Open the console
 
-1. Open [`http://127.0.0.1:29080/`](http://127.0.0.1:29080/). On first use, read `admin.token` on the host in the directory you started with, either `.data/demo/` or `.data/honeypot/`. Enter it in **管理令牌** (management token).
+The console follows your browser’s language preferences on first use. Choose **EN** or **中文** at the top of the sign-in screen or the console to switch languages. The browser remembers the choice for this address. Switching keeps the current page and any unsaved edits.
+
+1. Open [`http://127.0.0.1:29080/`](http://127.0.0.1:29080/). On first use, read `admin.token` on the host in the directory you started with, either `.data/demo/` or `.data/honeypot/`. Enter it in **Management token**.
 2. Set a password of 12–72 bytes for `admin` and complete the image challenge. Use the account and password for later sign-ins.
-3. For a live site, start in **安全分析** (Security analysis) and open **SecVec 攻击检测** (Detections) to compare the matched field and the action taken. For a honeypot, start in **诱导蜜罐** (Honeypots).
+3. For a live site, start in **Security analysis** and open **SecVec detections** to compare the matched field and the action taken. For a honeypot, start in **Honeypots**.
+
+**Language settings** apply to the interface. Names you enter, raw evidence and existing reports stay in their original language. New assistant replies and manual patrols use the console language. The Linux installer, CLI help and scheduled patrols use the host locale. To override it for a process, start it with `FIREBREAK_LANG=en` or `FIREBREAK_LANG=zh-CN`. The default block page uses the visitor’s `Accept-Language` preference.
 
 Each data directory retains its own accounts and site policy. The site, origin, mode and enforcement flags only apply on first setup.
 
@@ -101,11 +105,11 @@ Each data directory retains its own accounts and site policy. The site, origin, 
 
 A live site can serve its usual traffic and host a honeypot on a dedicated path. A standalone honeypot can use the entire site. Both support the same package manager.
 
-1. In **诱导蜜罐 → 部署管理** (Honeypots → Deployments), choose a built-in package. The four scenarios simulate an agent preflight service, a diagnostic API, a VPN portal and a service exposing fictitious credentials.
-2. Choose an isolated path that no application route uses. Start with **仅记录** (record only). Use the console’s verification step on your own test instance.
-3. Open **捕获记录** (Captures) and follow the session timeline. Review the reported signals before enabling automatic, time-limited IP blocks. A shared IP or link alone does not identify a person.
+1. In **Honeypots → Deployments**, choose a built-in package. The four scenarios simulate an agent preflight service, a diagnostic API, a VPN portal and a service exposing fictitious credentials.
+2. Choose an isolated path that no application route uses. Start with **Log only**. Use the console’s verification step on your own test instance.
+3. Open **Captures** and follow the session timeline. Review the reported signals before enabling automatic, time-limited IP blocks. A shared IP or link alone does not identify a person.
 
-[![Honeypot deployment with four built-in packages and a record-only route, using demo data](./docs/images/ce-traps.webp)](https://firebreak.yaklang.com/docs/community/#honeypot)
+[![Honeypot deployment with four built-in packages and a record-only route, using demo data](./docs/images/ce-traps-en.webp)](https://firebreak.yaklang.com/docs/community/#honeypot)
 
 See the [honeypot guide](https://firebreak.yaklang.com/docs/community/#honeypot) for deployment. Developers can also review the [bundled Yak scripts](./internal/community/builtin/) and [additional packages](./internal/honeypot/builtin/) before authoring their own.
 
@@ -119,8 +123,8 @@ With the demo stopped, use a separate data directory and start the console witho
 
 The defaults are **`127.0.0.1:8080` for traffic** and **[`127.0.0.1:9080`](http://127.0.0.1:9080/) for administration**. If either port is busy, use `--listen` and `--admin` as in the quick start. A new directory has its own `admin.token` and accounts.
 
-- In **网站接入** (Sites), choose **手动接入 WAF** (Manual WAF). Enter the host name and the HTTP or HTTPS origin. Select **验证上游** to check the origin, review the result, then confirm.
-- New WAF sites default to blocking high-confidence SecVec detections. Turn off **拦截高可信攻击** to observe first. Custom FireTpl rules require explicit activation. The WAF records a “would block” decision without enforcing it.
+- In **Site setup**, choose **Manual WAF setup**. Enter the host name and the HTTP or HTTPS origin. Select **Verify origin** to check the origin, review the result, then confirm.
+- New WAF sites default to blocking high-confidence SecVec detections. Turn off **Block high-confidence attacks** to observe first. Custom FireTpl rules require explicit activation. The WAF records a “would block” decision without enforcing it.
 - Keep TLS at your existing reverse proxy and forward the original `Host` header to the traffic listener. Keep the admin listener on loopback. See the [deployment guide](https://firebreak.yaklang.com/docs/community/) for Nginx setup and rollback.
 
 > **Check IP policies separately.** Observation mode applies to WAF decisions. Existing IP blocks still apply. Honeypot blocking has its own controls. Turning off that automation leaves previously issued blocks in place until they expire or you remove them.
@@ -211,6 +215,8 @@ For a standalone listener without the console, stop the WAF and run the CLI with
 ## Development
 
 The [console](./firebreak-frontend/) uses React, TypeScript and Vite. `make frontend` rebuilds its assets. Run `make build` to embed them in the executable, then restart it.
+
+The [English catalog](./firebreak-frontend/src/i18n/en.ts) uses the Chinese UI text as keys. Keep placeholders intact and translate labels where they are displayed. The build includes the [localization tests](./firebreak-frontend/tests/i18n.test.mjs).
 
 ```sh
 make test

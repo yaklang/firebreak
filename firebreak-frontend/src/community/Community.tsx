@@ -1,3 +1,6 @@
+import { useError } from "./useError";
+import { diagnostic } from "@/i18n/diagnostics";
+import { locale, msg } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bot,
@@ -21,6 +24,7 @@ import {
   Waypoints,
   X,
 } from "lucide-react";
+import { LanguageSwitch, useLocale } from "@/i18n/LanguageSwitch";
 import { ThemeToggle } from "@/Theme";
 import { BrandMark } from "@/components/BrandMark";
 import { Button, Status, TooltipProvider } from "@/components/density";
@@ -29,7 +33,6 @@ import {
   sessionActive,
   authenticate,
   current,
-  errText,
   type EventRow,
   type Snapshot,
 } from "./api";
@@ -45,7 +48,7 @@ import { Assistant, Patrol, Settings } from "./Manage";
 type State = { s: Snapshot; events: EventRow[]; at: number };
 function Desk({ exit }: { exit: () => void }) {
   const [data, show] = useState<State>(),
-    [error, warn] = useState(""),
+    [error, warn] = useError(),
     [busy, wait] = useState(false);
   const [route, set] = useState(location.hash.slice(1)),
     [compact, fold] = useState(false),
@@ -67,7 +70,7 @@ function Desk({ exit }: { exit: () => void }) {
         warn("");
       }
     } catch (e) {
-      if (!signal.aborted) warn(errText(e));
+      if (!signal.aborted) warn(e);
     } finally {
       if (!signal.aborted) {
         wait(false);
@@ -118,10 +121,10 @@ function Desk({ exit }: { exit: () => void }) {
         {error ? (
           <>
             <Note error={error} retry={reload} />
-            <Button onClick={exit}>返回登录</Button>
+            <Button onClick={exit}>{msg("返回登录")}</Button>
           </>
         ) : (
-          "正在连接本机 Edge…"
+          msg("正在连接本机 Edge…")
         )}
       </div>
     );
@@ -130,28 +133,28 @@ function Desk({ exit }: { exit: () => void }) {
     admin = s.user.role === "admin";
   const groups = [
     {
-      title: "监测与分析",
+      title: msg("监测与分析"),
       items: [
         {
           id: "site",
-          title: connected ? "防御态势" : "网站接入",
+          title: connected ? msg("防御态势") : msg("网站接入"),
           icon: connected ? LayoutDashboard : Waypoints,
         },
-        { id: "analysis", title: "安全分析", icon: ChartNoAxesCombined },
-        { id: "patrol", title: "AI 巡检与值守", icon: ClipboardCheck },
+        { id: "analysis", title: msg("安全分析"), icon: ChartNoAxesCombined },
+        { id: "patrol", title: msg("AI 巡检与值守"), icon: ClipboardCheck },
       ],
     },
     {
-      title: "防御策略",
+      title: msg("防御策略"),
       items: [
-        { id: "secvec", title: "SecVec 攻击检测", icon: ScanLine },
-        { id: "trap", title: "诱导蜜罐", icon: Hexagon },
-        { id: "access", title: "黑白名单", icon: ShieldBan },
+        { id: "secvec", title: msg("SecVec 攻击检测"), icon: ScanLine },
+        { id: "trap", title: msg("诱导蜜罐"), icon: Hexagon },
+        { id: "access", title: msg("黑白名单"), icon: ShieldBan },
       ],
     },
     {
-      title: "系统管理",
-      items: [{ id: "settings", title: "系统设置", icon: Settings2 }],
+      title: msg("系统管理"),
+      items: [{ id: "settings", title: msg("系统设置"), icon: Settings2 }],
     },
   ];
   const nav = groups.flatMap((g) => g.items);
@@ -182,7 +185,7 @@ function Desk({ exit }: { exit: () => void }) {
         {mobile && (
           <button
             className="ce-overlay"
-            aria-label="关闭菜单"
+            aria-label={msg("关闭菜单")}
             onClick={() => menu(false)}
           />
         )}
@@ -190,14 +193,20 @@ function Desk({ exit }: { exit: () => void }) {
           <div className="ce-rail">
             <a
               href="#site"
-              title="万径 · 止戈，社区版首页"
+              title={msg("万径 · 止戈，社区版首页")}
               className="ce-sign"
               onClick={() => menu(false)}
             >
               <BrandMark mainColor="#fff" accentColor="#ff7067" width={26} />
             </a>
-            <nav aria-label="快捷导航">{nav.map((n) => link(n, true))}</nav>
-            <button title="锁定控制台" aria-label="锁定控制台" onClick={logout}>
+            <nav aria-label={msg("快捷导航")}>
+              {nav.map((n) => link(n, true))}
+            </nav>
+            <button
+              title={msg("锁定控制台")}
+              aria-label={msg("锁定控制台")}
+              onClick={logout}
+            >
               <LockKeyhole size={17} />
             </button>
           </div>
@@ -208,15 +217,15 @@ function Desk({ exit }: { exit: () => void }) {
               </a>
               <button
                 className="ce-mobile"
-                aria-label="收起菜单"
+                aria-label={msg("收起菜单")}
                 onClick={() => menu(false)}
               >
                 <X size={18} />
               </button>
             </div>
-            <nav aria-label="主导航">
+            <nav aria-label={msg("主导航")}>
               {groups.map((g) => (
-                <section key={g.title}>
+                <section key={g.items[0].id}>
                   <small>{g.title}</small>
                   <div>{g.items.map((n) => link(n))}</div>
                 </section>
@@ -225,13 +234,13 @@ function Desk({ exit }: { exit: () => void }) {
             <div className="ce-bottom">
               <div className="ce-line">
                 <SquareStack size={16} />
-                <b>本机 Edge</b>
+                <b>{msg("本机 Edge")}</b>
               </div>
-              <small title={host}>{host || "等待接入"}</small>
-              <a href="#secvec" title="查看研判状态">
+              <small title={host}>{host || msg("等待接入")}</small>
+              <a href="#secvec" title={msg("查看研判状态")}>
                 <span>SecVec {s.secvecVersion}</span>
                 <Status tone={s.engine?.enabled ? "success" : "neutral"}>
-                  {s.engine?.enabled ? "已加载" : "未启用"}
+                  {s.engine?.enabled ? msg("已加载") : msg("未启用")}
                 </Status>
               </a>
             </div>
@@ -243,7 +252,7 @@ function Desk({ exit }: { exit: () => void }) {
               variant="ghost"
               size="icon-sm"
               className="ce-desktop"
-              aria-label={compact ? "展开菜单" : "折叠菜单"}
+              aria-label={compact ? msg("展开菜单") : msg("折叠菜单")}
               onClick={() => fold(!compact)}
             >
               {compact ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -252,44 +261,47 @@ function Desk({ exit }: { exit: () => void }) {
               variant="ghost"
               size="icon-sm"
               className="ce-mobile"
-              aria-label="打开菜单"
+              aria-label={msg("打开菜单")}
               onClick={() => menu(true)}
             >
               <Menu />
             </Button>
             <span className="ce-crumb">
-              {orderShowcase() ? "演示控制台" : "本机控制台"}{" "}
+              {orderShowcase() ? msg("演示控制台") : msg("本机控制台")}{" "}
               <ChevronRight size={13} />
             </span>
-            <strong>{page.title}</strong>
+            <strong title={page.title}>{page.title}</strong>
             <div className="ce-spacer" />
             <OrderLink />
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="刷新数据"
-              title={"最近更新 " + new Date(at).toLocaleTimeString()}
+              aria-label={msg("刷新数据")}
+              title={
+                msg("最近更新 ") + new Date(at).toLocaleTimeString(locale())
+              }
               onClick={reload}
               disabled={busy}
             >
               <RefreshCw className={busy ? "animate-spin" : ""} />
             </Button>
+            <LanguageSwitch />
             <ThemeToggle />
             {admin && (
               <Button
                 variant="outline"
                 className="ce-bot"
-                aria-label="全局 AI 助手"
+                aria-label={msg("全局 AI 助手")}
                 onClick={() => ask("")}
               >
                 <Bot />
-                <span>AI 助手</span>
+                <span>{msg("AI 助手")}</span>
               </Button>
             )}
             <button
               className="ce-user"
-              title="锁定控制台"
-              aria-label="退出登录"
+              title={msg("锁定控制台")}
+              aria-label={msg("退出登录")}
               onClick={logout}
             >
               <UserRound size={16} />
@@ -302,19 +314,20 @@ function Desk({ exit }: { exit: () => void }) {
           >
             {error && (
               <Note
-                error={
-                  "刷新失败，保留 " +
-                  new Date(at).toLocaleTimeString() +
-                  " 的数据。" +
-                  error
-                }
+                error={msg(
+                  "刷新失败，保留 {0} 的数据。{1}",
+                  new Date(at).toLocaleTimeString(locale()),
+                  diagnostic(error),
+                )}
                 retry={reload}
               />
             )}
             {!admin && (
               <div className="ce-line ce-muted">
                 <KeyRound size={14} />
-                监控用户 · 可查看运行情况、离线测试，配置仅限管理员修改。
+                {msg(
+                  "监控用户 · 可查看运行情况、离线测试，配置仅限管理员修改。",
+                )}
               </div>
             )}
             {page.id === "site" ? (
@@ -346,6 +359,8 @@ function Desk({ exit }: { exit: () => void }) {
   );
 }
 export function Community() {
+  // Update existing views in place. A locale change must not reset drafts or sessions.
+  useLocale();
   const [inside, set] = useState(sessionActive);
   function exit() {
     authenticate("");

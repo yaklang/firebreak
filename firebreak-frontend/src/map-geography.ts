@@ -1,3 +1,4 @@
+import { locale, perLocale } from "@/i18n";
 import {
   geoArea,
   geoCentroid,
@@ -49,8 +50,10 @@ const decodedCountries: CountryFeature[] = [
   id: country.code,
   properties: {
     code: country.code,
-    name:
-      country.code.length === 2 ? sourceRegionName(country.code) : country.name,
+    get name() {
+      if (country.code.length === 2) return sourceRegionName(country.code);
+      return locale() === "en" ? country.nameEn : country.name;
+    },
     nameEn: country.nameEn,
   },
   geometry: {
@@ -77,7 +80,7 @@ for (const feature of decodedCountries) {
   else countriesByCode.set(feature.properties.code, feature);
 }
 export const countries = [...countriesByCode.values()];
-export const countryOptions = [
+export const countryOptions = perLocale(() => [
   ...["CN", "CN-MAINLAND", "CN-HMT"].map((id) => ({
     id,
     name: trafficRegionName(id),
@@ -93,8 +96,8 @@ export const countryOptions = [
       name: country.properties.name,
       china: false,
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, "zh-CN")),
-];
+    .sort((a, b) => a.name.localeCompare(b.name, locale())),
+]);
 export const countryName = (code: string) =>
   countries.find((country) => country.id === code)?.properties.name || code;
 const world: FeatureCollection<MultiPolygon, CountryProperties> = {

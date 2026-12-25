@@ -1,23 +1,27 @@
+import { msg, perLocale } from "@/i18n";
 export const modes = ["compact", "standard", "relaxed"] as const;
 export type Density = (typeof modes)[number];
 
-export const densityInfo = {
-  compact: {
-    label: "紧凑",
-    use: "告警研判、日志排查",
-    tip: "压缩行距与留白，保留完整的 IP、时间和判定结果。",
-  },
-  standard: {
-    label: "标准",
-    use: "网站管理、规则编辑",
-    tip: "同一组控件靠近，字段之间留出一个清晰的阅读间隔。",
-  },
-  relaxed: {
-    label: "宽松",
-    use: "接入配置、低频操作",
-    tip: "增大点击区域和组间距，为输入说明与错误提示留出空间。",
-  },
-} as const;
+export const densityInfo = perLocale(
+  () =>
+    ({
+      compact: {
+        label: msg("紧凑"),
+        use: msg("告警研判、日志排查"),
+        tip: msg("压缩行距与留白，保留完整的 IP、时间和判定结果。"),
+      },
+      standard: {
+        label: msg("标准"),
+        use: msg("网站管理、规则编辑"),
+        tip: msg("同一组控件靠近，字段之间留出一个清晰的阅读间隔。"),
+      },
+      relaxed: {
+        label: msg("宽松"),
+        use: msg("接入配置、低频操作"),
+        tip: msg("增大点击区域和组间距，为输入说明与错误提示留出空间。"),
+      },
+    }) as const,
+);
 
 // Values are CSS pixels. The same dictionary drives the React scope, rulers and exports.
 export const densityTokens = {
@@ -69,21 +73,21 @@ export const densityTokens = {
 } as const;
 export type SizeToken = keyof typeof densityTokens.compact;
 export const sizeKeys = Object.keys(densityTokens.compact) as SizeToken[];
-export const sizeInfo: Record<SizeToken, [string, string]> = {
-  control: ["控件高度", "按钮、输入框和下拉框对齐同一基线。"],
-  row: ["表格行高", "单行数据的最小高度。多行内容自然撑开。"],
-  header: ["表头高度", "列名与排序入口共用一行。"],
-  gap: ["控件间距", "同一操作组内保留最小可辨间隔。"],
-  inset: ["面板内边距", "标题、工具栏与首列共用左右起点。"],
-  gutter: ["面板间距", "独立业务区块之间的水平和垂直间距。"],
-  stack: ["字段间距", "垂直排列的表单项或内容组。"],
-  label: ["标签间距", "标签紧贴所属字段，避免误读相邻输入框。"],
-  body: ["正文字号", "优先调整留白，保留正文识别度。"],
-  leading: ["正文行距", "单行文本的行框高度。"],
-  caption: ["辅助字号", "用于单位、来源、时间与辅助说明。"],
-  icon: ["图标尺寸", "图标在按钮内居中，点击区由控件高度决定。"],
-  radius: ["控件圆角", "同一密度的输入与操作使用一致轮廓。"],
-};
+export const sizeInfo = perLocale<Record<SizeToken, [string, string]>>(() => ({
+  control: [msg("控件高度"), msg("按钮、输入框和下拉框对齐同一基线。")],
+  row: [msg("表格行高"), msg("单行数据的最小高度。多行内容自然撑开。")],
+  header: [msg("表头高度"), msg("列名与排序入口共用一行。")],
+  gap: [msg("控件间距"), msg("同一操作组内保留最小可辨间隔。")],
+  inset: [msg("面板内边距"), msg("标题、工具栏与首列共用左右起点。")],
+  gutter: [msg("面板间距"), msg("独立业务区块之间的水平和垂直间距。")],
+  stack: [msg("字段间距"), msg("垂直排列的表单项或内容组。")],
+  label: [msg("标签间距"), msg("标签紧贴所属字段，避免误读相邻输入框。")],
+  body: [msg("正文字号"), msg("优先调整留白，保留正文识别度。")],
+  leading: [msg("正文行距"), msg("单行文本的行框高度。")],
+  caption: [msg("辅助字号"), msg("用于单位、来源、时间与辅助说明。")],
+  icon: [msg("图标尺寸"), msg("图标在按钮内居中，点击区由控件高度决定。")],
+  radius: [msg("控件圆角"), msg("同一密度的输入与操作使用一致轮廓。")],
+}));
 export function densityVariables(
   mode: Density,
   sizes: Record<SizeToken, number> = densityTokens[mode],

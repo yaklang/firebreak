@@ -23,6 +23,7 @@ import (
 	"github.com/yaklang/firebreak/discovery"
 	"github.com/yaklang/firebreak/engine"
 	"github.com/yaklang/firebreak/gateway"
+	"github.com/yaklang/firebreak/internal/uilang"
 )
 
 // releaseVersion is set by the tagged CE build. Keep dependency versions from
@@ -90,26 +91,27 @@ func Main(ui http.Handler) {
 }
 
 func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) error {
+	text := uilang.Process().Text
 	flags := flag.NewFlagSet("firebreak", flag.ContinueOnError)
 	flags.SetOutput(out)
-	dir := flags.String("data", ".data/firebreak", "本机数据目录")
-	listen := flags.String("listen", "127.0.0.1:8080", "业务监听地址")
-	proxy := flags.Bool("local-proxy", false, "仅接受回环代理覆盖写入的 X-Real-IP")
-	admin := flags.String("admin", "127.0.0.1:9080", "本机管理地址，仅限回环 IP")
-	version := flags.Bool("version", false, "显示版本")
-	read := flags.String("read", "", "读取本机 status 或 events")
-	discover := flags.String("discover", "", "离线解析指定的配置快照目录")
+	dir := flags.String("data", ".data/firebreak", text("本机数据目录", "Local data directory"))
+	listen := flags.String("listen", "127.0.0.1:8080", text("业务监听地址", "Traffic listener address"))
+	proxy := flags.Bool("local-proxy", false, text("仅接受回环代理覆盖写入的 X-Real-IP", "Trust X-Real-IP only when overwritten by a loopback proxy"))
+	admin := flags.String("admin", "127.0.0.1:9080", text("本机管理地址，仅限回环 IP", "Local management address (loopback IP only)"))
+	version := flags.Bool("version", false, text("显示版本", "Show version"))
+	read := flags.String("read", "", text("读取本机 status 或 events", "Read local status or events"))
+	discover := flags.String("discover", "", text("离线解析指定的配置快照目录", "Read a configuration snapshot directory offline"))
 	var init contracts.Policy
-	flags.StringVar(&init.Site, "site", "", "首次配置的唯一站点")
-	flags.StringVar(&init.Mode, "mode", contracts.WAF, "waf 或 honeypot")
-	flags.StringVar(&init.Origin, "origin", "", "单站 WAF 上游")
-	flags.StringVar(&init.DecoyPath, "decoy-path", "", "可选的独立诱导路径")
-	enforce := flags.Bool("enforce", true, "新接入 WAF 默认拦截高可信攻击，--enforce=false 只观察")
+	flags.StringVar(&init.Site, "site", "", text("首次配置的唯一站点", "Single site for initial setup"))
+	flags.StringVar(&init.Mode, "mode", contracts.WAF, text("waf 或 honeypot", "waf or honeypot"))
+	flags.StringVar(&init.Origin, "origin", "", text("单站 WAF 上游", "WAF upstream for this site"))
+	flags.StringVar(&init.DecoyPath, "decoy-path", "", text("可选的独立诱导路径", "Optional dedicated honeypot path"))
+	enforce := flags.Bool("enforce", true, text("新接入 WAF 默认拦截高可信攻击，--enforce=false 只观察", "Block high-confidence attacks on new WAF sites by default. Use --enforce=false to observe only"))
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 {
-		return errors.New("unexpected arguments")
+		return errors.New(text("不支持额外参数", "Unexpected arguments"))
 	}
 	if *version {
 		fmt.Fprintf(out, "FireBreak %s · SecVec %s\n", DependencyVersion("github.com/yaklang/firebreak"), DependencyVersion("github.com/yaklang/secvec"))
@@ -123,14 +125,14 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 		return json.NewEncoder(out).Encode(report)
 	}
 	if *proxy && !local(*listen) {
-		return errors.New("--local-proxy 需要独立的回环业务监听地址")
+		return errors.New(text("--local-proxy 需要独立的回环业务监听地址", "--local-proxy requires a separate loopback traffic listener"))
 	}
 	if !local(*admin) {
-		return errors.New("管理端仅允许绑定本机回环 IP")
+		return errors.New(text("管理端仅允许绑定本机回环 IP", "The management address must use a loopback IP."))
 	}
 	if *read != "" {
 		if *read != "status" && *read != "events" {
-			return errors.New("choose status or events")
+			return errors.New(text("请选择 status 或 events", "Choose status or events"))
 		}
 		t, err := os.ReadFile(filepath.Join(*dir, "admin.token"))
 		if err != nil {
@@ -199,12 +201,12 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 				return err
 			}
 		} else if init.Site != old.Site {
-			return errors.New("已绑定其他站点，不能追加第二个网站")
+			return errors.New(text("已绑定其他站点，不能追加第二个网站", "This instance already protects another site. You cannot add a second site."))
 		} else {
-			fmt.Fprintln(out, "使用已保存的站点配置，首次配置参数不再覆盖本机策略")
+			fmt.Fprintln(out, text("使用已保存的站点配置，首次配置参数不再覆盖本机策略", "Using the saved site configuration. Initial setup flags no longer override local policy."))
 		}
 	} else if init.Origin != "" || init.Enforce || init.DecoyPath != "" || init.Mode != contracts.WAF {
-		return errors.New("首次配置需要 --site")
+		return errors.New(text("首次配置需要 --site", "Initial setup requires --site."))
 	}
 	token, err := localToken(*dir)
 	if err != nil {
@@ -234,7 +236,7 @@ func Run(ctx context.Context, args []string, ui http.Handler, out io.Writer) err
 		handler = localProxy(handler)
 	}
 	business := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
-	fmt.Fprintf(out, "业务 %s · 本机管理 http://%s · 令牌文件 %s\n", ln.Addr(), adminLn.Addr(), filepath.Join(*dir, "admin.token"))
+	fmt.Fprintf(out, text("业务 %s · 本机管理 http://%s · 令牌文件 %s\n", "Traffic %s · Local console http://%s · Token file %s\n"), ln.Addr(), adminLn.Addr(), filepath.Join(*dir, "admin.token"))
 	done := make(chan error, 2)
 	go func() { done <- management.Serve(adminLn) }()
 	go func() { done <- business.Serve(ln) }()

@@ -1,3 +1,4 @@
+import { MessageError, msg } from "@/i18n";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { Button, Input, Panel, Status } from "@/components/density";
 import { api } from "./api";
-import type { Template } from "./traps";
+import { templateName, type Template } from "./traps";
 import { Trial } from "./TrapPolicy";
 import { Note, useTask } from "./ui";
 
@@ -32,7 +33,7 @@ export function TrapEditor({
   const creating = mode === "new" || mode === "copy";
   const locked = mode === "view";
   const [name, rename] = useState(
-    mode === "new" ? "" : template.name + (mode === "copy" ? " 副本" : ""),
+    mode === "new" ? "" : template.name + (mode === "copy" ? msg(" 副本") : ""),
   );
   const [description, describe] = useState(
     mode === "new" ? "" : template.description,
@@ -52,7 +53,7 @@ export function TrapEditor({
     if (!file) return;
     void task.run(async () => {
       if (!file.name.toLowerCase().endsWith(".yak") || file.size > 16384)
-        throw Error("请使用 16 KiB 以内的 .yak 文本文件");
+        throw new MessageError("请使用 16 KiB 以内的 .yak 文本文件");
       const value = new TextDecoder("utf-8", { fatal: true }).decode(
         await file.arrayBuffer(),
       );
@@ -88,21 +89,21 @@ export function TrapEditor({
       <div className="ce-line ce-yak-toolbar">
         <Button variant="ghost" size="sm" onClick={close} disabled={task.busy}>
           <ArrowLeft />
-          返回列表
+          {msg("返回列表")}
         </Button>
         <strong>
           {locked
-            ? template.name
+            ? templateName(template)
             : creating
-              ? "新建自定义蜜罐"
-              : "编辑自定义蜜罐"}
+              ? msg("新建自定义蜜罐")
+              : msg("编辑自定义蜜罐")}
         </strong>
         <Status tone="info">Yak</Status>
         <span className="ce-spacer" />
         {locked ? (
           <Button onClick={copy}>
             <Copy />
-            复制为自定义
+            {msg("复制为自定义")}
           </Button>
         ) : (
           <Button
@@ -112,7 +113,7 @@ export function TrapEditor({
             }
           >
             <Save />
-            校验并保存
+            {msg("校验并保存")}
           </Button>
         )}
       </div>
@@ -128,7 +129,7 @@ export function TrapEditor({
                     type="file"
                     hidden
                     accept=".yak"
-                    aria-label="加载 Yak 文件"
+                    aria-label={msg("加载 Yak 文件")}
                     ref={upload}
                     onChange={(e) => {
                       loadFile(e.target.files?.[0]);
@@ -142,19 +143,19 @@ export function TrapEditor({
                     disabled={task.busy}
                   >
                     <Upload />
-                    导入
+                    {msg("导入")}
                   </Button>
                 </>
               )}
               <Button variant="ghost" size="sm" onClick={download}>
                 <Download />
-                导出
+                {msg("导出")}
               </Button>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={wide ? "并排编辑" : "全宽编辑"}
-                title={wide ? "并排编辑" : "全宽编辑"}
+                aria-label={wide ? msg("并排编辑") : msg("全宽编辑")}
+                title={wide ? msg("并排编辑") : msg("全宽编辑")}
                 onClick={() => expand(!wide)}
               >
                 {wide ? <Minimize2 /> : <Maximize2 />}
@@ -165,20 +166,20 @@ export function TrapEditor({
           {!locked && (
             <div className="ce-yak-names">
               <label>
-                蜜罐名称
+                {msg("蜜罐名称")}
                 <Input
                   maxLength={28}
                   autoFocus
-                  placeholder="例如，构建状态预览"
+                  placeholder={msg("例如，构建状态预览")}
                   value={name}
                   onChange={(e) => rename(e.target.value)}
                 />
               </label>
               <label>
-                用途说明
+                {msg("用途说明")}
                 <Input
                   maxLength={120}
-                  placeholder="简述识别的访问行为"
+                  placeholder={msg("简述识别的访问行为")}
                   value={description}
                   onChange={(e) => describe(e.target.value)}
                 />
@@ -197,7 +198,7 @@ export function TrapEditor({
                   gutter.current.scrollTop = e.currentTarget.scrollTop;
               }}
               readOnly={locked}
-              aria-label="Yak 蜜罐脚本"
+              aria-label={msg("Yak 蜜罐脚本")}
               spellCheck={false}
               maxLength={16384}
               autoCapitalize="off"
@@ -208,39 +209,51 @@ export function TrapEditor({
           <div className="ce-footnote">
             <small>
               {locked
-                ? "只读脚本，复制后可修改"
-                : "保存仅更新本机脚本库，需单独挂载。"}
+                ? msg("只读脚本，复制后可修改")
+                : msg("保存仅更新本机脚本库，需单独挂载。")}
             </small>
             <small>{(size / 1024).toFixed(1)} / 16 KiB</small>
           </div>
-          <Note error={size > 16384 ? "脚本超过 16 KiB" : task.error} />
+          <Note error={size > 16384 ? msg("脚本超过 16 KiB") : task.error} />
         </Panel>
         <div className="ce-stack">
           <Trial source={source} />
-          <Panel icon={<BookOpen />} title="脚本约定">
+          <Panel icon={<BookOpen />} title={msg("脚本约定")}>
             <div className="ce-script-help">
               <p>
-                <code>req["method"]</code> 为请求方法。<code>body</code> 和{" "}
-                <code>sensitive</code> 表示有正文和检测到敏感字段。
+                <code>req["method"]</code>
+                {msg(" 为请求方法。")} <code>body</code>
+                {msg(" 和")} <code>sensitive</code>
+                {msg(" 表示有正文和检测到敏感字段。")}
               </p>
               <p>
-                <code>password</code>、<code>token</code>、<code>account</code>
-                、<code>authorization</code> 只提供布尔值。支持
-                if、else、return、&&、|| 和 !。
+                <code>password</code>
+                {msg("、")}
+                <code>token</code>
+                {msg("、")}
+                <code>account</code>
+                {msg("、")}
+                <code>authorization</code>
+                {msg(" 只提供布尔值。支持 if、else、return、&&、|| 和 !。")}
               </p>
               <p>
-                <code>report</code> 支持
-                credential、anomaly、custom、download、beacon，可附上 notes
-                和最多 16 组静态字符串
-                fields。异常行为、认证尝试和高风险上报可联动封禁。
+                <code>report</code>
+                {msg(
+                  " 支持 credential、anomaly、custom、download、beacon，可附上 notes 和最多 16 组静态字符串 fields。异常行为、认证尝试和高风险上报可联动封禁。",
+                )}
               </p>
               <p>
-                <code>w.WriteHeader</code> 和 <code>w.Write</code> 返回状态码及
-                JSON 或纯文本，正文合计最多 4 KiB。每次最多 4 条报告。
+                <code>w.WriteHeader</code>
+                {msg(" 和 ")}
+                <code>w.Write</code>
+                {msg(
+                  " 返回状态码及 JSON 或纯文本，正文合计最多 4 KiB。每次最多 4 条报告。",
+                )}
               </p>
               <p>
-                单文件只定义
-                honeypotRouter，入口由挂载路径决定。禁用外部调用、循环、原始报文和文件访问。
+                {msg(
+                  "单文件只定义 honeypotRouter，入口由挂载路径决定。禁用外部调用、循环、原始报文和文件访问。",
+                )}
               </p>
             </div>
           </Panel>

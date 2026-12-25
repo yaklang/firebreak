@@ -1,3 +1,4 @@
+import { msg } from "@/i18n";
 import { useMemo, useState, type MouseEvent } from "react";
 import {
   dimensionName,
@@ -45,7 +46,7 @@ export function SecVecFingerprint({
       .sort((a, b) => magnitude(b) - magnitude(a))
       .slice(0, 3);
   }, [vector, ref, inspectable]);
-  if (!vector) return <span role="status">缺少有效的 128 维向量</span>;
+  if (!vector) return <span role="status">{msg("缺少有效的 128 维向量")}</span>;
   const current = hover ?? pin ?? top[0] ?? 0;
   const readout = (i: number) =>
     axis(i) +
@@ -59,11 +60,12 @@ export function SecVecFingerprint({
       className="fb-vector"
       role="img"
       aria-label={
-        (schema === "field" ? "HTTP 字段" : "PVec2x") + " 128 维语义指纹"
+        (schema === "field" ? msg("HTTP 字段") : "PVec2x") +
+        msg(" 128 维语义指纹")
       }
       onMouseLeave={() => setHover(undefined)}
     >
-      {vectorSlices.map(({ label, start, end }) => {
+      {vectorSlices().map(({ label, start, end }) => {
         const n = end - start;
         const active = inspectable && current >= start && current < end;
         function indexAt(e: MouseEvent<SVGSVGElement>) {
@@ -123,7 +125,8 @@ export function SecVecFingerprint({
                   opacity={v === 0 ? 0.32 : 1}
                 >
                   <title>
-                    维度 {start + i} · {v}
+                    {msg("维度 ")}
+                    {start + i} · {v}
                   </title>
                 </rect>
               ))}
@@ -138,7 +141,7 @@ export function SecVecFingerprint({
               )}
             </svg>
             <span>
-              {start === 88 && schema === "field" ? "字段上下文" : label}
+              {start === 88 && schema === "field" ? msg("字段上下文") : label}
             </span>
           </div>
         );
@@ -155,7 +158,7 @@ export function SecVecFingerprint({
           min={0}
           max={127}
           value={pin ?? top[0] ?? 0}
-          aria-label="查看向量维度"
+          aria-label={msg("查看向量维度")}
           aria-valuetext={readout(pin ?? top[0] ?? 0)}
           onChange={(e) => {
             setHover(undefined);
@@ -171,18 +174,20 @@ export function SecVecFingerprint({
         <code>SQ8 {signed(vector[current])}</code>
         {ref && (
           <code>
-            参考 {signed(ref[current])}　Δ{" "}
-            {signed(vector[current] - ref[current])}
+            {msg("参考 ")}
+            {signed(ref[current])}　Δ {signed(vector[current] - ref[current])}
           </code>
         )}
         {top.length > 0 && (
           <div
             role="group"
             aria-label={
-              ref ? "前 88 维中差异较大的维度" : "前 88 维中幅值较大的维度"
+              ref
+                ? msg("前 88 维中差异较大的维度")
+                : msg("前 88 维中幅值较大的维度")
             }
           >
-            <span>{ref ? "差异" : "峰值"}</span>
+            <span>{ref ? msg("差异") : msg("峰值")}</span>
             {top.map((i) => (
               <button
                 type="button"

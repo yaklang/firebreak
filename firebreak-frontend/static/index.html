@@ -24,30 +24,43 @@
       <strong>万径 · 止戈</strong>
       <p>正在加载 FireBreak CE 控制台…</p>
       <button type="button" hidden>重新加载</button>
-      <noscript>请启用 JavaScript 后重新加载。</noscript>
+      <noscript>请启用 JavaScript 后重新加载。 <span lang="en">Enable JavaScript and reload.</span></noscript>
     </div>
   </div>
   <script nonce="__STYLE_NONCE__">
     (() => {
       const start = document.getElementById("ce-start");
       const button = start.querySelector("button");
+      // Match chooseLocale in src/i18n/locale.ts even if the main bundle fails.
+      let saved;
+      try { saved = localStorage.getItem("firebreak.ce.locale"); } catch {}
+      const preferred = (navigator.languages || [navigator.language])
+        .find(lang => /^(zh|en)(-|$)/i.test(lang));
+      const en = saved === "en" || (saved !== "zh-CN" && !/^zh(-|$)/i.test(preferred));
+      if (en) {
+        document.documentElement.lang = "en";
+        document.title = "FireBreak CE | Community Edition";
+        start.querySelector("strong").textContent = "FireBreak";
+        start.querySelector("p").textContent = "Loading the FireBreak CE console…";
+        button.textContent = "Reload";
+      }
       button.onclick = () => location.reload();
       function notice(message) {
         if (!start.isConnected) return;
         start.querySelector("p").textContent = message;
         button.hidden = false;
       }
-      const slow = setTimeout(() => notice("加载时间较长，可以继续等待或重新加载。"), 8000);
+      const slow = setTimeout(() => notice(en ? "This is taking longer than expected. You can wait or reload." : "加载时间较长，可以继续等待或重新加载。"), 8000);
       function failed(asset) {
         clearTimeout(slow);
-        notice("控制台" + asset + "加载失败，请检查网络后重试。");
+        notice(en ? "Could not load the console " + asset + ". Check your connection and try again." : "控制台" + asset + "加载失败，请检查网络后重试。");
       }
       // Load in parallel without blocking the recovery UI on either resource.
       const css = document.createElement("link");
       css.rel = "stylesheet";
       css.href = "/__CSS__";
-      css.onerror = () => failed("样式");
-      css.onload = () => import(document.getElementById("ce-entry").href).catch(() => failed("脚本"));
+      css.onerror = () => failed(en ? "styles" : "样式");
+      css.onload = () => import(document.getElementById("ce-entry").href).catch(() => failed(en ? "script" : "脚本"));
       document.head.append(css);
     })();
   </script>

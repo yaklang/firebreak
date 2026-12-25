@@ -1,3 +1,4 @@
+import { msg, perLocale } from "@/i18n";
 import { useState } from "react";
 import { Braces } from "lucide-react";
 import {
@@ -12,72 +13,72 @@ import { actionLabels, type HttpObservation } from "./SecVecTrace";
 
 // SecVec detection_result.go and http_shadow.go. Multiple flags can
 // coexist. Preserve any future bits instead of interpreting them as success.
-const formats = [
-  "Java 原生",
+const formats = perLocale(() => [
+  msg("Java 原生"),
   "Hessian",
-  "Java 多态 JSON",
+  msg("Java 多态 JSON"),
   "Java XML / YAML",
-  "PHP 对象",
+  msg("PHP 对象"),
   "Phar",
   "Python Pickle",
   ".NET",
   "Ruby Marshal",
-];
-const uncertainty = [
-  "采集未核实",
-  "检测未完成",
-  "待复核",
-  "家族未知",
-  "上下文有歧义",
-  "语法分析受限",
-  "缺少分值",
-  "需结合字段上下文，单个值不能作为拦截依据",
-  "字段名外观相似，不能据此认定为重复字段",
-];
-const status = [
-  "输入不完整",
-  "协议错误",
-  "解码错误",
-  "超出处理限额",
-  "模型错误",
-  "违反策略",
-  "上下文未知",
-  "配置错误",
-];
-const reasons = [
-  "无告警",
-  "待复核",
-  "输入未核实",
-  "覆盖不明确",
-  "协议不一致",
-  "字段约定不符",
-  "模型不可用",
-  "缺少行为证据",
-  "未归因",
-  "字段未保留",
-  "字段不支持",
-  "上下文冲突",
-  "编码不确定",
-  "缺少请求信号",
-  "缺少字段值信号",
-  "行为不支持",
-  "缺少关联证据",
-  "不支持的请求行",
-  "配置无效",
-];
+]);
+const uncertainty = perLocale(() => [
+  msg("采集未核实"),
+  msg("检测未完成"),
+  msg("待复核"),
+  msg("家族未知"),
+  msg("上下文有歧义"),
+  msg("语法分析受限"),
+  msg("缺少分值"),
+  msg("需结合字段上下文，单个值不能作为拦截依据"),
+  msg("字段名外观相似，不能据此认定为重复字段"),
+]);
+const status = perLocale(() => [
+  msg("输入不完整"),
+  msg("协议错误"),
+  msg("解码错误"),
+  msg("超出处理限额"),
+  msg("模型错误"),
+  msg("违反策略"),
+  msg("上下文未知"),
+  msg("配置错误"),
+]);
+const reasons = perLocale(() => [
+  msg("无告警"),
+  msg("待复核"),
+  msg("输入未核实"),
+  msg("覆盖不明确"),
+  msg("协议不一致"),
+  msg("字段约定不符"),
+  msg("模型不可用"),
+  msg("缺少行为证据"),
+  msg("未归因"),
+  msg("字段未保留"),
+  msg("字段不支持"),
+  msg("上下文冲突"),
+  msg("编码不确定"),
+  msg("缺少请求信号"),
+  msg("缺少字段值信号"),
+  msg("行为不支持"),
+  msg("缺少关联证据"),
+  msg("不支持的请求行"),
+  msg("配置无效"),
+]);
 function flags(mask: number, names: string[]) {
   const set = names.filter((_, i) => mask & (1 << i));
   const unknown = (mask & ~((1 << names.length) - 1)) >>> 0;
-  if (unknown) set.push("未知标记 0x" + unknown.toString(16));
-  return set.join(" · ") || "无";
+  if (unknown) set.push(msg("未知标记 0x") + unknown.toString(16));
+  return set.join(" · ") || msg("无");
 }
 
-const labels = {
-  result: ["DetectionResult", "检测结果"],
-  shadow: ["HTTPShadowDecision", "旁路决策"],
-  recommend: ["Recommend", "默认建议"],
-};
-type View = keyof typeof labels;
+const labels = perLocale(() => ({
+  result: ["DetectionResult", msg("检测结果")],
+  shadow: ["HTTPShadowDecision", msg("旁路决策")],
+  recommend: ["Recommend", msg("默认建议")],
+}));
+type View = keyof ReturnType<typeof labels>;
 
 function ResultNotes({
   data,
@@ -92,53 +93,58 @@ function ResultNotes({
   const notes = {
     result: [
       [
-        "风险来源",
+        msg("风险来源"),
         result.risk_source === "http_request"
-          ? "HTTP 请求模型"
+          ? msg("HTTP 请求模型")
           : result.risk_source,
       ],
       [
-        "风险分",
-        Number.isFinite(result.risk_score) ? result.risk_score : "未计分",
+        msg("风险分"),
+        Number.isFinite(result.risk_score) ? result.risk_score : msg("未计分"),
       ],
-      ["攻击概率", result.attack_probability ?? "未提供校准概率"],
-      ["不确定性", flags(result.uncertainty, uncertainty)],
+      [msg("攻击概率"), result.attack_probability ?? msg("未提供校准概率")],
+      [msg("不确定性"), flags(result.uncertainty, uncertainty())],
       ...(result.serialized_content
         ? [
             [
-              "序列化格式",
-              flags(result.serialized_content, formats) +
-                "（格式信号，单独出现不能确认攻击）",
+              msg("序列化格式"),
+              flags(result.serialized_content, formats()) +
+                msg("（格式信号，单独出现不能确认攻击）"),
             ],
           ]
         : []),
-      ...(result.protocol_anomaly ? [["协议异常", "已检出"]] : []),
+      ...(result.protocol_anomaly ? [[msg("协议异常"), msg("已检出")]] : []),
       ...(result.policy_violation
-        ? [["上下文策略标记", "0x" + result.policy_violation.toString(16)]]
+        ? [[msg("上下文策略标记"), "0x" + result.policy_violation.toString(16)]]
         : []),
     ],
     shadow: [
-      ["旁路建议", actionLabels[shadow.action] ?? shadow.action],
-      ["处理状态", shadow.status ? flags(shadow.status, status) : "正常"],
-      ["旁路限制", flags(shadow.reasons, reasons)],
+      [msg("旁路建议"), actionLabels()[shadow.action] ?? shadow.action],
+      [
+        msg("处理状态"),
+        shadow.status ? flags(shadow.status, status()) : msg("正常"),
+      ],
+      [msg("旁路限制"), flags(shadow.reasons, reasons())],
     ],
     recommend: [
-      ["策略", "DetectionPolicy{} · 引擎默认值"],
+      [msg("策略"), msg("DetectionPolicy{} · 引擎默认值")],
       [
-        "默认建议",
+        msg("默认建议"),
         [
-          recommend.alert && "告警",
-          recommend.review && "复核",
-          recommend.block && "阻断",
+          recommend.alert && msg("告警"),
+          recommend.review && msg("复核"),
+          recommend.block && msg("阻断"),
         ]
           .filter(Boolean)
-          .join(" · ") || "无处置",
+          .join(" · ") || msg("无处置"),
       ],
       [
-        "实际执行",
+        msg("实际执行"),
         local
-          ? "HTTP 旁路建议仅供复核。业务处置遵循网站模式、SecVec 可信度门槛及已启用的自定义规则。离线测试不会拦截真实流量。"
-          : "引擎建议仅供研判。实际处置遵循 Core 策略。",
+          ? msg(
+              "HTTP 旁路建议仅供复核。业务处置遵循网站模式、SecVec 可信度门槛及已启用的自定义规则。离线测试不会拦截真实流量。",
+            )
+          : msg("引擎建议仅供研判。实际处置遵循 Core 策略。"),
       ],
     ],
   };
@@ -167,18 +173,18 @@ export function RawResult({
   return (
     <DetailDrawer
       className="svc-raw-drawer fb-density"
-      title="SecVec 原始返回"
+      title={msg("SecVec 原始返回")}
       description={description}
       trigger={
         <Button variant="outline" size="sm">
           <Braces />
-          原始返回
+          {msg("原始返回")}
         </Button>
       }
     >
       <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-        <TabsList aria-label="返回类型">
-          {Object.entries(labels).map(([k, [name, short]]) => (
+        <TabsList aria-label={msg("返回类型")}>
+          {Object.entries(labels()).map(([k, [name, short]]) => (
             <TabsTrigger value={k} key={k} title={name} aria-label={name}>
               <span className="svc-raw-full">{name}</span>
               <span className="svc-raw-short" aria-hidden>

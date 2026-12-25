@@ -1,3 +1,4 @@
+import { locale, msg } from "@/i18n";
 import { useMemo, useState } from "react";
 import { ChevronDown, Globe2, LocateFixed, MapPin, X } from "lucide-react";
 import {
@@ -20,9 +21,7 @@ import { GeoCredit, geoName, type Analysis } from "./insights";
 import { num } from "./api";
 import { IconDevice } from "./ui";
 
-const currentRegion = currentTrafficRegion(
-  document.documentElement.lang || navigator.language,
-);
+const currentRegion = currentTrafficRegion(navigator.language);
 const width = 690,
   height = 332;
 
@@ -41,7 +40,11 @@ export default function LocalMap({
   const scope =
     mode === "world" ? "" : mode === "current" ? currentRegion : country;
   const selection = new Set(expandTrafficRegions(scope));
-  const map = useMemo(() => geographyProjection(scope, width, height), [scope]);
+  const language = locale();
+  const map = useMemo(
+    () => geographyProjection(scope, width, height),
+    [scope, language],
+  );
   const places = data?.places || [];
   const mapped = places.filter(
     (p) => p.country.length === 2 && (!scope || selection.has(p.country)),
@@ -75,11 +78,11 @@ export default function LocalMap({
   const missing = places
     .filter((v) => v.country === "UNKNOWN")
     .reduce((a, p) => a + p.requests, 0);
-  const label = scope ? trafficRegionName(scope) : "全球";
+  const label = scope ? trafficRegionName(scope) : msg("全球");
   const hits = new Set(mapped.filter((v) => v.hits).map((v) => v.country));
   const countries = new Set(mapped.map((p) => p.country));
   const options = open
-    ? countryOptions.filter((p) =>
+    ? countryOptions().filter((p) =>
         (p.name + " " + p.id)
           .toLowerCase()
           .includes(filter.trim().toLowerCase()),
@@ -88,7 +91,7 @@ export default function LocalMap({
   return (
     <Panel
       className="ce-geomap"
-      title="流量地图"
+      title={msg("流量地图")}
       icon={<Globe2 />}
       flush
       actions={
@@ -104,24 +107,27 @@ export default function LocalMap({
             pick(false);
           }}
         >
-          <TabsList aria-label="流量地图范围">
+          <TabsList aria-label={msg("流量地图范围")}>
             <TabsTrigger value="world">
               <Globe2 size={13} />
-              全球
+              {msg("全球")}
             </TabsTrigger>
             <TabsTrigger
               value="current"
-              title={"按界面语言定位到 " + trafficRegionName(currentRegion)}
+              title={
+                msg("按界面语言定位到 ") + trafficRegionName(currentRegion)
+              }
             >
               <LocateFixed size={13} />
-              当前
+              {msg("当前")}
             </TabsTrigger>
             <TabsTrigger
               value="region"
               onClick={() => pick(true)}
               aria-expanded={open}
             >
-              {mode === "region" ? label : "选择国家"} <ChevronDown size={13} />
+              {mode === "region" ? label : msg("选择国家")}{" "}
+              <ChevronDown size={13} />
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -131,17 +137,21 @@ export default function LocalMap({
         <div className="ce-map-stat">
           <span>
             <i />
-            {label} · {data ? num(count) + " 次已定位访问" : "加载中"}
+            {label} ·{" "}
+            {data ? msg("{0} 次已定位访问", num(count)) : msg("加载中")}
           </span>
           <span>
             <i />
-            {num(data && mapped.reduce((n, p) => n + p.hits, 0))} 次命中
+            {msg(
+              "{0} 次命中",
+              num(data && mapped.reduce((n, p) => n + p.hits, 0)),
+            )}
           </span>
         </div>
         <svg
           className="ce-atlas"
           viewBox="0 0 808 332"
-          aria-label={label + "来源与网站接入点"}
+          aria-label={msg("{0}来源与网站接入点", label)}
           role="img"
         >
           <path
@@ -203,10 +213,9 @@ export default function LocalMap({
               <title>
                 {geoName(p) +
                   " · " +
-                  num(p.requests) +
-                  " 次访问 · " +
-                  num(p.hits) +
-                  " 次命中"}
+                  msg("{0} 次访问", num(p.requests)) +
+                  " · " +
+                  msg("{0} 次命中", num(p.hits))}
               </title>
               <circle
                 cx={p.x}
@@ -233,25 +242,25 @@ export default function LocalMap({
           <foreignObject x="664" y="127" width="140" height="134">
             <div
               className="ce-map-dest"
-              title={host + " · 接入点示意，不代表地理位置"}
+              title={host + msg(" · 接入点示意，不代表地理位置")}
             >
               <IconDevice kind="edge" />
               <strong>{host}</strong>
-              <small>网站接入点</small>
+              <small>{msg("网站接入点")}</small>
             </div>
           </foreignObject>
         </svg>
         {data && !pins.length && (
           <span className="ce-geo-empty">
             {data.geo === "loading"
-              ? "正在准备离线 GeoIP"
+              ? msg("正在准备离线 GeoIP")
               : data.geo === "unavailable"
-                ? "离线 GeoIP 不可用"
+                ? msg("离线 GeoIP 不可用")
                 : scope
-                  ? "该地区暂无可定位流量"
+                  ? msg("该地区暂无可定位流量")
                   : data.requests
-                    ? "当前访问尚无可定位的公网来源"
-                    : "等待网站访问"}
+                    ? msg("当前访问尚无可定位的公网来源")
+                    : msg("等待网站访问")}
           </span>
         )}
         {open && (
@@ -263,14 +272,14 @@ export default function LocalMap({
           >
             <div className="ce-line">
               <Input
-                aria-label="搜索国家或地区"
+                aria-label={msg("搜索国家或地区")}
                 autoFocus
-                placeholder="国家、地区或代码"
+                placeholder={msg("国家、地区或代码")}
                 value={filter}
                 onChange={(e) => search(e.target.value)}
               />
               <Button
-                aria-label="关闭国家选择"
+                aria-label={msg("关闭国家选择")}
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => pick(false)}
@@ -280,7 +289,9 @@ export default function LocalMap({
             </div>
             <div>
               {!options.length && (
-                <small className="ce-quiet">未找到匹配的国家或地区</small>
+                <small className="ce-quiet">
+                  {msg("未找到匹配的国家或地区")}
+                </small>
               )}
               {options.map((p) => (
                 <button
@@ -300,17 +311,20 @@ export default function LocalMap({
             <MapPin size={13} />
             {selected
               ? geoName(selected) +
-                " · 访问 " +
+                msg(" · 访问 ") +
                 num(selected.requests) +
-                " / 命中 " +
+                msg(" / 命中 ") +
                 num(selected.hits)
-              : "本机 / 内网 " + num(local) + " · 未定位 " + num(missing)}
+              : msg("本机 / 内网 ") +
+                num(local) +
+                msg(" · 未定位 ") +
+                num(missing)}
           </span>
           <GeoCredit />
         </div>
       </div>
       <div className="ce-geo-rank">
-        <small>来源地</small>
+        <small>{msg("来源地")}</small>
         {pins
           .filter((p) => p.requests > 0)
           .slice(0, 4)
@@ -329,7 +343,7 @@ export default function LocalMap({
               <b>{num(p.requests)}</b>
             </button>
           ))}
-        {!pins.length && <small>本机与未定位的请求仅计入总览</small>}
+        {!pins.length && <small>{msg("本机与未定位的请求仅计入总览")}</small>}
         <small className="ce-spacer">
           <a
             href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/"
