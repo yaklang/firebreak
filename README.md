@@ -22,6 +22,8 @@
 
 *Overview in English with simulated traffic. The console is also available in [Simplified Chinese](./README.zh-CN.md).*
 
+Look up [sample order #1](https://shop.firebreak.yaklang.com/?order=1) without signing in. The [CE console](https://ce.firebreak.yaklang.com/) requires a demo account.
+
 FireBreak brings HTTP inspection, deception and incident review together on one host. Run it in front of a live site, add decoys on isolated paths, or dedicate the entire listener to a honeypot. The gateway, detection engine and local console ship in one binary.
 
 | What you want to know | Where to look |
