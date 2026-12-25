@@ -33,7 +33,7 @@ type PasswordResult = SignedIn | { passwordReset: true };
 
 // Pure presentation. The host never selects authentication or grants a role.
 export function orderShowcase() {
-  return location.origin === "https://demo-ce.firebreak.yaklang.com";
+  return location.origin === "https://ce.firebreak.yaklang.com";
 }
 
 export function OrderLink() {
@@ -41,7 +41,7 @@ export function OrderLink() {
   return (
     <a
       className="ce-link ce-orders-link"
-      href="https://ce.firebreak.yaklang.com/"
+      href="https://shop.firebreak.yaklang.com/"
       target="_blank"
       rel="noreferrer noopener"
       aria-label={msg("打开订单演示站")}
