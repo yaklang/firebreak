@@ -34,7 +34,7 @@ import {
   useLoad,
 } from "./ui";
 import { EventEvidence } from "./Samples";
-import { RequestPacket, type Detail } from "./Semantic";
+import { RequestPacket, type Detail } from "./RequestPacket";
 import {
   SelectionActions,
   SplitScroll,
@@ -211,8 +211,8 @@ function EventDetail({
             {!sv && <RuleSummary row={row} />}
           </section>
           <section className="ce-proof-context ce-stack">
-            {data?.packet && (
-              <RequestPacket packet={data.packet} obs={sv?.httpObservation} />
+            {sv && (
+              <RequestPacket packet={data?.packet} obs={sv?.httpObservation} />
             )}
             <details className="ce-guide ce-json" open={!data?.packet}>
               <summary>{msg("原始日志 · JSON")}</summary>

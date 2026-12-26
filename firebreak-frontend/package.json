@@ -8,7 +8,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "check": "tsc --noEmit && npm run test:i18n",
+    "check": "tsc --noEmit && npm run test:i18n && node --experimental-strip-types --test tests/packet.test.mjs",
     "test:i18n": "node --experimental-strip-types --test tests/i18n.test.mjs",
     "build": "npm run check && vite build"
   },

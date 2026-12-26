@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { msg, perLocale } from "@/i18n";
 import { Fingerprint, ScanLine } from "lucide-react";
 import { SecVecFingerprint } from "@/components/density";
@@ -20,11 +21,13 @@ export function LiveTrace({
   reference,
   local,
   showRaw = true,
+  packet,
 }: {
   observation: LiveObservation;
   reference?: LiveObservation;
   local?: { action?: string };
   showRaw?: boolean;
+  packet?: ReactNode;
 }) {
   const { evidence } = observation.result;
   const f = evidence.field;
@@ -43,6 +46,7 @@ export function LiveTrace({
         {showRaw && (
           <div className="sv-end">
             <RawResult
+              packet={packet}
               data={observation}
               local={!!local}
               description={description}
