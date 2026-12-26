@@ -165,7 +165,11 @@ func (s *server) status(ctx context.Context, u user) any {
 	var minutes, models int
 	_ = s.db.QueryRow("SELECT minutes,(SELECT count(*) FROM ai_model_profiles) FROM schedule WHERE id=1").Scan(&minutes, &models)
 	mounts := s.decoys.list(state.Policy, p)
-	return map[string]any{"mounts": mounts, "localRouting": s.localRouting, "user": u, "engine": report.SecVec, "secvecVersion": policy.SecVecVersion, "semanticHTTP": policy.SecVecHTTPEnabled, "observed": report.Observed, "inspected": report.Inspected, "wouldBlock": report.WouldBlock, "generation": report.Generation, "rules": len(report.Rules), "edge": state, "plan": p, "listen": s.Business, "ai": models > 0, "minutes": minutes, "nginxDecoyPath": s.decoys.current(p), "traffic": s.traffic.read(key)}
+	result := map[string]any{"mounts": mounts, "localRouting": s.localRouting, "user": u, "engine": report.SecVec, "secvecVersion": policy.SecVecVersion, "semanticHTTP": policy.SecVecHTTPEnabled, "observed": report.Observed, "inspected": report.Inspected, "wouldBlock": report.WouldBlock, "generation": report.Generation, "rules": len(report.Rules), "edge": state, "plan": p, "listen": s.Business, "ai": models > 0, "minutes": minutes, "nginxDecoyPath": s.decoys.current(p), "traffic": s.traffic.read(key)}
+	if x := s.insights.xdr; x != nil {
+		result["openxdr"] = x.status()
+	}
+	return result
 }
 
 type change struct {

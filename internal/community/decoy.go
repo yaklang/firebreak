@@ -24,6 +24,7 @@ type isolatedVisit struct {
 	capture *trapCapture
 }
 type managedDecoys struct {
+	xdr             *xdrExport
 	scripts         atomic.Pointer[[]trapScript]
 	packages        atomic.Pointer[[]trapPackage]
 	trustDir        string
@@ -157,6 +158,9 @@ func (d *managedDecoys) queue(e isolatedVisit) bool {
 	d.gate.RLock()
 	defer d.gate.RUnlock()
 	if !d.closed {
+		if d.xdr != nil && e.capture != nil {
+			d.xdr.capture(e.capture)
+		}
 		select {
 		case d.events <- e:
 			return true
