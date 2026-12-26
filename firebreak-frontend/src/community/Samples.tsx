@@ -12,6 +12,8 @@ import {
   Status,
 } from "@/components/density";
 import { openRowDetail } from "@/components/DetailDrawer";
+import { RequestPacket, useSemanticDetail } from "./RequestPacket";
+import { ResultTabs } from "@/detection/secvec/RawResult";
 import { LiveTrace } from "@/detection/secvec/LiveTrace";
 import { api, date, label, type EventRow } from "./api";
 import { Action, Empty, KV, Note, useEdge, useTask } from "./ui";
@@ -180,18 +182,113 @@ export function EventEvidence({
     </>
   );
 }
+function SemanticEvidence({
+  row,
+  onReview,
+}: {
+  row: EventRow;
+  onReview?: () => void;
+}) {
+  const { admin } = useEdge();
+  const { data, error, retry } = useSemanticDetail(admin ? row.id : undefined);
+  // The dashboard already has a summary. Keep it usable if the packet has rotated.
+  const result = data?.event.result ?? row.result;
+  const sv = result.secvec;
+  const obs = sv?.httpObservation;
+  return (
+    <>
+      <div className="ce-event-facts">
+        <span>
+          {msg("实际动作")}{" "}
+          <Status
+            tone={
+              result.action === "block" || result.action === "blocked"
+                ? "success"
+                : "neutral"
+            }
+          >
+            {label(result.action)}
+          </Status>
+        </span>
+        <span>
+          <Credibility /> <Tier value={sv?.tier} />
+        </span>
+        {result.evidence.rule && (
+          <span>
+            {msg("命中对象")} <code>{result.evidence.rule}</code>
+          </span>
+        )}
+        {result.suggested && (
+          <span>
+            {msg("拦截模式预判")} <b>{label(result.suggested)}</b>
+          </span>
+        )}
+        <small>
+          {[sv?.cwe, categoryName(sv?.attackTacticCn), sv?.attackId]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+        {onReview && (
+          <Button variant="outline" size="sm" onClick={onReview}>
+            <Flag />
+            {msg("标注误报")}
+          </Button>
+        )}
+      </div>
+      <div className="ce-event-report">
+        {admin && error ? (
+          <Note error={error} retry={retry} />
+        ) : admin && !data ? (
+          <div role="status" className="ce-muted">
+            {msg("正在读取归因证据…")}
+          </div>
+        ) : (
+          <RequestPacket packet={data?.packet} obs={obs} />
+        )}
+        {obs ? (
+          <ResultTabs
+            data={obs}
+            local
+            leading={{
+              title: msg("语义归因"),
+              content: (
+                <LiveTrace
+                  observation={obs}
+                  local={{ action: label(result.action) }}
+                  showRaw={false}
+                />
+              ),
+            }}
+          />
+        ) : admin && !data ? null : (
+          <Note>{msg("该事件仅保留语义摘要，未记录字段归因。")}</Note>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Detail({ row, close }: { row: EventRow; close: () => void }) {
   const [review, set] = useState(false),
     { admin } = useEdge();
   const sv = row.result.secvec;
   return (
     <DetailDrawer
-      className="ce-wide"
+      className={sv ? "ce-wide ce-event-view fb-density" : "ce-wide"}
       title={categoryName(sv?.classCn) || kindNames()[row.kind]}
       description={date(row.time) + " · " + row.id}
       onClose={close}
     >
-      <EventEvidence row={row} />
+      {sv ? (
+        <SemanticEvidence
+          row={row}
+          onReview={
+            admin && row.kind === "detection" ? () => set(true) : undefined
+          }
+        />
+      ) : (
+        <EventEvidence row={row} />
+      )}
       {row.kind === "honeypot" && (
         <Note>
           {msg(
@@ -199,7 +296,7 @@ function Detail({ row, close }: { row: EventRow; close: () => void }) {
           )}
         </Note>
       )}
-      {row.kind === "detection" && admin && (
+      {!sv && row.kind === "detection" && admin && (
         <Button variant="outline" onClick={() => set(true)}>
           <Flag />
           {msg("标注误报")}
@@ -404,7 +501,13 @@ export function EventList({
           onPage={jump}
         />
       )}
-      {selected && <Detail row={selected} close={() => select(undefined)} />}
+      {selected && (
+        <Detail
+          key={selected.id}
+          row={selected}
+          close={() => select(undefined)}
+        />
+      )}
     </>
   );
 }

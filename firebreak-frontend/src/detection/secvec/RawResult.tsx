@@ -1,6 +1,6 @@
 import { msg, perLocale } from "@/i18n";
-import { useState } from "react";
-import { Braces } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Braces, Copy, Check } from "lucide-react";
 import {
   Button,
   DetailDrawer,
@@ -164,12 +164,13 @@ export function RawResult({
   data,
   description,
   local,
+  packet,
 }: {
   data: HttpObservation;
   description: string;
+  packet?: ReactNode;
   local?: boolean;
 }) {
-  const [view, setView] = useState<View>("result");
   return (
     <DetailDrawer
       className="svc-raw-drawer fb-density"
@@ -182,22 +183,115 @@ export function RawResult({
         </Button>
       }
     >
-      <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-        <TabsList aria-label={msg("返回类型")}>
-          {Object.entries(labels()).map(([k, [name, short]]) => (
-            <TabsTrigger value={k} key={k} title={name} aria-label={name}>
-              <span className="svc-raw-full">{name}</span>
-              <span className="svc-raw-short" aria-hidden>
-                {short}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={view}>
-          <ResultNotes data={data} view={view} local={local} />
-          <pre>{JSON.stringify(data[view], null, 2)}</pre>
-        </TabsContent>
-      </Tabs>
+      <ResultTabs
+        data={data}
+        local={local}
+        leading={
+          packet ? { title: msg("数据包原文"), content: packet } : undefined
+        }
+      />
     </DetailDrawer>
+  );
+}
+
+// Keep the request or the attribution in the same inspector as the engine outputs.
+export function ResultTabs({
+  data,
+  local,
+  leading,
+}: {
+  data: HttpObservation;
+  local?: boolean;
+  leading?: { title: string; content: ReactNode };
+}) {
+  const names = labels();
+  const views = Object.keys(names) as View[];
+  return (
+    <Tabs
+      className={leading ? "ce-result-tabs" : undefined}
+      defaultValue={leading ? "lead" : "result"}
+    >
+      <TabsList aria-label={msg("返回类型")}>
+        {leading && <TabsTrigger value="lead">{leading.title}</TabsTrigger>}
+        {views.map((view) => {
+          const [name, short] = names[view];
+          return (
+            <TabsTrigger
+              value={view}
+              key={view}
+              title={name}
+              aria-label={leading ? short : name}
+            >
+              {leading ? (
+                short
+              ) : (
+                <>
+                  <span className="svc-raw-full">{name}</span>
+                  <span className="svc-raw-short" aria-hidden>
+                    {short}
+                  </span>
+                </>
+              )}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      {leading && <TabsContent value="lead">{leading.content}</TabsContent>}
+      {views.map((view) => (
+        <TabsContent value={view} key={view}>
+          <ResultBody
+            data={data}
+            view={view}
+            local={local}
+            inspect={!!leading}
+          />
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
+function ResultBody({
+  inspect,
+  data,
+  view,
+  local,
+}: {
+  data: HttpObservation;
+  view: View;
+  local?: boolean;
+  inspect: boolean;
+}) {
+  const name = labels()[view][0];
+  const json = JSON.stringify(data[view], null, 2);
+  const [copied, setCopied] = useState<boolean>();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <>
+      <ResultNotes data={data} view={view} local={local} />
+      {inspect && (
+        <div className="ce-json-toolbar">
+          <Braces size={14} />
+          <strong>{name}</strong>
+          <span role="status">
+            {copied === false && msg("复制失败，请手动选择文本")}
+          </span>
+          <Button size="sm" variant="ghost" onClick={copy}>
+            {copied ? <Check /> : <Copy />}
+            {copied ? msg("已复制") : msg("复制 JSON")}
+          </Button>
+        </div>
+      )}
+      <pre tabIndex={0} aria-label={name} className="svc-result-json">
+        {json}
+      </pre>
+    </>
   );
 }

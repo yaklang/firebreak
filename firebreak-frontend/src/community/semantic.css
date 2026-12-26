@@ -353,19 +353,6 @@
   flex-wrap: nowrap;
   gap: 6px;
 }
-@container packet (max-width: 375px) {
-  .ce-packet-head small span {
-    display: none;
-  }
-  .ce-packet-head button[data-slot="button"] {
-    padding-inline: 4px;
-  }
-}
-@container packet (max-width: 312px) {
-  .ce-packet-head button span {
-    display: none;
-  }
-}
 .ce-packet svg,
 .ce-rule-title svg {
   color: var(--primary);
@@ -415,6 +402,202 @@
 .ce-location b {
   color: var(--foreground);
   font-family: var(--font-mono);
+}
+
+/* The dashboard drawer is portalled outside the workspace. Supply the
+   spacing for the shared attribution diagram here and in the split views. */
+.sv-live {
+  --ad-pad: var(--ce-gap);
+}
+.ce-event-view.inventory-drawer {
+  width: min(900px, 100vw);
+  background: var(--card);
+}
+.ce-event-view > header,
+.svc-raw-drawer > header {
+  padding: var(--ce-pad) calc(var(--ce-pad) + 4px);
+  align-items: center;
+}
+.ce-event-view h2,
+.svc-raw-drawer h2 {
+  margin-bottom: 2px;
+  font-size: calc(var(--fb-body) + 4px);
+}
+.ce-event-view .inventory-drawer-body,
+.svc-raw-drawer .inventory-drawer-body {
+  padding: var(--ce-gap) calc(var(--ce-pad) + 4px) var(--ce-pad);
+  gap: var(--ce-gap);
+}
+.ce-event-facts,
+.ce-event-facts > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--fb-label);
+  min-width: 0;
+}
+.ce-event-facts {
+  gap: var(--ce-xs) var(--ce-pad);
+  color: var(--text-secondary);
+  font-size: var(--fb-caption);
+}
+.ce-event-facts small {
+  margin-inline-start: auto;
+}
+.ce-event-facts :is(code, b) {
+  color: var(--foreground);
+  font-weight: 540;
+}
+.ce-event-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ce-gap);
+}
+.ce-result-tabs {
+  min-width: 0;
+  gap: var(--ce-gap);
+}
+.ce-result-tabs > [data-slot="tabs-list"] {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+.ce-json-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ce-xs);
+  padding-top: var(--ce-xs);
+  font: var(--fb-caption) / 1.5 var(--font-mono);
+}
+.ce-json-toolbar > span {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+}
+.ce-json-toolbar > button {
+  flex-shrink: 0;
+}
+:is(.ce-event-view, .svc-raw-drawer) [data-dialog-dismiss]:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (max-width: 420px) {
+  .ce-result-tabs
+    > [data-slot="tabs-list"][data-variant="line"][aria-orientation="horizontal"] {
+    gap: var(--fb-label);
+  }
+}
+.ce-result-tabs > [role="tabpanel"] {
+  min-width: 0;
+}
+.ce-result-tabs .sv-live {
+  gap: var(--ce-gap);
+}
+.ce-event-report .sv-evidence {
+  padding: var(--ce-gap) var(--ce-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-panel-radius);
+}
+@container replay (min-width: 805px) {
+  .ce-event-report .svc-cover:has(+ .sv-finger) {
+    border-inline-end: 1px solid var(--border);
+    padding-inline-end: var(--ce-gap);
+  }
+}
+.ce-event-report .svc-stats {
+  flex-wrap: wrap;
+}
+.ce-event-report .svc-cover p {
+  font-size: var(--fb-caption);
+}
+.ce-result-tabs .svc-explain {
+  background: var(--ce-soft);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 0 var(--ce-pad);
+}
+.ce-result-tabs .svc-explain > div {
+  grid-template-columns: 7.5em minmax(0, 1fr);
+}
+.ce-result-tabs .svc-explain > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.inventory-drawer-body .ce-result-tabs .svc-result-json {
+  margin: var(--ce-xs) 0 0;
+  padding: var(--ce-gap);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--fb-caption) / 1.6 var(--font-mono);
+}
+.inventory-drawer-body .ce-packet .ce-wire {
+  background: color-mix(in srgb, var(--muted) 48%, var(--card));
+  white-space: pre-wrap;
+  padding: var(--ce-xs) var(--ce-gap);
+  font: var(--fb-caption) / 1.65 var(--font-mono);
+  border-radius: var(--fb-radius);
+  min-height: auto;
+  max-height: clamp(130px, 21dvh, 250px);
+}
+.svc-raw-drawer .ce-result-tabs .ce-wire {
+  max-height: none;
+}
+.ce-packet .ce-wire[data-expanded="true"] {
+  max-height: none;
+}
+.ce-packet-head > strong {
+  white-space: nowrap;
+}
+.ce-packet .ce-packet-head > small {
+  font-variant-numeric: tabular-nums;
+}
+.ce-packet-head :is(button, svg) {
+  flex-shrink: 0;
+}
+.ce-packet .ce-wire {
+  color: var(--foreground);
+}
+.ce-packet .ce-wire::first-line {
+  font-weight: 600;
+}
+@container packet (max-width: 475px) {
+  .ce-packet-head button span {
+    display: none;
+  }
+  .ce-packet .ce-packet-head {
+    gap: 4px;
+  }
+  .ce-packet-head button[data-slot="button"] {
+    padding-inline: 5px;
+  }
+}
+@container packet (max-width: 325px) {
+  .ce-packet .ce-packet-head {
+    flex-wrap: wrap;
+  }
+  .ce-packet-head > svg {
+    display: none;
+  }
+  .ce-packet-head > small {
+    order: 1;
+    width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .ce-event-view :is(.inventory-drawer-body, header),
+  .svc-raw-drawer :is(.inventory-drawer-body, header) {
+    padding: var(--ce-gap);
+  }
+  .ce-event-facts > span:has(code),
+  .ce-event-facts > small {
+    order: 1;
+  }
+  .ce-event-facts > small {
+    margin-inline-start: 0;
+  }
+  .ce-event-facts > button {
+    margin-inline-start: auto;
+  }
 }
 .ce-reading {
   border-top: 1px solid var(--border);
