@@ -157,6 +157,22 @@ bash install.sh --offline . --no-service --bin-dir "$HOME/.local/bin"
 
 </details>
 
+### 向 OpenXDR 外发检测结果
+
+外发默认关闭。在 OpenXDR 启用连接器接入，为绑定单个资产组的集成签发带 `events:write` 权限的令牌，保存到仅服务账号可读的文件。启动 `firebreak-community` 前设置以下环境变量，设备名填写与资产记录一致的源站主机名或 IP。
+
+```sh
+export FIREBREAK_OPENXDR_URL=https://xdr.example.org
+export FIREBREAK_OPENXDR_DEVICE=web-1
+export FIREBREAK_OPENXDR_TOKEN_FILE=/etc/firebreak/openxdr.token
+```
+
+令牌文件优先于环境变量 `FIREBREAK_OPENXDR_TOKEN`。使用证书可信的 HTTPS，仅回环地址可用 HTTP。若前面有可信的本机反向代理，业务端口应绑定回环地址，启用 `--local-proxy`，并由代理用客户端地址覆盖 `X-Real-IP`，否则来源 IP 可能全是反代地址。
+
+WAF 命中与蜜罐捕获按分钟、来源 IP、规则和动作合并。OCSF 2004 记录包含源站、站点、来源 IP、规则、动作、次数、首末时间、方法和脱敏路径。普通蜜罐互动只作证据。原始报文、查询串、请求体、Cookie、Authorization 和提交的口令均不外发。
+
+内存队列最多容纳 1,024 次命中。批量写入 `openxdr.sqlite3` 后可重启续传。发件箱最多保留 50,000 条记录，超限先丢最旧的，超过七天的记录自动清理。登录后查看 `GET /local/status` 的 `openxdr` 字段可了解积压数、丢弃数、最近成功时间和最近错误。遇到 HTTP 401、403、404 等重试无法解决的响应会停止发送，修正配置后重启即可续传。发件箱文件损坏时会改名为 `openxdr.sqlite3.corrupt-<时间>` 并新建一个空的。
+
 ## 其他使用方式
 
 ### 纯命令行

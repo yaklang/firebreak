@@ -157,6 +157,22 @@ Before an upgrade, stop the service and back up the entire data directory and co
 
 </details>
 
+### Export findings to OpenXDR
+
+Export is off by default. Enable connector ingest in OpenXDR and issue an `events:write` token for one asset group. Save it in a file readable only by the service account. Set these variables before starting `firebreak-community`. Use the protected origin's exact asset hostname or IP for the device.
+
+```sh
+export FIREBREAK_OPENXDR_URL=https://xdr.example.org
+export FIREBREAK_OPENXDR_DEVICE=web-1
+export FIREBREAK_OPENXDR_TOKEN_FILE=/etc/firebreak/openxdr.token
+```
+
+The file takes precedence over `FIREBREAK_OPENXDR_TOKEN`. Use HTTPS with a trusted certificate. HTTP is allowed only on loopback. Behind a trusted local reverse proxy, bind the traffic listener to loopback, enable `--local-proxy` and overwrite `X-Real-IP` with the client address. Otherwise every finding may identify the proxy.
+
+FireBreak groups WAF hits and honeypot captures by minute, source IP, rule and action. OCSF 2004 findings include the origin, site, source IP, rule, action, count, first and last times, method and redacted path. Ordinary honeypot visits are evidence only. Raw packets, queries, bodies, cookies, authorization headers and submitted passwords stay out of the export.
+
+The in-memory queue holds 1,024 hits. Delivery survives restart once the batch reaches `openxdr.sqlite3`. The outbox keeps up to 50,000 findings for seven days, dropping the oldest first. Check `openxdr` in authenticated `GET /local/status` for pending findings, drops, last success and last error. After HTTP 401, 403, 404 or any other response that a retry cannot fix, correct the configuration and restart to resume delivery. A damaged outbox is set aside as `openxdr.sqlite3.corrupt-<time>` and replaced with an empty one.
+
 ## Other ways to run
 
 ### Headless CLI
