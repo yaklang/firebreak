@@ -32,6 +32,7 @@ type signal struct {
 }
 type telemetry struct {
 	packetBuffer
+	xdr       *xdrExport
 	db        *sql.DB
 	visits    chan peer
 	signals   chan signal
@@ -101,6 +102,9 @@ func (t *telemetry) access(site, ip string) {
 	}
 }
 func (t *telemetry) detect(sample policy.Sample, engine, reason string, ev contracts.Event) {
+	if t.xdr != nil {
+		t.xdr.detect(sample, engine, ev)
+	}
 	select {
 	case t.signals <- signal{sample, engine, reason, ev}:
 	default:
