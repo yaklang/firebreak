@@ -169,7 +169,25 @@ func (s *server) status(ctx context.Context, u user) any {
 	var minutes, models int
 	_ = s.db.QueryRow("SELECT minutes,(SELECT count(*) FROM ai_model_profiles) FROM schedule WHERE id=1").Scan(&minutes, &models)
 	mounts := s.decoys.list(state.Policy, p)
-	return map[string]any{"pausedWaf": paused, "mounts": mounts, "localRouting": s.localRouting, "user": u, "engine": report.SecVec, "secvecVersion": policy.SecVecVersion, "semanticHTTP": policy.SecVecHTTPEnabled, "observed": report.Observed, "inspected": report.Inspected, "wouldBlock": report.WouldBlock, "generation": report.Generation, "rules": len(report.Rules), "edge": state, "plan": p, "listen": edge.BusinessAddress(s.Business, state.Policy), "defaultListen": s.Business, "localProxy": s.LocalProxy, "ai": models > 0, "minutes": minutes, "nginxDecoyPath": s.decoys.current(p), "traffic": s.traffic.read(key)}
+	result := map[string]any{"pausedWaf": paused, "mounts": mounts, "localRouting": s.localRouting, "user": u, "engine": report.SecVec, "secvecVersion": policy.SecVecVersion, "semanticHTTP": policy.SecVecHTTPEnabled, "observed": report.Observed, "inspected": report.Inspected, "wouldBlock": report.WouldBlock, "generation": report.Generation, "rules": len(report.Rules), "edge": state, "plan": p, "listen": edge.BusinessAddress(s.Business, state.Policy), "defaultListen": s.Business, "localProxy": s.LocalProxy, "ai": models > 0, "minutes": minutes, "nginxDecoyPath": s.decoys.current(p), "traffic": s.traffic.read(key)}
+	status := map[string]any{}
+	if x := s.insights.xdr; x != nil {
+		status = x.status()
+	}
+	if s.executor != nil {
+		status["actions"] = s.actionStatus()
+	}
+	if x := s.insights.intel; x != nil {
+		site := state.Policy.Site
+		if p != nil {
+			site = p.Domain
+		}
+		status["intel"] = x.status(siteName(site), s.insights.xdr != nil)
+	}
+	if len(status) > 0 {
+		result["openxdr"] = status
+	}
+	return result
 }
 
 type change struct {

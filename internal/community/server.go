@@ -45,6 +45,7 @@ type responseTap interface {
 	SetLocalResponses(func(string, string) bool, func(string, string, *http.Response))
 }
 type server struct {
+	executor     *xdrExecutor
 	access       ipAccess
 	localRouting bool
 	edge.LocalContext
@@ -137,6 +138,28 @@ func openServer(ctx context.Context, app edge.LocalContext) (*server, func(), er
 		db.Close()
 		return nil, nil, err
 	}
+	xdr, err := openXDR(root)
+	if err != nil {
+		s.insights.db.Close()
+		db.Close()
+		return nil, nil, err
+	}
+	if xdr != nil {
+		s.insights.xdr, s.decoys.xdr = xdr, xdr
+		defer func() {
+			if !initialized {
+				xdr.db.Close()
+			}
+		}()
+	}
+	if err = s.openExecutor(xdr); err == nil {
+		err = s.openIntel()
+	}
+	if err != nil {
+		s.insights.db.Close()
+		db.Close()
+		return nil, nil, err
+	}
 	routing, _ := any(app.App).(routingTap)
 	s.localRouting = routing != nil
 	if err = s.activateAccess(app.App.Current().Site); err != nil {
@@ -185,6 +208,25 @@ func openServer(ctx context.Context, app edge.LocalContext) (*server, func(), er
 	if packets != nil && tap != nil {
 		packets.SetLocalSecVecPacketSink(s.insights.capture)
 	}
+	var stopCollection context.CancelFunc
+	if xdr != nil {
+		// Keep collecting while the business listener drains on shutdown.
+		var collection context.Context
+		collection, stopCollection = context.WithCancel(context.WithoutCancel(ctx))
+		xdr.expire(time.Now())
+		done.Add(2)
+		go func() { defer done.Done(); xdr.collect(collection) }()
+		go func() { defer done.Done(); xdr.deliver(ctx) }()
+	}
+	if s.executor != nil {
+		done.Add(2)
+		go func() { defer done.Done(); s.pollActions(ctx) }()
+		go func() { defer done.Done(); s.retryReceipts(ctx) }()
+	}
+	if s.insights.intel != nil {
+		done.Add(1)
+		go func() { defer done.Done(); s.pollIntel(ctx) }()
+	}
 	done.Add(5)
 	go func() { defer done.Done(); s.maintainLocal(ctx) }()
 	go func() { defer done.Done(); s.insights.run(ctx) }()
@@ -210,7 +252,13 @@ func openServer(ctx context.Context, app edge.LocalContext) (*server, func(), er
 		s.auth.Unlock()
 		s.sites.Close()
 		s.decoys.stop()
+		if stopCollection != nil {
+			stopCollection()
+		}
 		done.Wait()
+		if xdr != nil {
+			xdr.db.Close()
+		}
 		db.Close()
 	}
 	initialized = true

@@ -161,6 +161,45 @@ Before an upgrade, stop the service and back up the entire data directory and co
 
 </details>
 
+### Export findings to OpenXDR
+
+Export is off by default. Enable connector ingest in OpenXDR and issue an `events:write` token for one asset group. Save it in a file readable only by the service account. Set these variables before starting `firebreak-community`. Use the protected origin's exact asset hostname or IP for the device.
+
+```sh
+export FIREBREAK_OPENXDR_URL=https://xdr.example.org
+export FIREBREAK_OPENXDR_DEVICE=web-1
+export FIREBREAK_OPENXDR_TOKEN_FILE=/etc/firebreak/openxdr.token
+```
+
+The file takes precedence over `FIREBREAK_OPENXDR_TOKEN`. Use HTTPS with a trusted certificate. HTTP is allowed only on loopback. Behind a trusted local reverse proxy, bind the traffic listener to loopback, enable `--local-proxy` and overwrite `X-Real-IP` with the client address. Otherwise every finding may identify the proxy.
+
+FireBreak groups WAF hits and honeypot captures by minute, source IP, rule and action. OCSF 2004 findings include the origin, site, source IP, rule, action, count, first and last times, method and redacted path. Ordinary honeypot visits are evidence only. Raw packets, queries, bodies, cookies, authorization headers and submitted passwords stay out of the export.
+
+The in-memory queue holds 1,024 hits. Delivery survives restart once the batch reaches `openxdr.sqlite3`. The outbox keeps up to 50,000 findings for seven days, dropping the oldest first. Check `openxdr` in authenticated `GET /local/status` for pending findings, drops, last success and last error. After HTTP 401, 403, 404 or any other response that a retry cannot fix, correct the configuration and restart to resume delivery. A damaged outbox is set aside as `openxdr.sqlite3.corrupt-<time>` and replaced with an empty one.
+
+### Receive approved IP blocks and IP intelligence
+
+Both features are off by default and use the same `FIREBREAK_OPENXDR_URL` as export. Enable either feature independently. Token files take precedence over `FIREBREAK_OPENXDR_ACTIONS_TOKEN` and `FIREBREAK_OPENXDR_INTEL_TOKEN`. Restart FireBreak after changing the environment.
+
+**Approved blocks.** Register the executor for this site in OpenXDR. Issue a separate `actions:execute` token for exactly one asset group, without write permissions. Copy the integration UUID and the base64 Ed25519 public key from the OpenXDR console. Keep both hosts' clocks synchronized.
+
+```sh
+export FIREBREAK_OPENXDR_ACTIONS=1
+export FIREBREAK_OPENXDR_ACTIONS_TOKEN_FILE=/etc/firebreak/actions.token
+export FIREBREAK_OPENXDR_EXECUTOR_ID='<integration UUID>'
+export FIREBREAK_OPENXDR_ACTION_KEY='<base64 public key>'
+```
+
+Set `FIREBREAK_OPENXDR_DIRECT_CLIENTS=1` **only when visitors connect directly to this host**. A CDN or reverse proxy can cause an entire site's traffic to share the same source address. Without confirmation, or with `--local-proxy`, FireBreak refuses new blocks and still accepts signed releases.
+
+FireBreak polls for administrator-approved actions, verifies the signature before decoding the task and accepts single public IPs only. A block lasts four hours by default and at most 24 hours. The signed deadline applies even offline, after restart and in observation mode. Allow rules take priority. Existing blocks keep their expiry. Each site rule change and its receipt share a SQLite transaction. FireBreak returns the saved result for a repeated task from the same executor. It keeps pending receipts across restarts and clears delivered or permanently rejected results once the task is over 30 days old.
+
+In **IP access lists**, review the OpenXDR source, remove a block or renew it as a local rule. A signed release from the same executor removes only the original rule, even after a site switch or during clock drift. Set `FIREBREAK_OPENXDR_ACTIONS=0` and restart to stop polling and receipt delivery. Existing rules still expire locally. Reconfigure the executor when moving to a different site.
+
+**IP intelligence.** Set `FIREBREAK_OPENXDR_INTEL_TOKEN_FILE=/etc/firebreak/intel.token` with an `intel:read` token. FireBreak checks for updates every minute. It saves the last valid feed in `openxdr-intel.cache` (mode `0600`) in the data directory for reuse with the same endpoint and token. Single IPs and CIDR ranges stop matching at expiry. A feed containing a `/0` range is rejected in full. Matches never trigger blocks. With event export enabled, manual and confirmed matches are reported through the existing outbox. Matches from `openxdr:blocked` stay local.
+
+Check **IP access lists** or the `openxdr.actions` and `openxdr.intel` fields of authenticated `GET /local/status` for poll and delivery errors, signature failures and recent matching visitors.
+
 ## Other ways to run
 
 ### Headless CLI

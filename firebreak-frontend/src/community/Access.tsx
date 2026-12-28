@@ -18,7 +18,7 @@ import {
   Status,
   WorkspaceModal,
 } from "@/components/density";
-import { api, current, date, num } from "./api";
+import { api, current, date, num, type XDRHealth } from "./api";
 import {
   Action,
   Empty,
@@ -32,6 +32,7 @@ import {
 
 const origins = perLocale(() => ({
   manual: msg("手动添加"),
+  openxdr: "OpenXDR",
   trap: msg("诱导蜜罐"),
   "trap-auto": msg("蜜罐自动封禁"),
   analysis: msg("安全分析"),
@@ -353,6 +354,84 @@ function IPControl({
   );
 }
 
+function syncState({ lastSuccess, lastError }: XDRHealth) {
+  switch (lastError) {
+    case "signature":
+      return msg("签名无效");
+    case "clock":
+      return msg("请检查系统时间");
+    case "request":
+      return msg("无法连接 OpenXDR");
+    case "storage":
+      return msg("本地存储失败");
+    case "payload":
+      return msg("响应格式无效");
+    default:
+      return lastError || (lastSuccess ? date(lastSuccess) : "—");
+  }
+}
+
+function OpenXDRStatus() {
+  const { s } = useEdge();
+  const { actions, intel } = s.openxdr || {};
+  if (!actions && !intel) return null;
+  return (
+    <Note>
+      <strong>OpenXDR</strong>
+      {actions && (
+        <div className="ce-line">
+          <span>{msg("任务领取 · {0}", syncState(actions.claims))}</span>
+          <span>{msg("待发送回执 · {0}", num(actions.pending))}</span>
+          {actions.receipts.lastError && (
+            <Status tone="warning">
+              {msg("回执失败 · {0}", syncState(actions.receipts))}
+            </Status>
+          )}
+          {!!actions.rejected && (
+            <Status tone="warning">
+              {msg("回执被拒 · {0}", num(actions.rejected))}
+            </Status>
+          )}
+          {!!actions.signatureErrors && (
+            <Status tone="danger">
+              {msg("验签失败 · {0}", num(actions.signatureErrors))}
+            </Status>
+          )}
+          {!actions.direct && (
+            <Status tone="warning">{msg("未确认访客直连，拒绝新封禁")}</Status>
+          )}
+        </div>
+      )}
+      {intel && (
+        <>
+          <div>
+            {msg("IP 情报同步 · {0}", syncState(intel))} ·{" "}
+            {intel.export
+              ? msg("仅标记和上报，已封禁来源只在本机显示")
+              : msg("未配置事件外发，仅在本机标记")}
+          </div>
+          {!!intel.matches?.length && (
+            <details>
+              <summary>{msg("近期情报命中 · {0}", intel.matches.length)}</summary>
+              {intel.matches.map((m) => (
+                <div key={m.ip} className="ce-line">
+                  <code className="ce-ip">{m.ip}</code>
+                  <Status tone="neutral">{m.source}</Status>
+                  {m.cidr && <code className="ce-ip">{m.cidr}</code>}
+                  {m.severity !== null && (
+                    <span>{msg("级别 {0}", m.severity)}</span>
+                  )}
+                  <span>{date(m.stamp)}</span>
+                </div>
+              ))}
+            </details>
+          )}
+        </>
+      )}
+    </Note>
+  );
+}
+
 export function AccessPage({ tab }: { tab?: string }) {
   const { s } = useEdge(),
     { host, active } = current(s);
@@ -360,6 +439,7 @@ export function AccessPage({ tab }: { tab?: string }) {
     return (
       <>
         <Heading title={msg("黑白名单")} />
+        <OpenXDRStatus />
         <Empty
           kind="firewall"
           title={active ? msg("当前入口无法执行 IP 规则") : msg("请先接入网站")}
@@ -429,6 +509,7 @@ function AccessList({
           </Button>
         )}
       </Heading>
+      <OpenXDRStatus />
       <Switcher
         value={kind}
         items={{

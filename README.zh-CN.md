@@ -161,6 +161,45 @@ bash install.sh --offline . --no-service --bin-dir "$HOME/.local/bin"
 
 </details>
 
+### 向 OpenXDR 外发检测结果
+
+外发默认关闭。在 OpenXDR 启用连接器接入，为绑定单个资产组的集成签发带 `events:write` 权限的令牌，保存到仅服务账号可读的文件。启动 `firebreak-community` 前设置以下环境变量，设备名填写与资产记录一致的源站主机名或 IP。
+
+```sh
+export FIREBREAK_OPENXDR_URL=https://xdr.example.org
+export FIREBREAK_OPENXDR_DEVICE=web-1
+export FIREBREAK_OPENXDR_TOKEN_FILE=/etc/firebreak/openxdr.token
+```
+
+令牌文件优先于环境变量 `FIREBREAK_OPENXDR_TOKEN`。使用证书可信的 HTTPS，仅回环地址可用 HTTP。若前面有可信的本机反向代理，业务端口应绑定回环地址，启用 `--local-proxy`，并由代理用客户端地址覆盖 `X-Real-IP`，否则来源 IP 可能全是反代地址。
+
+WAF 命中与蜜罐捕获按分钟、来源 IP、规则和动作合并。OCSF 2004 记录包含源站、站点、来源 IP、规则、动作、次数、首末时间、方法和脱敏路径。普通蜜罐互动只作证据。原始报文、查询串、请求体、Cookie、Authorization 和提交的口令均不外发。
+
+内存队列最多容纳 1,024 次命中。批量写入 `openxdr.sqlite3` 后可重启续传。发件箱最多保留 50,000 条记录，超限先丢最旧的，超过七天的记录自动清理。登录后查看 `GET /local/status` 的 `openxdr` 字段可了解积压数、丢弃数、最近成功时间和最近错误。遇到 HTTP 401、403、404 等重试无法解决的响应会停止发送，修正配置后重启即可续传。发件箱文件损坏时会改名为 `openxdr.sqlite3.corrupt-<时间>` 并新建一个空的。
+
+### 接收已批准的 IP 封禁和 IP 情报
+
+两项功能均默认关闭，可独立启用，共用上面的 `FIREBREAK_OPENXDR_URL`。令牌文件优先于 `FIREBREAK_OPENXDR_ACTIONS_TOKEN` 和 `FIREBREAK_OPENXDR_INTEL_TOKEN`。修改环境变量后重启 FireBreak。
+
+**批准后封禁**。在 OpenXDR 为当前网站登记执行器，单独签发仅授权一个资产组、具有 `actions:execute` 权限且无写权限的令牌。从 OpenXDR 控制台复制集成 UUID 和 base64 编码的 Ed25519 公钥。保持两台主机时钟同步。
+
+```sh
+export FIREBREAK_OPENXDR_ACTIONS=1
+export FIREBREAK_OPENXDR_ACTIONS_TOKEN_FILE=/etc/firebreak/actions.token
+export FIREBREAK_OPENXDR_EXECUTOR_ID='<集成 UUID>'
+export FIREBREAK_OPENXDR_ACTION_KEY='<base64 公钥>'
+```
+
+**只有访客直接连接本机时**才设置 `FIREBREAK_OPENXDR_DIRECT_CLIENTS=1`。经过 CDN 或反向代理时，全站访客可能共用一个来源地址。未确认直连或开启了 `--local-proxy` 时，FireBreak 拒绝新增封禁，仍接收带签名的解封任务。
+
+FireBreak 主动领取管理员已批准的任务，先验签再解析，仅接受单个公网 IP。默认封禁 4 小时，最长 24 小时。离线、重启或处于观察模式时，规则仍按签名中的绝对时间到期。白名单优先，已有封禁保留原有效期。规则变更和回执在同一 SQLite 事务中保存，同一执行器的重复任务返回原结果。待发送回执可在重启后续传。任务超过 30 天后，已送达或已被永久拒收的记录会自动清理。
+
+在**黑白名单**中可查看 OpenXDR 来源、手动解封或续期为本地规则。同一执行器的签名解封仅移除原任务创建的规则，切换网站或时钟偏移时仍可解封。设置 `FIREBREAK_OPENXDR_ACTIONS=0` 并重启可停止领取和发送回执，已有规则仍会在本机到期。切换网站时请重新配置对应的执行器。
+
+**IP 情报**。用具备 `intel:read` 权限的令牌设置 `FIREBREAK_OPENXDR_INTEL_TOKEN_FILE=/etc/firebreak/intel.token`。FireBreak 每分钟检查更新，将上次有效情报保存在数据目录的 `openxdr-intel.cache`（权限 `0600`），仅在端点和令牌相同时复用。单个 IP 和 CIDR 网段均在到期后自动失效。遇到 `/0` 网段会拒绝整批更新。情报命中不会自动封禁。启用事件外发后，人工添加和人工确认的情报命中会通过原有发件箱上报。`openxdr:blocked` 来源仅在本机标记。
+
+在**黑白名单**或登录后返回的 `GET /local/status` 中查看 `openxdr.actions` 和 `openxdr.intel`，了解领取、回执与验签错误及近期命中情报的访客。
+
 ## 其他使用方式
 
 ### 纯命令行

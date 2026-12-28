@@ -63,8 +63,29 @@ export type Mount = {
   created?: number;
   auto?: TrapPolicy;
 };
+export type XDRHealth = { lastSuccess: number; lastError: string | null };
 export type Snapshot = {
   pausedWaf?: Site | null;
+  openxdr?: {
+    actions?: {
+      direct: boolean;
+      claims: XDRHealth;
+      receipts: XDRHealth;
+      pending: number;
+      rejected: number;
+      signatureErrors: number;
+    };
+    intel?: XDRHealth & {
+      export: boolean;
+      matches: {
+        ip: string;
+        source: string;
+        severity: number | null;
+        cidr?: string;
+        stamp: number;
+      }[] | null;
+    };
+  };
   mounts?: Mount[] | null;
   localRouting?: boolean;
   traffic: Interval[] | null;

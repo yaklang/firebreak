@@ -47,6 +47,7 @@ type ipAccess struct {
 	state atomic.Pointer[accessView]
 }
 
+const maxActiveRules = 2048
 const expiredRetention = 30 * 24 * time.Hour
 
 func accessPrefix(v string) (netip.Prefix, error) {
@@ -144,11 +145,15 @@ func (a *ipAccess) read(db accessReader, site string) (*accessView, error) {
 }
 
 func indexAccess(site string, entries []accessEntry) *accessView {
-	view := &accessView{site: site, entries: entries, byPrefix: make(map[netip.Prefix]accessEntry, min(2048, len(entries)))}
+	view := &accessView{site: site, entries: entries, byPrefix: make(map[netip.Prefix]accessEntry, min(maxActiveRules, len(entries)))}
 	used := [129]bool{}
 	now := time.Now().Unix()
 	for _, e := range entries {
 		if e.rule.Expires != 0 && e.rule.Expires <= now {
+			continue
+		}
+		// Entries are newest first, even if a clock adjustment revives an older rule.
+		if _, newer := view.byPrefix[e.prefix]; newer {
 			continue
 		}
 		view.byPrefix[e.prefix] = e
@@ -258,6 +263,9 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 				return nil, errors.New("规则已移除，请刷新")
 			}
 		}
+		if q.Action == "renew" && q.Source == "openxdr" {
+			q.Source = "manual"
+		}
 		q.Reason = strings.TrimSpace(q.Reason)
 		if q.Source == "" {
 			q.Source = "manual"
@@ -291,7 +299,7 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 				return nil, fmt.Errorf("与 %s 的生效规则冲突，请先解除相反规则", e.rule.Address)
 			}
 		}
-		if active >= 2048 {
+		if active >= maxActiveRules {
 			return nil, errors.New("生效中的规则已达 2048 条")
 		}
 		expires := int64(0)
@@ -304,8 +312,7 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 			}
 		}
 		r := accessRule{ID: secret()[:24], Kind: q.Kind, Address: q.Address, Reason: q.Reason, Source: q.Source, Actor: actor, Created: now, Expires: expires}
-		_, err = tx.ExecContext(ctx, "INSERT INTO ip_access VALUES(?,?,?,?,?,?,?,?,?)", r.ID, site, r.Kind, r.Address, r.Reason, r.Source, r.Actor, r.Created, r.Expires)
-		if err != nil {
+		if err = insertAccess(tx, site, r); err != nil {
 			return nil, err
 		}
 		added = &accessEntry{rule: r, prefix: prefix, hits: new(atomic.Uint64)}
@@ -315,6 +322,20 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 	if err = tx.Commit(); err != nil {
 		return nil, err
 	}
+	remove := q.ID
+	if q.Action == "add" {
+		remove = ""
+	}
+	s.access.publish(state, remove, added)
+	return true, nil
+}
+
+func insertAccess(tx *sql.Tx, site string, r accessRule) error {
+	_, err := tx.Exec("INSERT INTO ip_access VALUES(?,?,?,?,?,?,?,?,?)", r.ID, site, r.Kind, r.Address, r.Reason, r.Source, r.Actor, r.Created, r.Expires)
+	return err
+}
+
+func (a *ipAccess) publish(state *accessView, remove string, added *accessEntry) {
 	// The write lock protects this snapshot. Do not query and decode the
 	// entire 30-day history from SQLite for each new automatic ban.
 	entries := make([]accessEntry, 0, len(state.entries)+1)
@@ -322,13 +343,12 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 		entries = append(entries, *added)
 	}
 	for _, e := range state.entries {
-		if q.Action != "add" && e.rule.ID == q.ID {
+		if e.rule.ID == remove {
 			continue
 		}
 		entries = append(entries, e)
 	}
-	s.access.state.Store(indexAccess(site, entries))
-	return true, nil
+	a.state.Store(indexAccess(state.site, entries))
 }
 
 func (s *server) maintainLocal(ctx context.Context) {
@@ -344,6 +364,9 @@ func (s *server) maintainLocal(ctx context.Context) {
 				if v := s.access.state.Load(); v != nil {
 					_ = s.activateAccess(v.site)
 				}
+			}
+			if s.executor != nil {
+				_ = s.pruneActions(now)
 			}
 			_ = s.decoys.trim(now)
 			s.mu.Unlock()

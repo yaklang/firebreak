@@ -23,7 +23,7 @@ import (
 // model prompts or the public CLI. Ordinary visits are stored as city counts.
 type peer struct {
 	site, ip string
-	minute   int64
+	stamp    int64
 }
 type signal struct {
 	sample         policy.Sample
@@ -32,6 +32,8 @@ type signal struct {
 }
 type telemetry struct {
 	packetBuffer
+	xdr       *xdrExport
+	intel     *xdrIntel
 	db        *sql.DB
 	visits    chan peer
 	signals   chan signal
@@ -95,12 +97,15 @@ func (t *telemetry) trim() error {
 
 func (t *telemetry) access(site, ip string) {
 	select {
-	case t.visits <- peer{site, ip, time.Now().Unix() / 60 * 60}:
+	case t.visits <- peer{site, ip, time.Now().UnixMilli()}:
 	default:
 		t.dropped.Add(1)
 	}
 }
 func (t *telemetry) detect(sample policy.Sample, engine, reason string, ev contracts.Event) {
+	if t.xdr != nil {
+		t.xdr.detect(sample, engine, ev)
+	}
 	select {
 	case t.signals <- signal{sample, engine, reason, ev}:
 	default:
@@ -270,7 +275,11 @@ func (t *telemetry) run(ctx context.Context) {
 	}
 	add := func(v peer) {
 		g := t.place(v.ip)
-		visits[area{siteName(v.site), v.minute, g.Country, g.City, g.Latitude, g.Longitude}]++
+		site := siteName(v.site)
+		if t.intel != nil {
+			t.intel.visit(site, g.IP, v.stamp, t.xdr)
+		}
+		visits[area{site, v.stamp / 60000 * 60, g.Country, g.City, g.Latitude, g.Longitude}]++
 	}
 	timer := time.NewTicker(time.Second)
 	defer timer.Stop()
