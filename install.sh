@@ -91,10 +91,13 @@ download() {
   fetch "$archive"
   actual=$(sha256sum "$tmp/$archive")
   [[ ${actual%% *} == "$expected" ]] || die 'SHA-256 校验失败，保留现有程序' 'SHA-256 verification failed. The existing binary is unchanged.'
-  # Never unpack an archive tree as root. Only read the two named files.
+  # Never unpack an archive tree as root. Only read the expected release files.
   tar -xOzf "$tmp/$archive" firebreak-ce >"$tmp/firebreak-ce"
+  tar -xOzf "$tmp/$archive" firebreak-cap >"$tmp/firebreak-cap"
   tar -xOzf "$tmp/$archive" firebreak-ce.service >"$tmp/firebreak-ce.service"
+  tar -xOzf "$tmp/$archive" firebreak-cap.service >"$tmp/firebreak-cap.service"
   grep -Fxq '# Managed by FireBreak CE installer' "$tmp/firebreak-ce.service" || die '服务文件不完整' 'The service file is incomplete.'
+  grep -Fxq '# Managed by FireBreak CE installer' "$tmp/firebreak-cap.service" || die '采集辅助服务文件不完整' 'The capture helper service file is incomplete.'
   say '安装包 SHA-256 校验通过。' 'Archive SHA-256 verified.'
 }
 
@@ -129,21 +132,30 @@ choose_mode() {
   fi
   [[ $bin_dir == /* ]] || die '安装目录必须为绝对路径' 'The installation directory must be an absolute path.'
   binary="$bin_dir/firebreak-ce"
-  if [[ $mode == binary && $binary == /usr/local/bin/firebreak-ce && -f $unit ]]; then
+  cap_binary="$bin_dir/firebreak-cap"
+  if [[ $mode == binary && ( $binary == /usr/local/bin/firebreak-ce || $cap_binary == /usr/local/bin/firebreak-cap ) && ( -f $unit || -f $cap_unit ) ]]; then
     die '已存在系统服务，请使用 --service 升级，或指定其他 --bin-dir' 'The system service already exists. Upgrade with --service or select a different --bin-dir.'
   fi
 }
 
 prepare_service() {
-  local existing account
+  local existing existing_cap account
   existing=$(systemctl show -p FragmentPath --value firebreak-ce.service 2>/dev/null || true)
   [[ -z $existing || $existing == "$unit" ]] || die "已有其他同名服务 $existing" "A service with the same name exists at $existing"
-  [[ ! -L $unit && ! -L $state ]] || die '服务文件或数据目录是符号链接，停止安装' 'The service file or data directory is a symbolic link. Installation stopped.'
+  existing_cap=$(systemctl show -p FragmentPath --value firebreak-cap.service 2>/dev/null || true)
+  [[ -z $existing_cap || $existing_cap == "$cap_unit" ]] || die "已有其他同名服务 $existing_cap" "A service with the same name exists at $existing_cap"
+  [[ ! -L $unit && ! -L $cap_unit && ! -L $state ]] || die '服务文件或数据目录是符号链接，停止安装' 'The service file or data directory is a symbolic link. Installation stopped.'
   if [[ -e $unit ]]; then
     grep -Fxq '# Managed by FireBreak CE installer' "$unit" || die "已有自定义服务 $unit，保留原配置" "Keeping the existing custom service definition at $unit"
     cp -p -- "$unit" "$tmp/old.unit"
     systemctl is-active --quiet firebreak-ce && was_active=1
     systemctl is-enabled --quiet firebreak-ce && was_enabled=1
+  fi
+  if [[ -e $cap_unit ]]; then
+    grep -Fxq '# Managed by FireBreak CE installer' "$cap_unit" || die "已有自定义服务 $cap_unit，保留原配置" "Keeping the existing custom service definition at $cap_unit"
+    cp -p -- "$cap_unit" "$tmp/old.cap_unit"
+    systemctl is-active --quiet firebreak-cap && cap_was_active=1
+    systemctl is-enabled --quiet firebreak-cap && cap_was_enabled=1
   fi
   if ! account=$(getent passwd firebreak-ce); then
     need useradd
@@ -164,29 +176,43 @@ cleanup() {
   set +e
   if (( rollback )); then
     say '安装未完成，正在恢复原程序和服务状态。数据目录保持不变。' 'Installation did not finish. Restoring the previous binary and service state. The data directory is unchanged.' >&2
-    if [[ $mode == service ]]; then systemctl stop firebreak-ce 2>/dev/null; fi
+    if [[ $mode == service ]]; then
+      systemctl stop firebreak-ce 2>/dev/null
+      systemctl stop firebreak-cap 2>/dev/null
+    fi
     if [[ -f $tmp/old.binary ]]; then
       install -m 0755 "$tmp/old.binary" "$pending" && mv -fT -- "$pending" "$binary"
     else
       rm -f -- "$binary"
     fi
+    if [[ -f $tmp/old.cap_binary ]]; then
+      install -m 0755 "$tmp/old.cap_binary" "$cap_pending" && mv -fT -- "$cap_pending" "$cap_binary"
+    else
+      rm -f -- "$cap_binary"
+    fi
     if [[ $mode == service ]]; then
       if (( !was_enabled )); then systemctl disable firebreak-ce 2>/dev/null; fi
+      if (( !cap_was_enabled )); then systemctl disable firebreak-cap 2>/dev/null; fi
       if [[ -f $tmp/old.unit ]]; then cp -p -- "$tmp/old.unit" "$unit"; else rm -f -- "$unit"; fi
+      if [[ -f $tmp/old.cap_unit ]]; then cp -p -- "$tmp/old.cap_unit" "$cap_unit"; else rm -f -- "$cap_unit"; fi
       systemctl daemon-reload
+      if (( cap_was_active )); then systemctl start firebreak-cap; fi
       if (( was_active )); then systemctl start firebreak-ce; fi
     fi
   fi
   if [[ -n $pending ]]; then rm -f -- "$pending"; fi
+  if [[ -n $cap_pending ]]; then rm -f -- "$cap_pending"; fi
   rm -rf -- "$tmp"
   exit "$result"
 }
 
 start_service() {
   local login='' i ready=0
+  install -m 0644 "$tmp/firebreak-cap.service" "$cap_unit"
   install -m 0644 "$tmp/firebreak-ce.service" "$unit"
   systemctl daemon-reload
-  systemctl enable firebreak-ce
+  systemctl enable firebreak-cap firebreak-ce
+  systemctl restart firebreak-cap 2>/dev/null || true
   systemctl restart firebreak-ce
   for ((i=0; i<45; i++)); do
     if systemctl is-active --quiet firebreak-ce &&
@@ -200,6 +226,9 @@ start_service() {
   (( ready )) || die '本机控制台未就绪，请检查 8080、9080 端口和 journalctl -u firebreak-ce' 'The local console is not ready. Check ports 8080 and 9080 and run journalctl -u firebreak-ce.'
   rollback=0
   printf '\nFireBreak CE v%s %s\n' "$version" "$(text '已启动，随开机启动。' 'is running and enabled at boot.')"
+  if ! systemctl is-active --quiet firebreak-cap || [[ ! -S /run/firebreak-ce/cap.sock ]]; then
+    say '提示：当前宿主机或容器环境未启用网卡直采辅助服务 (firebreak-cap)，NDR 已自动运行于离线抓包与外部数据源模式。' 'Note: Live interface capture helper (firebreak-cap) is unavailable in this host/container environment. NDR is running in offline replay and external data-source mode.'
+  fi
   say '本机控制台  http://127.0.0.1:9080' 'Local console  http://127.0.0.1:9080'
   say '远程主机可从自己的电脑运行 ssh -N -L 19080:127.0.0.1:9080 user@server，再访问 http://127.0.0.1:19080' 'For a remote host, run ssh -N -L 19080:127.0.0.1:9080 user@server on your computer and open http://127.0.0.1:19080'
   if [[ $login == *'"hasAccounts":false'* ]]; then
@@ -248,17 +277,32 @@ main() {
   if [[ $mode == service ]]; then prepare_service; fi
   if [[ ! -d $bin_dir ]]; then install -d -m 0755 "$bin_dir"; fi
   [[ ! -L $binary && ( ! -e $binary || -f $binary ) ]] || die "目标路径不是普通文件 $binary" "The destination is not a regular file: $binary"
+  [[ ! -L $cap_binary && ( ! -e $cap_binary || -f $cap_binary ) ]] || die "目标路径不是普通文件 $cap_binary" "The destination is not a regular file: $cap_binary"
   pending=$(mktemp "$bin_dir/.firebreak-ce.XXXXXXXX")
+  cap_pending=$(mktemp "$bin_dir/.firebreak-cap.XXXXXXXX")
   install -m 0755 "$tmp/firebreak-ce" "$pending"
+  install -m 0755 "$tmp/firebreak-cap" "$cap_pending"
   local built
   built=$("$pending" --version)
   [[ $built == "FireBreak v$version · SecVec v"* ]] || die '程序版本与安装包不符' 'The program version does not match the archive.'
+  "$cap_pending" --probe >/dev/null || die '采集辅助程序校验失败' 'Capture helper verification failed.'
   if [[ -f $binary ]]; then cp -p -- "$binary" "$tmp/old.binary"; fi
+  if [[ -f $cap_binary ]]; then cp -p -- "$cap_binary" "$tmp/old.cap_binary"; fi
   rollback=1
   mv -fT -- "$pending" "$binary"
+  mv -fT -- "$cap_pending" "$cap_binary"
   if [[ $mode == service ]]; then
     start_service
   else
+    if (( EUID == 0 )); then
+      if [[ -n ${SUDO_USER:-} && ${SUDO_USER} != root && ${SUDO_GID:-0} != 0 ]] && command -v setcap >/dev/null 2>&1; then
+        chown "0:${SUDO_GID}" "$cap_binary"
+        chmod 0750 "$cap_binary"
+        setcap cap_net_raw=eip "$cap_binary" 2>/dev/null || true
+      else
+        say "提示：如需启用实时网卡抓包，请将 $cap_binary 限制为运行用户组 0750 后执行 setcap cap_net_raw=eip。" "Note: For live interface capture, restrict $cap_binary to your operator group (mode 0750) before running setcap cap_net_raw=eip."
+      fi
+    fi
     rollback=0
     printf '%s %s\n%s  %q --data %q\n' "$built" "$(text '已安装。' 'installed.')" "$(text '启动命令' 'Run')" "$binary" "$HOME/.local/share/firebreak-ce"
     say '启动后打开 http://127.0.0.1:9080，首次管理令牌位于所选数据目录的 admin.token。请尽快创建管理员。' 'Open http://127.0.0.1:9080 after starting the server. Use admin.token in the data directory to create your administrator account promptly.'
@@ -268,7 +312,8 @@ main() {
 base=https://aliyun-oss.yaklang.com/firebreak-ce
 github=https://github.com/yaklang/firebreak/releases
 unit=/etc/systemd/system/firebreak-ce.service
+cap_unit=/etc/systemd/system/firebreak-cap.service
 state=/var/lib/firebreak-ce
-version='' source_kind=oss mode=ask bin_dir='' pending=''
-interactive=0 rollback=0 was_active=0 was_enabled=0 fresh=0
+version='' source_kind=oss mode=ask bin_dir='' pending='' cap_pending='' cap_binary=''
+interactive=0 rollback=0 was_active=0 was_enabled=0 cap_was_active=0 cap_was_enabled=0 fresh=0
 main "$@"

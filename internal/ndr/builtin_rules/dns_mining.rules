@@ -1,0 +1,6 @@
+# FireBreak NDR Built-in Suricata Rules: Malicious Mining & Suspicious DNS
+alert dns any any -> any any (msg:"FireBreak NDR CryptoMining Pool DNS Query (ppxxmr.com)"; dns.query; content:"ppxxmr.com"; nocase; endswith; classtype:coin-mining; priority:2; sid:9102001; rev:1;)
+alert dns any any -> any any (msg:"FireBreak NDR CryptoMining Pool DNS Query (supportxmr.com)"; dns.query; content:"supportxmr.com"; nocase; endswith; classtype:coin-mining; priority:2; sid:9102002; rev:1;)
+alert dns any any -> any any (msg:"FireBreak NDR CryptoMining Pool DNS Query (xmrpool.eu)"; dns.query; content:"xmrpool.eu"; nocase; endswith; classtype:coin-mining; priority:2; sid:9102003; rev:1;)
+alert dns any any -> any any (msg:"FireBreak NDR CryptoMining Pool DNS Query (nanopool.org)"; dns.query; content:"nanopool.org"; nocase; endswith; classtype:coin-mining; priority:2; sid:9102004; rev:1;)
+alert dns any any -> any any (msg:"FireBreak NDR Out-of-Band Interaction Domain Query (oastify/interact.sh)"; dns.query; pcre:"/(?:oastify\.com|interact\.sh|dnslog\.cn)$/i"; classtype:trojan-activity; priority:2; sid:9102005; rev:1;)

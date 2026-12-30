@@ -15,6 +15,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Radar,
   RefreshCw,
   ScanLine,
   Settings2,
@@ -42,6 +43,7 @@ import { Security } from "./Security";
 import { ModeSwitch } from "./Modes";
 import { SitePage } from "./Site";
 import { Detection } from "./Detection";
+import { NDRPage } from "./NDR";
 import { AccessPage } from "./Access";
 import { TrapPage } from "./Trap";
 import { Assistant, Patrol, Settings } from "./Manage";
@@ -148,6 +150,7 @@ function Desk({ exit }: { exit: () => void }) {
           icon: connected ? LayoutDashboard : Waypoints,
         },
         { id: "analysis", title: msg("安全分析"), icon: ChartNoAxesCombined },
+        { id: "ndr", title: msg("网络检测 (NDR)"), icon: Radar },
         { id: "patrol", title: msg("AI 巡检与值守"), icon: ClipboardCheck },
       ],
     },
@@ -352,6 +355,8 @@ function Desk({ exit }: { exit: () => void }) {
               />
             ) : page.id === "analysis" ? (
               <Security key={tab} route={tab} />
+            ) : page.id === "ndr" ? (
+              <NDRPage tab={tab} />
             ) : page.id === "secvec" ? (
               <Detection tab={tab} />
             ) : page.id === "trap" ? (

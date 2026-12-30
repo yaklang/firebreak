@@ -1,0 +1,30 @@
+# Managed by FireBreak CE installer
+[Unit]
+Description=FireBreak CE - privileged local packet capture helper
+After=network.target
+Before=firebreak-ce.service
+
+[Service]
+Type=simple
+User=firebreak-ce
+Group=firebreak-ce
+RuntimeDirectory=firebreak-ce
+RuntimeDirectoryMode=0750
+Environment=FIREBREAK_CAP_DENY_IFACE=
+Environment=FIREBREAK_CAP_EXCLUDE_TCP_PORTS=9080
+EnvironmentFile=-/etc/default/firebreak-ce
+ExecStart=/usr/local/bin/firebreak-cap --broker --socket /run/firebreak-ce/cap.sock
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,124 @@
+/* Scoped layout rules for the NDR workbench. Consumes FB · Unified tokens only. */
+.fb-ndr-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: var(--fb-stack);
+}
+
+.fb-ndr-metrics .fb-metric {
+  padding: var(--fb-inset);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-panel-radius);
+  box-shadow: var(--sh-card);
+}
+
+.fb-ndr-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--fb-stack);
+  align-items: start;
+}
+
+.fb-ndr-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: var(--fb-stack);
+  align-items: start;
+}
+
+.fb-ndr-bar-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: var(--fb-gap);
+  font-size: var(--fb-body);
+}
+
+.fb-ndr-bar-row > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fb-ndr-bar-row > span {
+  text-align: right;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fb-caption);
+}
+
+.fb-ndr-code {
+  margin: 0;
+  padding: var(--fb-gap) var(--fb-inset);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+  color: var(--foreground);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fb-caption);
+  line-height: 1.55;
+  overflow-x: auto;
+  max-height: 280px;
+}
+
+.fb-ndr-textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: var(--fb-gap) var(--fb-inset);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--fb-radius);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fb-caption);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.fb-ndr-textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.fb-ndr-topo-canvas {
+  width: 100%;
+  background: var(--diagram-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--fb-radius);
+  display: block;
+}
+
+.fb-ndr-clickable-row {
+  cursor: pointer;
+}
+
+.fb-ndr-clickable-row[aria-selected="true"] {
+  background: var(--surface-selected);
+}
+
+@media (max-width: 1040px) {
+  .fb-ndr-grid-2,
+  .fb-ndr-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fb-ndr-privilege-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fb-gap);
+  min-width: 0;
+}
+
+.fb-ndr-privilege-alert code {
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fb-caption);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fb-ndr-privilege-alert small {
+  color: var(--muted-foreground);
+  font-size: var(--fb-caption);
+}

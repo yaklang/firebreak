@@ -36,6 +36,8 @@ const origins = perLocale(() => ({
   "trap-auto": msg("蜜罐自动封禁"),
   analysis: msg("安全分析"),
   secvec: msg("SecVec 研判"),
+  ndr: msg("网络检测 (NDR)"),
+  "ndr-auto": msg("NDR 自动封禁"),
 }));
 type Origin = keyof ReturnType<typeof origins>;
 type Kind = "deny" | "allow";

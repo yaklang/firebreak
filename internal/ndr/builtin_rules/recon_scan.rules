@@ -1,0 +1,7 @@
+# FireBreak NDR Built-in Suricata Rules: Reconnaissance & Service Scanning
+alert icmp any any -> any any (msg:"FireBreak NDR SolarWinds ICMP Network Scan"; icode:0; itype:8; content:"SolarWinds.Net"; nocase; classtype:network-scan; priority:3; sid:9100001; rev:1;)
+alert tcp any any -> any any (msg:"FireBreak NDR Amap TCP Service Probe"; flow:to_server; flags:PA; content:"service|3A|thc|3A 2F 2F|"; depth:105; classtype:attempted-recon; priority:3; sid:9100002; rev:1;)
+alert tcp any any -> any 21 (msg:"FireBreak NDR Anonymous Scanner FTP Probe"; flow:to_server,established; content:"PASS "; content:"gpuser@home.com"; within:24; classtype:network-scan; priority:3; sid:9100003; rev:1;)
+alert http any any -> any any (msg:"FireBreak NDR Mass Scanner User-Agent (masscan/zgrab)"; flow:to_server,established; http.user_agent; pcre:"/(?:masscan|zgrab|Nmap Scripting Engine|nuclei)/i"; classtype:attempted-recon; priority:3; sid:9100004; rev:1;)
+alert http any any -> any any (msg:"FireBreak NDR Sensitive Git Config Exposure Probe"; flow:to_server,established; http.uri; content:"/.git/config"; nocase; classtype:attempted-recon; priority:2; sid:9100005; rev:1;)
+alert http any any -> any any (msg:"FireBreak NDR Sensitive Environment File Probe"; flow:to_server,established; http.uri; content:"/.env"; endswith; classtype:attempted-recon; priority:2; sid:9100006; rev:1;)

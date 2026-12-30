@@ -99,6 +99,11 @@ export type Snapshot = {
   wouldBlock: number;
   minutes: number;
   ai: boolean;
+  ndr?: {
+    liveRunning: boolean;
+    activeRules: number;
+    openAlerts: number;
+  } | null;
   engine?: {
     enabled: boolean;
     mode?: string;
@@ -223,17 +228,22 @@ export async function api<T>(
     const timeout = AbortSignal.timeout(15000);
     signal = signal ? AbortSignal.any([timeout, signal]) : timeout;
   }
+  const isForm = data instanceof FormData;
   const res = await fetch("/local/" + endpoint, {
     signal,
     cache: "no-store",
     method: data === undefined ? "GET" : "POST",
     headers: {
       "Accept-Language": locale(),
-      "Content-Type":
-        data instanceof Blob ? "application/zip" : "application/json",
+      ...(isForm
+        ? {}
+        : {
+            "Content-Type":
+              data instanceof Blob ? "application/zip" : "application/json",
+          }),
       ...(auth ? { Authorization: "Bearer " + auth } : {}),
     },
-    body: data instanceof Blob ? data : JSON.stringify(data),
+    body: isForm || data instanceof Blob ? data : JSON.stringify(data),
   });
   if (res.ok && res.headers.get("Content-Type") === "application/zip")
     return (await res.blob()) as T;

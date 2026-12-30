@@ -226,6 +226,9 @@ func (s *server) editAccess(ctx context.Context, q accessEdit, actor string) (an
 	if q.Source == "trap-auto" && q.Action == "add" {
 		return nil, errors.New("自动封禁仅可由蜜罐触发")
 	}
+	if q.Source == "ndr-auto" && q.Action == "add" {
+		return nil, errors.New("自动封禁仅可由系统联动触发")
+	}
 	return s.applyAccess(ctx, site, q, actor)
 }
 
@@ -263,7 +266,7 @@ func (s *server) applyAccess(ctx context.Context, site string, q accessEdit, act
 			q.Source = "manual"
 		}
 		switch q.Source {
-		case "manual", "analysis", "trap", "secvec", "trap-auto":
+		case "manual", "analysis", "trap", "secvec", "trap-auto", "ndr", "ndr-auto":
 		default:
 			return nil, errors.New("未知操作来源")
 		}

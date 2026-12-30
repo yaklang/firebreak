@@ -1,0 +1,5 @@
+# FireBreak NDR Built-in Suricata Rules: East-West Service & Protocol Abuse
+alert tcp any 3306 -> any any (msg:"FireBreak NDR Unauthorized Host MySQL Connection Rejected"; flow:from_server,established; content:"is not allowed to connect to this MySQL server"; classtype:attempted-recon; priority:3; sid:9103001; rev:1;)
+alert tcp any any -> any 6379 (msg:"FireBreak NDR Unauthenticated Redis CONFIG SET Exploitation"; flow:to_server,established; content:"CONFIG"; nocase; content:"SET"; nocase; distance:0; within:32; content:"dbfilename"; nocase; distance:0; classtype:attempted-admin; priority:1; sid:9103002; rev:1;)
+alert tcp any any -> any 6379 (msg:"FireBreak NDR Unauthenticated Redis SLAVEOF/REPLICAOF Rogue Replication"; flow:to_server,established; pcre:"/(?:SLAVEOF|REPLICAOF)\b/i"; classtype:attempted-admin; priority:1; sid:9103003; rev:1;)
+alert tcp any any -> any 445 (msg:"FireBreak NDR SMB1 Legacy Protocol Negotiation Observed"; flow:to_server,established; content:"|FF|SMB|72|"; offset:4; depth:5; classtype:protocol-command-decode; priority:3; sid:9103004; rev:1;)

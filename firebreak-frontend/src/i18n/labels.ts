@@ -115,6 +115,10 @@ const classNames: Readonly<Record<string, string>> = {
   路径穿越: "Path traversal",
   目录穿越: "Path traversal",
   其他命中: "Other matches",
+  资源劫持与挖矿: "Resource hijacking and cryptomining",
+  协议异常与利用: "Protocol anomaly and exploitation",
+  规则签名命中: "Rule signature match",
+  "Web 语义攻击载荷": "Web semantic attack payload",
 };
 
 const templates: Readonly<Record<string, string>> = {
@@ -182,6 +186,22 @@ const templates: Readonly<Record<string, string>> = {
     "Operations bootstrap (/api/internal/bootstrap)",
   "内部运维登录页 (/internal-ops/login)":
     "Internal operations sign-in (/internal-ops/login)",
+  "内置 · 网络探测与服务扫描":
+    "Built-in · Network reconnaissance and service scanning",
+  "覆盖常见主机探测、服务指纹扫描器（Amap/Masscan/Nuclei）及敏感配置文件枚举流量。":
+    "Covers common host probing, service fingerprinting scanners (Amap/Masscan/Nuclei) and sensitive configuration file enumeration.",
+  "内置 · Webshell 与远控木马通信":
+    "Built-in · Web shell and remote access trojan traffic",
+  "覆盖常见 PHP 后门、CobaltStrike 远控模块回显、远程脚本拉取及异常系统命令回显。":
+    "Covers common PHP web shells, CobaltStrike module output, remote shell script fetches and suspicious command output.",
+  "内置 · 恶意矿池与外带 DNS 域名":
+    "Built-in · Cryptomining pools and out-of-band DNS domains",
+  "识别主机向公共加密货币矿池及常见带外回显（OOB）平台的异常 DNS 查询。":
+    "Detects DNS queries to public cryptocurrency mining pools and common out-of-band interaction domains.",
+  "内置 · 内网服务滥用与横向探测":
+    "Built-in · Internal service abuse and lateral movement",
+  "识别未授权 Redis 写文件/主从复制利用、MySQL 越权连接拒绝及遗留 SMB1 协议协商。":
+    "Detects unauthenticated Redis file write or rogue replication, rejected MySQL connections and legacy SMB1 negotiation.",
 };
 
 const system: Readonly<Record<string, string>> = {

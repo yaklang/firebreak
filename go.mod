@@ -10,7 +10,8 @@ require (
 	github.com/shirou/gopsutil/v4 v4.25.2
 	github.com/yaklang/minirehs v0.2.9
 	github.com/yaklang/secvec v0.4.2
-	github.com/yaklang/yaklang v1.4.9-beta9.0.20261202014834-51ca6d7bf6d3
+	github.com/yaklang/shark v0.2.1
+	github.com/yaklang/yaklang v1.4.10-alpha1228
 	golang.org/x/text v0.22.0
 )
 
@@ -31,6 +32,7 @@ require (
 	github.com/cyphar/filepath-securejoin v0.2.5 // indirect
 	github.com/dgrijalva/jwt-go v3.2.0+incompatible // indirect
 	github.com/dop251/base64dec v0.0.0-20231022112746-c6c9f9a96217 // indirect
+	github.com/elastic/go-libaudit/v2 v2.6.2 // indirect
 	github.com/emersion/go-message v0.18.0 // indirect
 	github.com/emersion/go-textwrapper v0.0.0-20200911093747-65d896831594 // indirect
 	github.com/emirpasic/gods v1.18.1 // indirect
@@ -41,6 +43,7 @@ require (
 	github.com/go-rod/rod v0.116.2 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/google/btree v1.0.0 // indirect
+	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/gosnmp/gosnmp v1.35.0 // indirect
 	github.com/hashicorp/go-version v1.6.0 // indirect
 	github.com/itchyny/gojq v0.12.8 // indirect
@@ -80,6 +83,7 @@ require (
 	github.com/xuri/excelize/v2 v2.9.0 // indirect
 	github.com/xuri/nfp v0.0.0-20240318013403-ab9948c2c4a7 // indirect
 	github.com/yaklang/goja v0.1.0 // indirect
+	github.com/yaklang/urfavecli v0.1.0 // indirect
 	github.com/ysmood/fetchup v0.2.3 // indirect
 	github.com/ysmood/goob v0.4.0 // indirect
 	github.com/ysmood/got v0.40.0 // indirect
@@ -153,11 +157,11 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/vjeantet/grok v1.0.0 // indirect
 	github.com/xdg-go/pbkdf2 v1.0.0 // indirect
-	github.com/yaklang/antlr/v4 v4.0.1 // indirect
+	github.com/yaklang/antlr/v4 v4.2.0 // indirect
 	github.com/yaklang/fastgocaptcha v1.1.0
-	github.com/yaklang/gorm v1.9.18-0.20261027075104-00c777df9a43 // indirect
+	github.com/yaklang/gorm v1.9.19 // indirect
 	github.com/yaklang/gorm/dm v0.0.0-20261027074109-c09736ed36a6 // indirect
-	github.com/yaklang/javajive v0.8.2 // indirect
+	github.com/yaklang/javajive v1.4.0 // indirect
 	github.com/yaklang/pcap v1.0.7-0.20261013042911-fa4332334a4a // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	go.opentelemetry.io/otel/metric v1.34.0 // indirect

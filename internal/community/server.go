@@ -25,6 +25,7 @@ import (
 	"github.com/yaklang/firebreak/edge"
 	gateway "github.com/yaklang/firebreak/internal/admission"
 	"github.com/yaklang/firebreak/internal/aihub"
+	"github.com/yaklang/firebreak/internal/ndr"
 	"github.com/yaklang/firebreak/internal/uilang"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -51,6 +52,7 @@ type server struct {
 	traffic    trafficWindow
 	insights   *telemetry
 	db         *sql.DB
+	ndr        *ndr.Manager
 	sites      *gateway.Manager
 	decoys     managedDecoys
 	inv        *inventory
@@ -137,6 +139,21 @@ func openServer(ctx context.Context, app edge.LocalContext) (*server, func(), er
 		db.Close()
 		return nil, nil, err
 	}
+	s.ndr, err = ndr.Open(ctx, ndr.Options{
+		Directory:       root,
+		ExcludeTCPPorts: parsePortFromAddr(app.Management),
+		AutoBan:         s.ndrAutoBan,
+	})
+	if err != nil {
+		s.insights.db.Close()
+		db.Close()
+		return nil, nil, err
+	}
+	defer func() {
+		if !initialized && s.ndr != nil {
+			_ = s.ndr.Close()
+		}
+	}()
 	routing, _ := any(app.App).(routingTap)
 	s.localRouting = routing != nil
 	if err = s.activateAccess(app.App.Current().Site); err != nil {
@@ -210,6 +227,9 @@ func openServer(ctx context.Context, app edge.LocalContext) (*server, func(), er
 		s.auth.Unlock()
 		s.sites.Close()
 		s.decoys.stop()
+		if s.ndr != nil {
+			_ = s.ndr.Close()
+		}
 		done.Wait()
 		db.Close()
 	}
@@ -347,7 +367,8 @@ func (s *server) routes(ui http.Handler) http.Handler {
 		}
 		key := r.Method + " " + strings.TrimPrefix(r.URL.Path, "/local/")
 		switch key {
-		case "GET trap-overview", "GET traps", "GET mounts", "GET access", "POST captures", "GET status", "GET events", "POST analysis", "POST secvec", "GET rules", "GET patrol", "POST test", "POST rule-test", "POST logout":
+		case "GET trap-overview", "GET traps", "GET mounts", "GET access", "POST captures", "GET status", "GET events", "POST analysis", "POST secvec", "GET rules", "GET patrol", "POST test", "POST rule-test", "POST logout",
+			"GET ndr/status", "GET ndr/pcaps", "POST ndr/overview", "POST ndr/flows", "POST ndr/flow-detail", "POST ndr/alerts", "POST ndr/topology", "GET ndr/rulesets", "POST ndr/ruleset-trial":
 		default:
 			if u.Role != "admin" {
 				fail(w, 403, "监控用户仅可查看和进行离线研判")
@@ -357,6 +378,18 @@ func (s *server) routes(ui http.Handler) http.Handler {
 		var result any
 		var err error
 		ctx := r.Context()
+		if strings.HasPrefix(strings.TrimPrefix(r.URL.Path, "/local/"), "ndr/") {
+			result, err = s.handleNDR(ctx, w, r, key, u.user)
+			if errors.Is(err, errAlreadyResponded) {
+				return
+			}
+			if err != nil {
+				fail(w, 400, err.Error())
+				return
+			}
+			jsonOut(w, 200, result)
+			return
+		}
 		switch key {
 		case "POST logout":
 			result = true

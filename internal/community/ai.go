@@ -165,10 +165,14 @@ func (s *server) summary(ctx context.Context, lang uilang.Language) (string, err
 			}
 		}
 	}
-	return fmt.Sprintf(lang.Text(
+	base := fmt.Sprintf(lang.Text(
 		"当前接入=%s，启用 WAF 拦截=%t，当前网关累计请求=%d，本进程已加载自定义规则=%d、阻断=%d、拟阻断=%d、落盘队列=%d、丢弃=%d。最近 %d 条本机历史事件中检测命中 %d 条，其中高危及以上 %d 条、语义线索 %d 条，另有蜜罐访问 %d 条。历史可跨接入配置，事件数不等于请求数。",
 		"Connection=%s, WAF enforcement=%t, gateway requests=%d, custom rules loaded=%d, blocked=%d, would block=%d, queued=%d, dropped=%d. The latest %d local events include %d detections (%d high or critical, %d semantic) and %d honeypot visits. History can span configurations. Event counts are not request counts.",
-	), mode, enforce, st.Stats.Requests, len(resp.Rules), resp.Blocked, resp.WouldBlock, st.Queue, st.Dropped, len(events), detected, high, semantic, trap), nil
+	), mode, enforce, st.Stats.Requests, len(resp.Rules), resp.Blocked, resp.WouldBlock, st.Queue, st.Dropped, len(events), detected, high, semantic, trap)
+	if s.ndr != nil {
+		base += s.ndr.PatrolSummary(ctx, lang == uilang.English)
+	}
+	return base, nil
 }
 
 func (s *server) answer(ctx context.Context, messages []aihub.Message, lang uilang.Language) (report, error) {
